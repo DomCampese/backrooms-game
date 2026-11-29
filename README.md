@@ -498,6 +498,10 @@ AGENTS.md has the module map file by file.
   water from vending machines, so spending them delays escaping. In the
   casino you can gamble them on the slot machines: a jackpot gets you most
   of the way out, but the bells bring the hunter.
+- **The way out is guarded.** Once you carry 12 doubloons, the hunter comes
+  back within a few seconds and waits beside the nearest exit. It sees you
+  from 22 m and hears your steps. Toss a doubloon or set the tape player
+  down away from the door and it goes to look, which clears the way.
 - **Blackjack.** At a casino card table press E (USE) to play a hand for
   one doubloon: E takes a card, SPACE (JUMP) or stepping away stands, and
   the dealer draws to 17. A win pays two doubloons, a tie returns yours,
