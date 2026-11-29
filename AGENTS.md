@@ -903,6 +903,38 @@ shared/sim/flintlock.cpp; `PISTOL_*` and `Sim::Flintlock` in sim.h).
 - No new `Sfx`, no new input, and the new fields are not in the trace
   digest. walk-l0-l2.trace has no chase and plays back unchanged.
 
+# The hunter guards the way out (November 2026)
+
+With `ESCAPE_COST` (12) doubloons carried (`wayOpen`), the hunter's next
+spawn waits beside the nearest exit the exit tone has found (`nearExit`),
+and stays there instead of following the player (`Entity::guarding`,
+`Sim::hunterGuard`, the stalk block in `updateEntity`, shared/sim/hunters.cpp).
+
+- **The spawn** (top of `spawnHunter`): when the player is
+  `GUARD_SPAWN_MIN` (14 m) or more from the exit, the first of five spots
+  (the exit point and 2.5 m either way on each axis, through
+  `findOpenSpot`) within 4 m of it that the player cannot see and that is
+  not indoors. It draws nothing from `grng`, so a run below 12 doubloons
+  spawns exactly as before. No spot fits: an ordinary spawn.
+- **The call**: the tick the way opens (`wayWasOpen`, in `updateEntity`), a
+  hidden hunter's `nextSpawn` is pulled to `GUARD_CALL` (6 s) at most, with
+  the note "something has gone to wait by the way out."
+- **Guarding** is a stalk (`EState::Stalk`, so every place that tests the
+  state is unchanged) that walks back to its spot when more than
+  `GUARD_LEASH` (3.5 m) off it and otherwise stands, and never times out
+  (`STALK_TIME` does not apply). It chases on sight inside `GUARD_SIGHT`
+  (22 m; `DARK_SIGHT` in shadow; not a hidden player, not one crouched more
+  than 7 m away), or when the player's own noise reaches it. A noise that
+  is not the player's own (`loudestNoise` at another point: a tossed
+  doubloon, a set-down deck, a door the player is not at) within its radius
+  sends it to search there (`hunterNotice`, Chase), which ends the guard.
+  Dropping under 12 doubloons ends it too.
+- **`loudestNoise` reports one noise**, the loudest. A ringing phone (18 m)
+  anywhere outranks a tossed doubloon (16 m) beside the guard, so the lure
+  fails while a phone rings. The chase has the same limit.
+- No new `Sfx`, input or rng. walk-l0-l2.trace never holds 12 doubloons and
+  plays back unchanged.
+
 # Phantoms at low sanity (November 2026)
 
 Below `PHANTOM_BELOW` (0.6) sanity, with the hunter `Hidden`, the level's

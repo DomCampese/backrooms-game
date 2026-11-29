@@ -52,6 +52,11 @@ struct Entity {
     float lunge = 0;     // s left in a lunge (LUNGE_TIME); only a lunge can catch the player
     float lungeCd = 0;   // s before he can lunge again
     float stagger = 0; // s of slowdown after being shot; he does not flee
+    // Guarding the way out (Sim::spawnHunter with wayOpen): a stalk that stays
+    // within GUARD_LEASH of (guardX, guardZ) beside the nearest exit instead of
+    // following the player.
+    bool guarding = false;
+    float guardX = 0, guardZ = 0;
     // Footfall count: +1 per stride, so an integer is a footfall. Drives both the
     // walk-cycle frame and the footstep sound, so they stay in step. Same
     // scheme as the player's bobPhase.
