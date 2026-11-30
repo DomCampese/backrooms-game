@@ -603,6 +603,16 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
                               lit({ 234, 188, 74, 255 }, propLum(x, gy + 0.1f, z))));
             break;
         }
+        case SceneKind::EmptyCan:
+            // The almond water can's mesh (base at y = 0, 66 mm across, 122 mm
+            // tall). Knocked over it lies on its side, centred, its axis 33 mm
+            // up: rotX(pi/2) lays +y along +z.
+            if (it.variant == 0)
+                put(out, ObjMesh::Can, then(rotY(-it.yaw), translate(x, gy, z)));
+            else
+                put(out, ObjMesh::Can, then(then(then(translate(0, -0.061f, 0), rotX(1.5707963f)), translate(0, 0.033f, 0)),
+                                            then(rotY(-it.yaw), translate(x, gy, z))));
+            break;
         case SceneKind::Balloon:
             if (it.index == 0) {   // against the ceiling, string hanging down
                 float by = gy + sinf(now * 0.8f + a * 1.3f + b * 2.1f) * 0.05f;
@@ -976,11 +986,13 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
         // ROULETTE_SPIN; the ball runs the other way round the rim at 0.31 m
         // and is at its pocket's angle when it drops, from 5.2 s, bouncing in
         // to 0.23 m by 6.3 s, as Sfx::RouletteSpin times its rattle.
-        const int pci = cellOf(sim.px), pck = cellOf(sim.pz);
+        // wci, ox and the like: pci, dx and dz are this function's already
+        // (-Wshadow in the Unreal build).
+        const int wci = cellOf(sim.px), wck = cellOf(sim.pz);
         const Sim::RouletteSpin &w = sim.wheel;
         const float T = Sim::ROULETTE_SPIN;
-        for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
-            const int a = pci + dx, b = pck + dz;
+        for (int ox = -6; ox <= 6; ox++) for (int oz = -6; oz <= 6; oz++) {
+            const int a = wci + ox, b = wck + oz;
             if (sim.world.tableGame(a, b) != TableGame::Roulette) continue;
             const float cx = a * CELL + 1.0f, cz = b * CELL + 1.0f;
             const float top = sim.world.floorY(a, b) + PROP_SHAPES[PROP_CARD_TABLE].top;

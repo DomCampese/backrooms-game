@@ -28,6 +28,7 @@ enum class SceneKind : uint8_t {
     Impact,                                      // a round's mark; `normal` the face it hit
     Hunter,                                      // variant: its EState
     Blood,                                       // a drop on the floor; `amount` its age 0..1, `yaw` and `variant` its shape
+    EmptyCan,                                    // an empty can the player set down (Sim::cans); variant 1 knocked over
     Count,
 };
 

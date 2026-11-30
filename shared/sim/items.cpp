@@ -47,6 +47,7 @@ void Sim::updateDrink(float dt) {
         stanched = true;   // and the bleeding stops
         sanity = clampf(sanity + 0.34f + 0.04f * level, 0.0f, 1.0f);   // more on deeper levels
         sanityWarnT = 0;
+        emptyCans = emptyCans < CAN_CARRY ? emptyCans + 1 : CAN_CARRY;   // the can is kept (cans.cpp)
     }
     drinkT = fmaxf(0.0f, drinkT - dt);
 }

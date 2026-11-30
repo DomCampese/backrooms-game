@@ -294,6 +294,18 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
                  (c.x - sim.px) * (c.x - sim.px) + (c.z - sim.pz) * (c.z - sim.pz) < Sim::PHONE_HEAR_M * Sim::PHONE_HEAR_M)
             textC("a phone is ringing", sw / 2, sh - hud(190), hud(18), { 214, 200, 160, 200 });
     }
+    if (sim.deathT <= 0 && sim.winT <= 0) {   // empty cans (cans.cpp): one knocked over, or one at the feet
+        static const char *const WAY[8] = { "ahead", "ahead, to your right", "to your right", "behind you, to the right",
+                                            "behind you", "behind you, to the left", "to your left", "ahead, to your left" };
+        float dist;
+        int eighth;
+        if (sim.canAlarmWay(dist, eighth))
+            textC(fmt("a can fell over · %.0f m · %s", dist, WAY[eighth]), sw / 2, sh - hud(214), hud(18),
+                  fade({ 236, 190, 150, 230 }, fminf(1.0f, sim.canAlarmT / 2.0f)));
+        if (sim.canNear && sim.crouchCur <= Sim::CAN_PICK_CROUCH && sim.emptyCans < Sim::CAN_CARRY)
+            textC(fmt("crouch (%s) over the can to pick it up · walking into it knocks it over", in.touch ? "DUCK" : "CTRL"),
+                  sw / 2, sh / 2 + hud(86), hud(13), { 190, 200, 210, 140 });
+    }
     if (sim.level == 1 && sim.deathT <= 0 && sim.winT <= 0) {   // Level 1's lifts (lift.cpp)
         if (sim.lift.state == Sim::LiftState::Riding) {   // dark for the ride, fading in over 0.5 s and out over 0.6 s
             const float t = Sim::LIFT_RIDE - sim.lift.t;
@@ -426,6 +438,11 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
                                       in.touch ? "tap AIM" : "hold RMB aim"),
                 16, sh - 50, 16, sim.weapon == WEAPON_REVOLVER ? selc : dimc);
         raw(fmt("2  flare  ×%d", sim.flares), 16, sh - 72, 16, sim.weapon == WEAPON_FLARE ? selc : dimc);
+        if (sim.emptyCans > 0)   // empty cans (cans.cpp): the reload input sets one down with empty hands
+            text(fmt("empty cans  ×%d  · %s", sim.emptyCans,
+                     sim.weapon == WEAPON_HANDS ? (in.touch ? "LOAD sets one down" : "R sets one down")
+                                                : (in.touch ? "hands, then LOAD sets one down" : "1, then R sets one down")),
+                 hud(16), sh - hud(204), hud(16), { 176, 196, 214, 160 });
         if (sim.hasCigs)   // not listed until found; only lit in the casino
             // On touch, ITEM cycles to it (there is no 6), FIRE lights and drags, LOAD flicks the ash.
             // The lucky one is listed while it is still in the pack, and the luck while it holds.

@@ -316,6 +316,26 @@ struct Sim {
     static constexpr float TOSS_GAP = 0.6f;
     static constexpr float COIN_NOISE = 16.0f;
     static constexpr float COIN_NOISE_TIME = 0.5f;
+    // Empty cans (Sim::updateCans, cans.cpp). Each drink leaves an empty can,
+    // up to CAN_CARRY. With empty hands the reload input stands one on the
+    // floor CAN_SET_AHEAD m ahead, at most CAN_SET_MAX on a level. A standing
+    // can is knocked over by the hunter or the Usher passing within
+    // CAN_BUMP_R m (heard up to CAN_HEAR_M m, the HUD says where for
+    // CAN_ALARM_TIME s), or by the player moving faster than CAN_KICK_SPEED
+    // m/s, which is a CAN_NOISE m noise for CAN_NOISE_TIME s. A can at rest is
+    // picked up by walking over it crouched past CAN_PICK_CROUCH.
+    static constexpr int CAN_CARRY = 3;
+    static constexpr int CAN_SET_MAX = 6;
+    static constexpr float CAN_SET_AHEAD = 0.55f;
+    static constexpr float CAN_BUMP_R = 0.5f;
+    static constexpr float CAN_KICK_SPEED = 2.4f;
+    static constexpr float CAN_PICK_R = 0.45f;
+    static constexpr float CAN_PICK_CROUCH = 0.5f;
+    static constexpr float CAN_SLIDE = 3.2f;       // m/s the can leaves the foot at
+    static constexpr float CAN_DRAG = 5.0f;        // m/s2 it slows at, rolling
+    static constexpr float CAN_HEAR_M = 40.0f;
+    static constexpr float CAN_NOISE = 14.0f, CAN_NOISE_TIME = 0.6f;
+    static constexpr float CAN_ALARM_TIME = 6.0f;
     static constexpr float DOOR_OPEN_TIME = 1.6f, DOOR_KNOCK = 0.45f;
     static constexpr float DEATH_CARD = 12.0f;  // s the death card stays up: the tape playback, then the text
     static constexpr float DEATH_CARD_HOLD = 1.6f;   // s of it no key can dismiss
@@ -877,6 +897,16 @@ struct Sim {
     float tossCd = 0;                  // s before the next toss
     float coinNoiseT = 0;              // s left of the noise of a doubloon landing
     float coinNoiseX = 0, coinNoiseZ = 0;
+    // Empty cans: carried, and set down on this level (Sim::updateCans).
+    // y is the floor in its storey's frame; tipped once knocked over, when it
+    // slides at (vx, vz) and turns at spin rad/s until it stops.
+    struct SetCan { float x = 0, y = 0, z = 0, vx = 0, vz = 0, yaw = 0, spin = 0; int storey = 0; bool tipped = false; };
+    int emptyCans = 0;
+    std::vector<SetCan> cans;
+    float canNoiseT = 0, canNoiseX = 0, canNoiseZ = 0;   // the player knocked one over
+    float canAlarmT = 0, canAlarmX = 0, canAlarmZ = 0;   // something else did
+    bool canNear = false;            // a can at rest within reach of the feet, for the HUD
+    bool canAlarmWay(float &dist, int &eighth) const;
     std::vector<ChalkMark> chalk[NLEVELS];   // per level, cleared by beginDescent
     bool chalkSeeded[NLEVELS]{};
     bool chalkSeedPending = false;        // place the level's two pre-placed marks next tick, once px/pz are set
@@ -969,6 +999,9 @@ struct Sim {
     void updateWeapons(const InputFrame &in, float dt, double now);
     void tossCoin();
     void updateTossedCoins(float dt);
+    void updateCans(const InputFrame &in, float dt);
+    void setCan();
+    void knockCan(SetCan &c, float fromX, float fromZ, float dirX, float dirZ, bool byPlayer);
     void updateBullets(float dt);
     void updateFlare(const InputFrame &in, float dt, double now);
     void updateTapeDeck(const InputFrame &in, float dt, double now);
