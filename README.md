@@ -387,6 +387,13 @@ AGENTS.md has the module map file by file.
   toss a doubloon ahead of you. It clinks where it lands, and a hunter that
   is searching for you and within 16 m of that spot goes to look there. It
   costs the doubloon until you walk over it and pick it up again.
+- **Empty cans.** Each can of almond water you drink leaves an empty can
+  (up to three). With empty hands (1), press R (LOAD on touch) to stand one
+  on the floor in front of you. If the hunter or the Usher walks into it, it
+  falls over and clatters, and the HUD says how far away and in which
+  direction for 6 s. If you walk into one yourself it falls over too, and
+  the hunter can hear that from 14 m. Crouch over a can to pick it up.
+  A doorway or the foot of a stair is a good place for one.
 - **The Smiler keeps to the dark.** On Level 1, in the theater and in the
   casino the Smiler will not step into light. Stand under a working tube and
   it waits at the edge of the light, and it cannot lunge at you there. A

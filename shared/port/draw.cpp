@@ -603,6 +603,16 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
                               lit({ 234, 188, 74, 255 }, propLum(x, gy + 0.1f, z))));
             break;
         }
+        case SceneKind::EmptyCan:
+            // The almond water can's mesh (base at y = 0, 66 mm across, 122 mm
+            // tall). Knocked over it lies on its side, centred, its axis 33 mm
+            // up: rotX(pi/2) lays +y along +z.
+            if (it.variant == 0)
+                put(out, ObjMesh::Can, then(rotY(-it.yaw), translate(x, gy, z)));
+            else
+                put(out, ObjMesh::Can, then(then(then(translate(0, -0.061f, 0), rotX(1.5707963f)), translate(0, 0.033f, 0)),
+                                            then(rotY(-it.yaw), translate(x, gy, z))));
+            break;
         case SceneKind::Balloon:
             if (it.index == 0) {   // against the ceiling, string hanging down
                 float by = gy + sinf(now * 0.8f + a * 1.3f + b * 2.1f) * 0.05f;

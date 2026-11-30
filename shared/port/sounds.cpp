@@ -1656,6 +1656,85 @@ Pcm makeAshTap()
     return toPcm(d, 0.7f);
 }
 
+// CanKick: an empty can knocked over, 1.1 s (Sim::knockCan). Each strike is
+// a 3 ms noise burst into resonators at f, 2.76 f and 5.4 f (decay 30, 45 and
+// 70 per second, at 1, 0.6 and 0.35), f 1.7-2.1 kHz by seed: the first at 0,
+// then four to six bounces from 0.11 s, the gaps 0.72 of the last and each
+// 0.6 as loud, f wandering 4% per bounce. From the last bounce the roll: noise
+// band-passed at 900 Hz, gated by a 12 Hz square falling to 5 Hz, fading at 4
+// per second to 1.1 s, at 0.25. roomTail (0.8 s), a quarter wet. Peak 0.8.
+Pcm makeCanKick(int variant)
+{
+    Rng r(0xCA9C1ULL + (uint64_t)variant * 104729u);
+    const int n = (int)(1.1f * SAMPLE_RATE);
+    std::vector<float> near(n, 0.0f);
+    auto strike = [&](float at, float f, float amp) {
+        const float fs[3] = { f, 2.76f * f, 5.4f * f }, dk[3] = { 30.0f, 45.0f, 70.0f }, g[3] = { 1.0f, 0.6f, 0.35f };
+        for (int k = 0; k < 3; k++) {
+            float y1 = 0, y2 = 0;
+            const float rr = expf(-dk[k] / SAMPLE_RATE), w = TAU * fs[k] / SAMPLE_RATE;
+            for (int i = (int)(at * SAMPLE_RATE); i < n; i++) {
+                const float u = (float)i / SAMPLE_RATE - at;
+                if (u > 0.4f) break;
+                const float x = u < 0.003f ? (r.f01() * 2.0f - 1.0f) * (1.0f - u / 0.003f) : 0.0f;
+                const float y = x * (1.0f - rr) * 8.0f + 2.0f * rr * cosf(w) * y1 - rr * rr * y2;
+                y2 = y1; y1 = y;
+                near[i] += y * g[k] * amp;
+            }
+        }
+    };
+    float f = 1700.0f + r.f01() * 400.0f, at = 0, gap = 0.11f, amp = 1.0f;
+    strike(at, f, amp);
+    const int bounces = 4 + (int)(r.f01() * 2.99f);
+    for (int b = 0; b < bounces; b++) {
+        at += gap; gap *= 0.72f; amp *= 0.6f;
+        f *= 1.0f + (r.f01() - 0.5f) * 0.08f;
+        strike(at, f, amp);
+    }
+    float y1 = 0, y2 = 0;
+    const float rr = 0.985f, w = TAU * 900.0f / SAMPLE_RATE;
+    for (int i = (int)(at * SAMPLE_RATE); i < n; i++) {   // the roll
+        const float u = (float)i / SAMPLE_RATE - at, x = r.f01() * 2.0f - 1.0f;
+        const float y = x * (1.0f - rr) * 4.0f + 2.0f * rr * cosf(w) * y1 - rr * rr * y2;
+        y2 = y1; y1 = y;
+        const float rate = 12.0f - 7.0f * clampf(u / 0.6f, 0.0f, 1.0f);
+        const float gate = fmodf(u * rate, 1.0f) < 0.35f ? 1.0f : 0.15f;
+        near[i] += y * gate * expf(-u * 4.0f) * 0.25f;
+    }
+    const std::vector<float> room = roomTail(near, 0.8f);
+    std::vector<float> d(n);
+    for (int i = 0; i < n; i++) d[i] = near[i] * 0.75f + room[i] * 0.25f * 2.2f;
+    return toPcm(d, 0.8f);
+}
+
+// CanSet: an empty can stood on the floor, 0.2 s. A 2 ms noise burst into
+// resonators at 2300 and 3900 Hz (decay 60 and 90 per second) over a 220 Hz
+// thump decaying at 50 per second, then the same at 0.35 as loud 30 ms later
+// as it settles. Peak 0.6.
+Pcm makeCanSet()
+{
+    Rng r(0xCA5E7ULL);
+    const int n = (int)(0.2f * SAMPLE_RATE);
+    std::vector<float> d(n, 0.0f);
+    for (float at : { 0.0f, 0.03f }) {
+        const float amp = at > 0 ? 0.35f : 1.0f;
+        const float fs[2] = { 2300.0f, 3900.0f }, dk[2] = { 60.0f, 90.0f };
+        for (int k = 0; k < 2; k++) {
+            float y1 = 0, y2 = 0;
+            const float rr = expf(-dk[k] / SAMPLE_RATE), w = TAU * fs[k] / SAMPLE_RATE;
+            for (int i = (int)(at * SAMPLE_RATE); i < n; i++) {
+                const float u = (float)i / SAMPLE_RATE - at;
+                const float x = u < 0.002f ? (r.f01() * 2.0f - 1.0f) * (1.0f - u / 0.002f) : 0.0f;
+                const float y = x * (1.0f - rr) * 8.0f + 2.0f * rr * cosf(w) * y1 - rr * rr * y2;
+                y2 = y1; y1 = y;
+                d[i] += y * amp * (k == 0 ? 1.0f : 0.5f);
+                if (k == 0) d[i] += sinf(TAU * 220.0f * u) * expf(-u * 50.0f) * 0.3f * amp;
+            }
+        }
+    }
+    return toPcm(d, 0.6f);
+}
+
 // RouletteSpin: 7 s, Sim::ROULETTE_SPIN. The ball rolling round the rim:
 // noise through an RBJ band-pass at 2.4 kHz (Q 1.5), its level swaying once
 // per lap as the ball passes, the lap rate falling from 3 to 0.8 per second
@@ -1817,6 +1896,8 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::PhoneVoice: return { 1, 1.0f, 0.8f };
     case Sfx::LiftCall:   return { 1, 1.0f, 0.7f };
     case Sfx::LiftDing:   return { 1, 1.0f, 0.85f };
+    case Sfx::CanKick:    return { 2, 1.0f, 0.8f };
+    case Sfx::CanSet:     return { 1, 1.0f, 0.6f };
     case Sfx::AshTap:     return { 1, 1.0f, 0.8f };
     case Sfx::LighterSpark: return { 1, 1.0f, 0.6f };
     case Sfx::Breaker:    return { 1, 1.0f, 0.8f };
@@ -1888,6 +1969,8 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::PhoneVoice:     return makePhoneVoice();
     case Sfx::LiftCall:       return makeLiftCall();
     case Sfx::LiftDing:       return makeLiftDing();
+    case Sfx::CanKick:        return makeCanKick(variant);
+    case Sfx::CanSet:         return makeCanSet();
     case Sfx::AshTap:         return makeAshTap();
     case Sfx::LighterSpark:   return makeLighterSpark();
     case Sfx::Breaker:        return makeBreaker();
