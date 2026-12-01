@@ -971,6 +971,8 @@ attacks.
   under it, 12 feathers (`Parrot::feathers`, from an `Rng` seeded by the
   seed and its position), and it is back `PARROT_GAP` (70 s) + 0..30 s
   later.
+- **`updateParrot` runs before `updateEntity`** in `Sim::step`, so a call
+  is acted on in the same tick.
 - **`parrotRng` is its own stream**, reseeded per level entry. Only
   `callHunter`'s spawn draws from `grng`. walk-l0-l2.trace spends about
   19 s of sim time on Levels 0 and 1, so it never meets the parrot and
