@@ -886,6 +886,48 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
             put(out, beam);
         }
     }
+    if (sim.parrot.st != Sim::PState::Gone) {
+        // Clark's parrot (Sim::parrot), a scarlet macaw from shapes: a red body
+        // and head, a white face, a dark hooked beak, a red tail tipped blue,
+        // and wings of a yellow inner half and a blue outer half beating at
+        // sim.parrot.flap. Folded on the floor while it pecks; limp as it falls.
+        const Sim::Parrot &pr = sim.parrot;
+        const Vec3 c{ pr.x, pr.y, pr.z };
+        const Vec3 f{ cosf(pr.yaw), 0, sinf(pr.yaw) }, sd{ -f.z, 0, f.x }, up{ 0, 1, 0 };
+        auto at = [&](float fw, float sw, float uw) { return add(c, add(scale(f, fw), add(scale(sd, sw), scale(up, uw)))); };
+        const float pl = propLum(pr.x, pr.y, pr.z);
+        const Rgba red = lit({ 196, 30, 34, 255 }, pl), blue = lit({ 36, 78, 196, 255 }, pl);
+        const Rgba yellow = lit({ 232, 188, 40, 255 }, pl), face = lit({ 236, 230, 222, 255 }, pl);
+        const Rgba beak = lit({ 52, 46, 40, 255 }, pl), eye = { 14, 12, 10, 255 };
+        put(out, sphere(c, 0.085f, red));
+        put(out, sphere(at(-0.06f, 0, -0.02f), 0.07f, red));
+        const Vec3 head = at(0.10f, 0, 0.07f);
+        put(out, sphere(head, 0.065f, red));
+        put(out, sphere(add(head, add(scale(f, 0.03f), scale(up, -0.005f))), 0.04f, face));
+        for (float side : { -1.0f, 1.0f })
+            put(out, sphere(add(head, add(scale(f, 0.045f), add(scale(sd, side * 0.038f), scale(up, 0.015f)))), 0.012f, eye));
+        put(out, cylinderEx(add(head, add(scale(f, 0.055f), scale(up, -0.01f))),
+                            add(head, add(scale(f, 0.115f), scale(up, -0.045f))), 0.028f, 0.004f, 6, beak));
+        put(out, cylinderEx(at(-0.07f, 0, 0), at(-0.27f, 0, -0.08f), 0.04f, 0.022f, 6, red));
+        put(out, cylinderEx(at(-0.27f, 0, -0.08f), at(-0.42f, 0, -0.13f), 0.022f, 0.008f, 6, blue));
+        const bool onFloor = pr.st == Sim::PState::Peck && pr.y < 1.0f;
+        const float beat = pr.st == Sim::PState::Down ? -0.5f : onFloor ? -1.25f + 0.08f * sinf(pr.flap) : 0.9f * sinf(pr.flap);
+        for (float side : { -1.0f, 1.0f }) {
+            const Vec3 root = at(-0.01f, side * 0.06f, 0.03f);
+            const float reach = onFloor ? 0.16f : 0.30f;
+            const Vec3 tip = at(onFloor ? -0.16f : -0.05f, side * reach * cosf(beat), 0.03f + reach * sinf(beat));
+            const Vec3 mid = scale(add(root, tip), 0.5f);
+            put(out, cylinderEx(root, mid, 0.05f, 0.036f, 6, yellow));
+            put(out, cylinderEx(mid, tip, 0.036f, 0.012f, 6, blue));
+        }
+    }
+    for (const Sim::Feather &fe : sim.parrot.feathers) {   // feathers from a shot parrot
+        if (fe.life <= 0) continue;
+        const Rgba cols[3] = { { 196, 30, 34, 255 }, { 36, 78, 196, 255 }, { 232, 188, 40, 255 } };
+        Rgba col = lit(cols[(&fe - sim.parrot.feathers) % 3], propLum(fe.pos.x, fe.pos.y, fe.pos.z));
+        col.a = cl8(255 * clampf(fe.life / 0.8f, 0.0f, 1.0f));
+        put(out, cube(fe.pos, 0.03f, 0.006f, 0.055f, col));
+    }
     for (const Sim::Bullet &b : sim.bullets) {
         Vec3 tail = sub(b.pos, scale(b.direction, fminf(1.2f, dist(b.pos, b.tail))));
         put(out, cylinderEx(tail, b.pos, 0.006f, 0.009f, 5, { 255, 211, 126, 220 }));
@@ -976,11 +1018,13 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
         // ROULETTE_SPIN; the ball runs the other way round the rim at 0.31 m
         // and is at its pocket's angle when it drops, from 5.2 s, bouncing in
         // to 0.23 m by 6.3 s, as Sfx::RouletteSpin times its rattle.
-        const int pci = cellOf(sim.px), pck = cellOf(sim.pz);
+        // wci, ox and the like: pci, dx and dz are this function's already
+        // (-Wshadow in the Unreal build).
+        const int wci = cellOf(sim.px), wck = cellOf(sim.pz);
         const Sim::RouletteSpin &w = sim.wheel;
         const float T = Sim::ROULETTE_SPIN;
-        for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
-            const int a = pci + dx, b = pck + dz;
+        for (int ox = -6; ox <= 6; ox++) for (int oz = -6; oz <= 6; oz++) {
+            const int a = wci + ox, b = wck + oz;
             if (sim.world.tableGame(a, b) != TableGame::Roulette) continue;
             const float cx = a * CELL + 1.0f, cz = b * CELL + 1.0f;
             const float top = sim.world.floorY(a, b) + PROP_SHAPES[PROP_CARD_TABLE].top;

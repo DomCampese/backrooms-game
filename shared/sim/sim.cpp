@@ -43,6 +43,7 @@ void Sim::step(const InputFrame &in, float dt, double now) {
     updatePresents(dt);
     updateSky(dt);
     updateSleep(dt);
+    updateParrot(dt);   // before the hunter, so a call is acted on this tick
     updateEntity(dt, now, in.forceSpawn);
     updateUsher(dt, now);
     updateSlots(dt);

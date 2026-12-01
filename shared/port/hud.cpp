@@ -275,6 +275,17 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
             textC("the music stopped · stand still", sw / 2, sh - hud(190), hud(18),
                   fade({ 236, 214, 160, 220 }, fminf(1.0f, sim.music.stopped * 3.0f)));
     }
+    if (sim.level == 0 && sim.deathT <= 0 && sim.winT <= 0) {   // Clark's parrot (parrot.cpp)
+        const Sim::Parrot &pr = sim.parrot;
+        if (pr.st == Sim::PState::Call)
+            textC("the parrot is calling him · shoot it or get out of its sight", sw / 2, sh - hud(236), hud(18),
+                  { 236, 150, 120, 230 });
+        else if (pr.st == Sim::PState::Fly && pr.spotT > 0.15f)
+            textC("a parrot is watching you", sw / 2, sh - hud(236), hud(18),
+                  fade({ 230, 200, 150, 220 }, clampf(pr.spotT / Sim::PARROT_SPOT, 0.3f, 1.0f)));
+        else if (pr.st == Sim::PState::Peck)
+            textC("the parrot went for the doubloon", sw / 2, sh - hud(236), hud(17), { 214, 200, 160, 200 });
+    }
     if (sim.pistol.aiming && sim.deathT <= 0 && sim.winT <= 0)   // Clark aims his flintlock (Level 0)
         textC("he is aiming at you · get out of his sight", sw / 2, sh / 2 - hud(72), hud(16), { 230, 150, 120, 220 });
     if (sim.deathT <= 0 && sim.winT <= 0) {   // a wall phone (Levels 0 and 1)
