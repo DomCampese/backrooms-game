@@ -1533,6 +1533,42 @@ Pcm makeLiftCall()
     return toPcm(mix, 0.6f);
 }
 
+// Squawk: a macaw's screech, 0.38-0.5 s by seed. Eight harmonics at 1/k
+// over a fundamental that rises from 650-750 Hz to 1150-1350 Hz over the
+// first 40% and falls to 800 Hz, amplitude-modulated at 70-85 Hz (depth
+// 0.45), plus noise through a 2.6 kHz resonator at 0.35, under a 15 ms
+// attack and a decay over the last 60%, clipped by tanh(1.8 x). roomTail
+// (0.5 s), a fifth wet. Peak 0.85.
+Pcm makeSquawk(int variant)
+{
+    Rng r(0x5A9A11ULL + (uint64_t)variant * 6151u);
+    const float len = 0.38f + r.f01() * 0.12f;
+    const float f0 = 650.0f + r.f01() * 100.0f, f1 = 1150.0f + r.f01() * 200.0f, f2 = 800.0f;
+    const float am = 70.0f + r.f01() * 15.0f;
+    const int n = (int)((len + 0.5f) * SAMPLE_RATE);
+    std::vector<float> near(n, 0.0f);
+    float ph = 0, y1 = 0, y2 = 0;
+    const float rr = expf(-260.0f / SAMPLE_RATE), w = TAU * 2600.0f / SAMPLE_RATE;
+    for (int i = 0; i < (int)(len * SAMPLE_RATE); i++) {
+        const float t = (float)i / SAMPLE_RATE, u = t / len;
+        const float f = u < 0.4f ? f0 + (f1 - f0) * (u / 0.4f) : f1 + (f2 - f1) * ((u - 0.4f) / 0.6f);
+        ph += f / SAMPLE_RATE;
+        ph -= floorf(ph);
+        float tone = 0;
+        for (int k = 1; k <= 8; k++) tone += sinf(TAU * ph * k) / k;
+        tone *= 1.0f - 0.45f * (0.5f + 0.5f * sinf(TAU * am * t));
+        const float x = r.f01() * 2.0f - 1.0f;
+        const float nz = x * (1.0f - rr) * 6.0f + 2.0f * rr * cosf(w) * y1 - rr * rr * y2;
+        y2 = y1; y1 = nz;
+        const float env = fminf(1.0f, t / 0.015f) * (u < 0.4f ? 1.0f : 1.0f - (u - 0.4f) / 0.6f);
+        near[i] = tanhf(1.8f * (tone * 0.6f + nz * 0.35f) * env);
+    }
+    const std::vector<float> room = roomTail(near, 0.5f);
+    std::vector<float> d(n);
+    for (int i = 0; i < n; i++) d[i] = near[i] * 0.8f + room[i] * 0.2f * 2.2f;
+    return toPcm(d, 0.85f);
+}
+
 // LiftDing: 1.6 s. A two-note chime, 1318.5 Hz then 1046.5 Hz 0.35 s later,
 // each partials at 1, 2.76 and 5.4 times (1, 0.4, 0.15) decaying at 3, 6 and
 // 12 per second; then from 0.5 s the doors rolling open, noise through two
@@ -1815,6 +1851,7 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::DrainStart: return { 1, 1.0f, 0.7f };
     case Sfx::PhoneRing:  return { 1, 1.0f, 0.75f };
     case Sfx::PhoneVoice: return { 1, 1.0f, 0.8f };
+    case Sfx::Squawk:     return { 3, 1.0f, 0.85f };
     case Sfx::LiftCall:   return { 1, 1.0f, 0.7f };
     case Sfx::LiftDing:   return { 1, 1.0f, 0.85f };
     case Sfx::AshTap:     return { 1, 1.0f, 0.8f };
@@ -1886,6 +1923,7 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::DrainStart:     return makeDrainStart();
     case Sfx::PhoneRing:      return makePhoneRing();
     case Sfx::PhoneVoice:     return makePhoneVoice();
+    case Sfx::Squawk:         return makeSquawk(variant);
     case Sfx::LiftCall:       return makeLiftCall();
     case Sfx::LiftDing:       return makeLiftDing();
     case Sfx::AshTap:         return makeAshTap();

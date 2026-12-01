@@ -933,6 +933,64 @@ nothing hears, routes or catches through it.
   it casts no shadow.
 - walk-l0-l2.trace never drops below 0.6 sanity and plays back unchanged.
 
+# Clark's parrot (December 2026)
+
+Level 0 has a second figure, a scout that calls Clark (`Sim::updateParrot`,
+`Sim::Parrot`, shared/sim/parrot.cpp; `PARROT_*` in sim.h). It never
+attacks.
+
+- **Arrival**: `PARROT_FIRST` + 0..`PARROT_FIRST_SPAN` (45-85 s) of sim time
+  after each level entry (reset when `levelEntries` changes, checked in
+  `updateParrot`, so `applyLevel` is untouched), 18-30 m off and out of the
+  player's sight (`spawnParrot`, 12 tries through `findOpenSpot`; none
+  fits, again in 5 s). Level 0 only. A storey change sends it away for
+  `PARROT_GAP / 2`; it does not follow the player up or down.
+- **Flight**: `PARROT_Y` (2.2 m) over `groundAt`, at `PARROT_FLY` (3.2 m/s),
+  to roam targets 6-16 m off (one in three around the player), through
+  doorways by `pathStep`, `collideCircle` at 0.2 m.
+- **Sight** (`parrotSees`): all round, `PARROT_SIGHT` (14 m), half crouched,
+  `PARROT_SIGHT_LIT` (20 m) with the flashlight on, none when hidden, within
+  1.5 m of the player's height, with line of sight. While it sees the player
+  it hovers facing them and `spotT` builds; it drains at half rate.
+- **The call**: at `PARROT_SPOT` (1.2 s) it squawks, raises fear to 0.6 and
+  calls `callHunter` (spawn if hidden, then chase with `hunterNotice`), the
+  step the Usher's whistle takes. For `PARROT_CALL_TIME` (12 s) it follows
+  the player `PARROT_KEEP` (4.5 m) off at `PARROT_FOLLOW` (3.8 m/s) and
+  squawks every `PARROT_SQUAWK_GAP` (2.5 s); each squawk is `PARROT_NOISE`
+  (22 m) at the parrot for `PARROT_NOISE_TIME` (0.6 s) in `loudestNoise`,
+  and calls `callHunter` again while it sees the player. Out of sight
+  `PARROT_LOSE` (3 s) ends it early. Then `PARROT_REST` (25 s) without
+  spotting.
+- **The lure**: a tossed doubloon's first landing (`coinNoiseT` just set)
+  within `PARROT_LURE_M` (16 m) in its sight sends it there (`Peck`). Within
+  0.5 m it drops to 0.3 m over the floor for the rest of `PARROT_PECK`
+  (10 s), then takes the `coinsWorld` doubloon nearest the landing within
+  2 m (a bounce can carry it on) and rests.
+- **A shot**: weapons.cpp tests a 0.4 x 0.3 m box round it as target 3.
+  One round: `Sfx::Squawk` at 0.7, `Sfx::Hit`, a doubloon on the floor
+  under it, 12 feathers (`Parrot::feathers`, from an `Rng` seeded by the
+  seed and its position), and it is back `PARROT_GAP` (70 s) + 0..30 s
+  later.
+- **`parrotRng` is its own stream**, reseeded per level entry. Only
+  `callHunter`'s spawn draws from `grng`. walk-l0-l2.trace spends about
+  19 s of sim time on Levels 0 and 1, so it never meets the parrot and
+  plays back unchanged.
+- **`parrotSquawk` takes `rate`, not `pitch`**: a parameter named `pitch`
+  shadows `Sim::pitch`, which `tools/unreal-check.sh` refuses.
+- **Drawn by `sceneDraws` from shapes** (port/draw.cpp, after the Usher): a
+  red body and head, a white face, eyes, a dark beak (a cone), a red tail
+  tipped blue, and wings of a yellow inner and blue outer segment that beat
+  with `Parrot::flap` (11 rad/s flying, 7 hovering, folded on the floor),
+  lit by `propLum`. The feathers are small cubes fading over their last
+  0.8 s. Both builds draw it with no platform code and no new texture.
+- **`Sfx::Squawk`** (3 variants, port/sounds.cpp): eight harmonics on a
+  rising and falling fundamental, amplitude-modulated at 70-85 Hz, with
+  resonated noise, clipped by `tanh`. It sits after `PhoneVoice` in the enum,
+  not at the end; nothing after it plays in walk-l0-l2.trace.
+- The HUD says "a parrot is watching you", "the parrot is calling him ·
+  shoot it or get out of its sight" and "the parrot went for the doubloon"
+  at `sh - hud(236)`.
+
 # Distant one-shots (October 2026)
 
 Levels 0, 1, 3 and 4 play a muffled one-shot at intervals from a random

@@ -45,6 +45,7 @@ void Sim::step(const InputFrame &in, float dt, double now) {
     updateSleep(dt);
     updateEntity(dt, now, in.forceSpawn);
     updateUsher(dt, now);
+    updateParrot(dt);
     updateSlots(dt);
     updateCards(in, dt);
     updateExits(now);
