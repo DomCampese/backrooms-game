@@ -327,7 +327,8 @@ struct Auditorium {
 // 0..5; `level` is 0.45..1, or FILM_DARK for the one shot in nine that is
 // black between scenes.
 constexpr float FILM_SHOT = 3.4f, FILM_DARK = 0.04f;
-struct FilmShot { int colour; float level; };
+// `index` counts shots from t = 0 and `into` is the time since this one began, s.
+struct FilmShot { int colour; float level; int index = 0; float into = 0; };
 FilmShot filmShot(uint32_t seed, float t);
 
 // ChunkData::elev is stored in decimetres so it fits in an int8_t.

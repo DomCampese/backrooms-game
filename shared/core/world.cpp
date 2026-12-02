@@ -2185,5 +2185,7 @@ FilmShot filmShot(uint32_t seed, float t) {
     FilmShot f;
     f.colour = (int)(h % 6);
     f.level = (h >> 3) % 9 == 0 ? FILM_DARK : 0.45f + ((h >> 6) & 255) / 255.0f * 0.55f;
+    f.index = shot;
+    f.into = (t + phase) - shot * FILM_SHOT;
     return f;
 }

@@ -122,6 +122,14 @@ struct Sim {
     // FILM_MASK. A dark shot (FILM_DARK) is quiet, and the radius is scaled
     // by FILM_HUSH instead. Shots, doors, flares and the deck are not scaled.
     static constexpr float FILM_LOUD = 0.8f, FILM_MASK = 0.5f, FILM_HUSH = 1.4f;
+    // The audience (Sim::updateAudience, place.cpp). In a dark shot the
+    // seated figures turn to the room: a player standing in the auditorium
+    // (crouchCur under AUDIENCE_CROUCH, not hidden) for AUDIENCE_GRACE s is
+    // shushed, once a shot. The shush is AUDIENCE_NOISE m at the player for
+    // AUDIENCE_NOISE_TIME s, and a hidden hunter's spawn comes forward to
+    // AUDIENCE_CALL s at most.
+    static constexpr float AUDIENCE_CROUCH = 0.5f, AUDIENCE_GRACE = 0.7f;
+    static constexpr float AUDIENCE_NOISE = 24.0f, AUDIENCE_NOISE_TIME = 1.0f, AUDIENCE_CALL = 8.0f;
     static constexpr int   MAXAMMO = 6;
     // Breath: BREATH_TIME s with the head under water empties it, and
     // BREATH_REFILL s with the head out fills it. Empty, the player loses
@@ -662,6 +670,10 @@ struct Sim {
     // The theater's film (Sim::updateFilm): the level of the shot showing in
     // the auditorium the player stands in, or -1 outside one.
     float filmLevel = -1;
+    int filmShotIndex = 0;           // the shot showing there (FilmShot::index)
+    float audienceT = 0;             // s the player has stood in this dark shot
+    int shushedShot = -1;            // the dark shot the audience last shushed in
+    float shushT = 0;                // s left of the shush's noise and HUD line
     Rng distantRng{1};
     // LEVEL FUN's music stops for MUSIC_STOP_MIN..+SPAN s every
     // MUSIC_PLAY_MIN..+SPAN s. Moving faster than MUSIC_STILL m/s while it is
@@ -1064,6 +1076,7 @@ struct Sim {
     bool placePhantom();
     void updateRoomSound(bool blackout);
     bool shiftAWall();               // close one doorway the player cannot see
+    void updateAudience(float dt, double now);   // the theater's audience in a dark shot
     void updateFilm(double now);     // the theater's film: filmLevel and the soundtrack
     bool clarkLevel() const { return level == 0; }
     // The Smiler keeps to the dark (Level 1, the theater, the casino): it

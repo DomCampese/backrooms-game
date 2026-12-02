@@ -21,6 +21,7 @@ void Sim::updateAmbience(float dt, double now) {
     ambience.whisper = whisperT > 0 ? 0.55f : 0.0f;
 
     updateFilm(now);
+    updateAudience(dt, now);
     bool blackout = now < blackoutEnd;
     if (!blackout && now > nextBlackout) {
         blackoutEnd = now + 2.5 + grng.f01() * 4.0;
@@ -70,10 +71,32 @@ void Sim::updateFilm(double now) {
     const int pcx = fdiv(cellOf(px), CCELLS), pcz = fdiv(cellOf(pz), CCELLS);
     for (const Auditorium &a : world.auditoriums(pcx, pcz)) {
         if (px < a.rect[0] || px > a.rect[2] || pz < a.rect[1] || pz > a.rect[3]) continue;
-        filmLevel = filmShot(a.seed, (float)now).level;
+        const FilmShot shot = filmShot(a.seed, (float)now);
+        filmLevel = shot.level;
+        filmShotIndex = shot.index;
         ambience.film = filmLevel;
         return;
     }
+}
+
+// The audience: in a dark shot the seated figures turn to the room, and a
+// player standing in the auditorium for AUDIENCE_GRACE s is shushed, once a
+// shot. The shush is a noise at the player, and it brings a hidden hunter's
+// spawn forward. Crouching, or hiding by the seats, keeps them quiet.
+void Sim::updateAudience(float dt, double now) {
+    shushT = fmaxf(0.0f, shushT - dt);
+    const bool dark = filmLevel >= 0 && filmLevel <= FILM_DARK;
+    if (!dark || crouchCur >= AUDIENCE_CROUCH || hidden || deathT > 0 || shushedShot == filmShotIndex) {
+        audienceT = 0;
+        return;
+    }
+    audienceT += dt;
+    if (audienceT < AUDIENCE_GRACE) return;
+    shushedShot = filmShotIndex;
+    shushT = AUDIENCE_NOISE_TIME + 1.5f;
+    play(Sfx::Shush).atVolume(0.85f);
+    fear = fmaxf(fear, 0.45f);
+    if (ent.st == EState::Hidden) ent.nextSpawn = fmin(ent.nextSpawn, now + AUDIENCE_CALL);
 }
 
 // The hum gets louder under a working fitting, and the reverb follows the
