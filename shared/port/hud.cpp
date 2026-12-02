@@ -513,7 +513,9 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         coverLine = "[ loud scene · it covers your steps ]";
         coverCol = { 200, 180, 150, 150 };
     } else if (sim.filmLevel >= 0 && sim.filmLevel <= FILM_DARK) {
-        coverLine = "[ quiet scene · your steps carry ]";
+        // The audience turns in a dark shot (Sim::updateAudience).
+        coverLine = sim.crouchCur >= Sim::AUDIENCE_CROUCH || sim.hidden ? "[ quiet scene · your steps carry ]"
+                                                                        : "[ dark scene · the audience is turning · crouch ]";
         coverCol = { 220, 150, 120, 170 };
     } else if (sim.inSmilerLight) {   // the Smiler will not come into the light
         coverLine = "[ in the light · it will not come in ]";
