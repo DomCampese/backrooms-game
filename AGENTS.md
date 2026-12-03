@@ -827,6 +827,8 @@ has it.
   draw them with no platform code.
 - Over 3 seeds and 600 s each standing still: 31 boards, the first at
   34.8 s, 3 over the player, 3 hits.
+- **A local named `taken` shadows `Sim::taken`** (the collected pickups);
+  `tools/unreal-check.sh` refused it. `dropTile`'s is `down`.
 - **`TileCreak` and `TileCrash` sit after `HoldBreath` in the enum.** Put
   after `MannequinStep` first, they renumbered a sound walk-l0-l2.trace
   plays, and its `audioHash` failed at frame 190. Nothing after `HoldBreath`

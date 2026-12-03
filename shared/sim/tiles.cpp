@@ -36,9 +36,9 @@ bool Sim::dropTile() {
         if (!boardAt(world, x, z, bx, bz)) continue;
         if (inManila && portableHypot(bx - manilaX, bz - manilaZ) < 8.0f) continue;
         if (!world.lineOfSight(px, pz, bx, bz)) continue;
-        bool taken = false;
-        for (const CeilingTile &t : tiles) taken |= t.storey == world.storey && fabsf(t.x - bx) < 0.1f && fabsf(t.z - bz) < 0.1f;
-        if (taken) continue;
+        bool down = false;   // not `taken`: Sim::taken is the collected pickups
+        for (const CeilingTile &t : tiles) down |= t.storey == world.storey && fabsf(t.x - bx) < 0.1f && fabsf(t.z - bz) < 0.1f;
+        if (down) continue;
         CeilingTile t;
         t.x = bx; t.z = bz; t.storey = world.storey;
         t.ceil = world.ceilY(cellOf(bx), cellOf(bz));
