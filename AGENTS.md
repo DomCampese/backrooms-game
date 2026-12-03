@@ -754,6 +754,44 @@ noise where it lands, so a searching hunter goes there.
 - walk-l0-l2.trace never fires with empty hands and a doubloon, and plays
   back unchanged.
 
+# Falling ceiling tiles (December 2026)
+
+Level 0's ceiling boards come down (`Sim::updateTiles`, `dropTile`,
+shared/sim/tiles.cpp; `TILE_*` in sim.h), as the wiki's Threshold article
+has it.
+
+- **When**: `TILE_FIRST` + 0..`TILE_FIRST_SPAN` (30-60 s) of sim time after
+  each level entry, then every `TILE_GAP` + 0..`TILE_GAP_SPAN` (35-80 s),
+  from `tileRng` (reseeded when `levelEntries` changes, checked in
+  `updateTiles`, so `applyLevel` is untouched; `grng` is not moved). Level 0
+  only, not on the title or death cards.
+- **Which board**: over the player one time in `TILE_OVERHEAD` (4), else
+  `TILE_NEAR`..`TILE_FAR` (3-9 m) off in line of sight, six tries. A board
+  is a cell of the 2/3 m grid (`TILE_BOARD`, the same pitch as port's
+  `CEIL_BOARD`), not in the 1.5 m bay round a fitting centre (2 + 4k m), not
+  on a pool, pillar, stair, hole or open-above cell, not within 8 m of the
+  Manila Room while the player is in it, and not one already down.
+- **The creak**: `TILE_CREAK` (1.4 s) with `Sfx::TileCreak` panned from the
+  board. The drawing sags the board up to 4 cm and drops dust from it.
+- **The fall**: from the ceiling (`ceilY`) under gravity (9.8 m/s2). It
+  hurts once (`TILE_HIT`, 0.15, through `hurtPlayer`, so its push and grace
+  apply) if it passes within `TILE_HIT_R` (0.5 m) of the player between
+  0.2 m over the feet and 0.15 m over the eye, outside the hurt grace. At
+  the floor it plays `Sfx::TileCrash` and is `TILE_NOISE` (15 m) at the
+  board for `TILE_NOISE_TIME` (0.6 s) in `loudestNoise`, so a searching
+  hunter goes to look. A player who stays still under a creaking board is
+  hit; one who moves a step is not.
+- **Kept**: the last `TILE_KEEP` (16) boards of the visit, on their storey.
+  `sceneDraws` draws each fallen board's bay as a dark hole (a 6 mm slab
+  under the ceiling) and the board on the floor in two pieces. Both builds
+  draw them with no platform code.
+- Over 3 seeds and 600 s each standing still: 31 boards, the first at
+  34.8 s, 3 over the player, 3 hits.
+- **`TileCreak` and `TileCrash` sit after `HoldBreath` in the enum.** Put
+  after `MannequinStep` first, they renumbered a sound walk-l0-l2.trace
+  plays, and its `audioHash` failed at frame 190. Nothing after `HoldBreath`
+  plays in it.
+
 # Wall phones (November 2026)
 
 Level 0 and Level 1 have wall telephones. One rings now and then; answering

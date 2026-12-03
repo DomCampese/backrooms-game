@@ -32,6 +32,7 @@ void Sim::step(const InputFrame &in, float dt, double now) {
     updateManila(dt, now);
     updateLift(dt, now);
     updateCrates(now);
+    updateTiles(dt, now);
     AudioEvent &loops = audioEvent(AudioEvent::LOOPS);
     loops.loops = loopCue();
     loops.dt = dt;

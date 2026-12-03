@@ -48,6 +48,11 @@ enum class Sfx : uint8_t {
     GlassBreak,       // a window pane smashed: the Animation breaking into a house (Sim::updateSiege)
     Cackle,           // the Animation's laugh as it starts a chase: a cartoon laugh on warped film
     HoldBreath,       // a quick breath in through the mouth, held (Sim::holdingBreath)
+    // The tiles sit here, not at the end, so this branch and the open ones that
+    // append do not touch the same line. Nothing after them plays in
+    // walk-l0-l2.trace.
+    TileCreak,        // a ceiling board working loose: creaks and grit (Sim::dropTile)
+    TileCrash,        // 2: a ceiling board landing and breaking (Sim::updateTiles)
     // The drains sit here, not at the end, so this branch and the open ones
     // that append do not touch the same line. Nothing after them plays in
     // walk-l0-l2.trace, so the renumbering leaves its audioHash unchanged.
