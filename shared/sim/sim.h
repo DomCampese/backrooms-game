@@ -324,6 +324,19 @@ struct Sim {
     // earns the spare hit back.
     static constexpr float ENTITY_HIT = 0.6f;
     static constexpr float HURT_GRACE = 1.5f;   // s of immunity after a hit
+    // Level 0's ceiling tiles fall (Sim::updateTiles, tiles.cpp). The first
+    // TILE_FIRST + 0..TILE_FIRST_SPAN s after arrival, then every TILE_GAP +
+    // 0..TILE_GAP_SPAN s, one board creaks and sheds dust for TILE_CREAK s and
+    // drops: over the player one time in TILE_OVERHEAD, else TILE_NEAR..
+    // TILE_FAR m off in sight. Landing it is a TILE_NOISE m noise for
+    // TILE_NOISE_TIME s; falling within TILE_HIT_R m of the player's head it
+    // hurts for TILE_HIT. TILE_KEEP fallen boards are kept on the floor.
+    static constexpr float TILE_FIRST = 30.0f, TILE_FIRST_SPAN = 30.0f, TILE_GAP = 35.0f, TILE_GAP_SPAN = 45.0f;
+    static constexpr float TILE_CREAK = 1.4f, TILE_NEAR = 3.0f, TILE_FAR = 9.0f;
+    static constexpr int TILE_OVERHEAD = 4, TILE_KEEP = 16;
+    static constexpr float TILE_NOISE = 15.0f, TILE_NOISE_TIME = 0.6f;
+    static constexpr float TILE_HIT = 0.15f, TILE_HIT_R = 0.5f;
+    static constexpr float TILE_BOARD = 2.0f / 3.0f;   // Level 0's board pitch (CEIL_BOARD)
     // Below BLEED_BELOW health the player bleeds (Sim::updateBleeding): a drop
     // every BLEED_STEP m walked, or every BLEED_STILL s standing, kept
     // BLOOD_LIFE s, at most BLOOD_MAX on a level. A searching hunter that can
@@ -584,6 +597,15 @@ struct Sim {
     struct BloodDrop { Vec3 pos; float t; int storey; uint32_t seed; };   // t: bloodClock when it fell
     std::vector<BloodDrop> blood;    // this level's, oldest first
     float bloodClock = 0;            // s of sim time, for the drops' ages
+    // Level 0's ceiling tiles (tiles.cpp). x, z: the board's centre; y: its
+    // underside while it falls, its floor once down; ceil: the ceiling it came
+    // from, for the hole. t counts the creak down, then the fall.
+    enum class TileState : uint8_t { Creak, Falling, Down };
+    struct CeilingTile { float x = 0, z = 0, y = 0, vy = 0, ceil = 0, t = 0; int storey = 0; TileState st = TileState::Creak; bool hit = false; };
+    std::vector<CeilingTile> tiles;  // this visit's, the oldest first
+    float tileWait = 0, tileNoiseT = 0, tileNoiseX = 0, tileNoiseZ = 0;
+    Rng tileRng{1};
+    unsigned tileEntry = ~0u;        // the levelEntries the tiles were reset for
     float bleedAcc = 0;              // m walked (or s still, scaled) toward the next drop
     bool stanched = false;           // almond water stopped the bleeding; the next hit undoes it
     bool bleeding() const { return health < BLEED_BELOW && !stanched && deathT <= 0; }
@@ -977,6 +999,8 @@ struct Sim {
     void updateAmbience(float dt, double now);
     void updateManila(float dt, double now);
     void updateCrates(double now);
+    void updateTiles(float dt, double now);   // Level 0's falling ceiling tiles
+    bool dropTile();
     void updateEntity(float dt, double now, bool forceSpawn = false);
     void updateUsher(float dt, double now);
     void updateSlots(float dt);

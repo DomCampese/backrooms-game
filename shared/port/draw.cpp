@@ -803,6 +803,37 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
             spriteDraw(out, ShapeTex::SmilerGlow, sp, sp.frame1, { 255, 255, 255, cl8(ga * sp.blend) });
         }
     }
+    for (const Sim::CeilingTile &t : sim.tiles) {
+        // Level 0's falling ceiling tiles (Sim::updateTiles). Creaking, the
+        // board sags up to 4 cm under the ceiling and dust falls from its
+        // edges; once it has dropped, its bay is a dark hole and the board
+        // lies on the floor in two pieces.
+        if (t.storey != sim.world.storey) continue;
+        if (fabsf(t.x - sim.px) > 30.0f || fabsf(t.z - sim.pz) > 30.0f) continue;
+        const float bw = Sim::TILE_BOARD - 0.04f;
+        const Rgba board = { 196, 188, 160, 255 };
+        if (t.st == Sim::TileState::Creak) {
+            const float k = 1.0f - t.t / Sim::TILE_CREAK;
+            const float sag = 0.04f * k;
+            put(out, cube({ t.x, t.ceil - 0.012f - sag, t.z }, bw, 0.018f, bw, lit(board, propLum(t.x, t.ceil - 0.2f, t.z))));
+            for (int i = 0; i < 6; i++) {
+                const float ph = fmodf(now * 0.9f + i * 0.37f, 1.0f);
+                const float ox = (i & 1 ? 0.5f : -0.5f) * bw * (0.4f + 0.12f * i), oz = (i & 2 ? 0.5f : -0.5f) * bw * (0.9f - 0.1f * i);
+                const Vec3 p{ t.x + ox, t.ceil - 0.05f - ph * 1.6f, t.z + oz };
+                put(out, billboardWhole(ShapeTex::Particle, p, 0.03f + 0.02f * ph,
+                                        { 200, 192, 170, cl8(170 * k * (1.0f - ph)) }));
+            }
+            continue;
+        }
+        put(out, cube({ t.x, t.ceil - 0.005f, t.z }, bw + 0.02f, 0.006f, bw + 0.02f, { 10, 9, 8, 255 }));   // the hole
+        const Rgba lb = lit(board, propLum(t.x, t.y + 0.3f, t.z));
+        if (t.st == Sim::TileState::Falling) {
+            put(out, cube({ t.x, t.y + 0.01f, t.z }, bw, 0.018f, bw, lb));
+            continue;
+        }
+        put(out, cube({ t.x - bw * 0.22f, t.y + 0.012f, t.z + 0.03f }, bw * 0.52f, 0.018f, bw * 0.95f, lb));
+        put(out, cube({ t.x + bw * 0.30f, t.y + 0.009f, t.z - 0.05f }, bw * 0.42f, 0.014f, bw * 0.80f, lb));
+    }
     if (sim.clarkLevel() && sim.ent.st != EState::Hidden) {   // Clark's flintlock: the glint of the aim, the flash, the smoke
         const Sim::Flintlock &g = sim.pistol;
         if (g.aiming) {
@@ -976,11 +1007,13 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
         // ROULETTE_SPIN; the ball runs the other way round the rim at 0.31 m
         // and is at its pocket's angle when it drops, from 5.2 s, bouncing in
         // to 0.23 m by 6.3 s, as Sfx::RouletteSpin times its rattle.
-        const int pci = cellOf(sim.px), pck = cellOf(sim.pz);
+        // wci, ox and the like: pci, dx and dz are this function's already
+        // (-Wshadow in the Unreal build).
+        const int wci = cellOf(sim.px), wck = cellOf(sim.pz);
         const Sim::RouletteSpin &w = sim.wheel;
         const float T = Sim::ROULETTE_SPIN;
-        for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {
-            const int a = pci + dx, b = pck + dz;
+        for (int ox = -6; ox <= 6; ox++) for (int oz = -6; oz <= 6; oz++) {
+            const int a = wci + ox, b = wck + oz;
             if (sim.world.tableGame(a, b) != TableGame::Roulette) continue;
             const float cx = a * CELL + 1.0f, cz = b * CELL + 1.0f;
             const float top = sim.world.floorY(a, b) + PROP_SHAPES[PROP_CARD_TABLE].top;
