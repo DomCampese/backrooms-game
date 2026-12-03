@@ -393,12 +393,6 @@ AGENTS.md has the module map file by file.
   blackout or a dead tube takes the light away, and then it comes. If the
   tubes come back on while it stands in the open, it goes. The HUD says when
   you are standing where it will not come.
-- **Falling ceiling tiles.** On Level 0 a ceiling board comes down every
-  minute or so, sometimes right over you. It creaks and sheds dust for about
-  a second and a half first: step aside, or it hits you (a small wound).
-  Wherever it lands, the crash is loud enough for the hunter to hear from
-  15 m. Fallen boards stay on the floor, and the ceiling has a hole where
-  each one was.
 - **Wall phones.** Level 0 and Level 1 have beige wall telephones, about
   one in every 32 m square. Every minute or two the nearest phone 6-26 m
   away rings for 21 s. A hunter that is out hears the ringing from 18 m, the
@@ -407,6 +401,12 @@ AGENTS.md has the module map file by file.
   nearest exit is and which way it is from where you face, for 60 s, and a
   chalk arrow by the phone points to it. If no exit is within about 130 m of
   the phone, the line goes dead.
+- **Falling ceiling tiles.** On Level 0 a ceiling board comes down every
+  minute or so, sometimes right over you. It creaks and sheds dust for about
+  a second and a half first: step aside, or it hits you (a small wound).
+  Wherever it lands, the crash is loud enough for the hunter to hear from
+  15 m. Fallen boards stay on the floor, and the ceiling has a hole where
+  each one was.
 - **Breaker panels.** Level 0, Level 1, LEVEL FUN, the theater's lobbies and
   the casino have grey breaker panels on the walls, with a red switch handle
   and a conduit to the ceiling: about one per 45 m square (one per 60 m
