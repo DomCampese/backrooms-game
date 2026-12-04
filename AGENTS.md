@@ -549,6 +549,35 @@ Level 1 (`StepConcrete`), tile on Level 2 (`StepTile`), wood inside the Manila R
   machine, and check a new recording reached every level with
   `grep -o 'level=[0-9]' | sort | uniq -c`.
 
+# Clark's lantern (December 2026)
+
+On Level 0 Clark carries an oil lantern while he is out (`Sim::lanternLit`,
+`lanternPos`, shared/sim/flintlock.cpp). Its light reaches round corners
+before he does.
+
+- **Where**: his left hand at the hip, 0.18 m toward the player and 0.32 m
+  to his left, 0.92 m over his floor (`lanternPos`), whenever he is in
+  Stalk, Chase or Flee on Level 0 (`lanternLit`).
+- **Its light is the shader's spare point light** (`uLamp`, set in
+  `frameLight`), in (1.0, 0.64, 0.30) at 0.6 with a 9.1 Hz and 3.7 Hz waver.
+  It takes the light from a landing tube or the Manila Room's chandelier
+  only when it is nearer to the player, and only within 26 m. It is oil, so
+  a blackout does not put it out. The Unreal look turns the same `lamp` into
+  its point light (`ABackroomsLightsActor`), so both builds light the room
+  with it, and `lightAtCPU` lights sprites with it.
+- **The rule**: `lightAtPlayer` takes the larger of the tubes' light and
+  `LANTERN_LIGHT` (0.9) x (1 - d / `LANTERN_REACH`, 5 m) when the player is
+  in line of sight of it, so a player beside his lantern is not in shadow and
+  he sees them at `HUNTER_SIGHT`, not `DARK_SIGHT`. With Clark 2 m off in a
+  blackout the scratch test read 0.53; 40 m off, 0.
+- **Drawn by `sceneDraws`** (before the phantom): an iron bail, cap and base,
+  a lit glass chimney, and an additive glow and flame, swinging 3 cm with
+  his gait. No new texture or `Sfx`.
+- A Level 0 capture at `BACKROOMS_TIME=4` (Clark out of sight beyond a
+  doorway) differs from main by 0.84% of pixels: the room past the doorway
+  is lit warm (docs/clark_lantern_doorway.png). That is the feature, not
+  noise. walk-l0-l2.trace has a stalk at frame 21 and replays unchanged.
+
 # The hunter can lose the player (October 2026)
 
 In a chase the hunter used to path to the player's cell through any number of

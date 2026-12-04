@@ -377,6 +377,13 @@ AGENTS.md has the module map file by file.
   1.4 m with a clear line to you, which it does when it checks your cover, it
   finds you: you hear it, and you cannot hide again for 2 s. Hide away from
   where it lost you, more than 8 m off, and it does not check there.
+- **Clark's lantern.** On Level 0, Clark carries an oil lantern whenever
+  he is out. Its warm light shows on the walls and floor round him, so you
+  can often see him coming through a doorway or round a corner before you
+  see him. A blackout does not put it out. Standing within 5 m of it lights
+  you up, so he can see you from as far as he can in the light.
+
+  <p align="center"><img src="docs/clark_lantern.png" width="420" alt="Clark with his lantern on Level 0"></p>
 - **Bleeding.** Below 85% health you bleed: a drop of blood on the floor
   every 1.2 m you walk, or every 4 s standing still. Drops stay for 90 s.
   A hunter searching for you that sees a drop within 7 m newer than the last
