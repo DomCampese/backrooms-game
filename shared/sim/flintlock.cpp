@@ -11,6 +11,18 @@ Vec3 Sim::pistolMuzzle() const {
     return { ent.x + ux * 0.45f - uz * 0.18f, ent.dispY + 1.42f, ent.z + uz * 0.45f + ux * 0.18f };
 }
 
+bool Sim::lanternLit() const {
+    return clarkLevel() && (ent.st == EState::Stalk || ent.st == EState::Chase || ent.st == EState::Flee);
+}
+
+// His left hand, at the hip, a little ahead of him, on the side away from
+// the pistol.
+Vec3 Sim::lanternPos() const {
+    float dx = px - ent.x, dz = pz - ent.z, d = portableHypot(dx, dz);
+    float ux = d > 0.01f ? dx / d : 1.0f, uz = d > 0.01f ? dz / d : 0.0f;
+    return { ent.x + ux * 0.18f + uz * 0.32f, ent.dispY + 0.92f, ent.z + uz * 0.18f - ux * 0.32f };
+}
+
 void Sim::updateFlintlock(float dt, double now) {
     if (pistolEntry != levelEntries) { pistol = Flintlock{}; pistolEntry = levelEntries; }
     pistol.flashT = fmaxf(0.0f, pistol.flashT - dt);

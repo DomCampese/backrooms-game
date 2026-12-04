@@ -380,6 +380,19 @@ FrameLight frameLight(Sim &sim, float now) {
         l.lamp[3] = 0.95f * (house ? 1.0f : sim.blackoutCur) * l.flick;
         l.lampCol = house ? Vec3{ 1.0f, 0.78f, 0.50f } : Vec3{ 0.95f, 0.93f, 0.80f };
     }
+    // Clark's lantern takes the spare light when it is nearer than the
+    // chandelier or a landing's tube, within 26 m. It is oil, so a blackout
+    // does not put it out, and it wavers rather than stutters.
+    if (sim.lanternLit()) {
+        const Vec3 lp = sim.lanternPos();
+        const float d2 = (lp.x - sim.px) * (lp.x - sim.px) + (lp.z - sim.pz) * (lp.z - sim.pz);
+        const float cur = l.lamp[3] > 0.0f ? (l.lamp[0] - sim.px) * (l.lamp[0] - sim.px) + (l.lamp[2] - sim.pz) * (l.lamp[2] - sim.pz) : 1e30f;
+        if (d2 < 26.0f * 26.0f && d2 < cur) {
+            const float waver = 0.9f + 0.1f * sinf(now * 9.1f) * sinf(now * 3.7f + 0.6f);
+            l.lamp[0] = lp.x; l.lamp[1] = lp.y; l.lamp[2] = lp.z; l.lamp[3] = 0.6f * waver;
+            l.lampCol = { 1.0f, 0.64f, 0.30f };
+        }
+    }
     // The theater: the nearest auditorium's tubes are masked, and its screen
     // lights the front of the room in the colour of the film. The shader has one
     // mask, so only that auditorium is dark; the others are seen only through
@@ -827,6 +840,24 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
                                         { 214, 210, 200, cl8((1.0f - age) * (190 - i * 30)) }));
             }
         }
+    }
+    if (sim.lanternLit()) {
+        // Clark's lantern: a dark iron frame round a glass chimney, with the
+        // flame's glow additive over it, swinging a little as he walks.
+        Vec3 lp = sim.lanternPos();
+        const float swing = 0.03f * sinf(sim.ent.gait * TAU * 0.5f);
+        lp.x += swing; lp.z += swing * 0.5f;
+        const Rgba iron = lit({ 40, 36, 32, 255 }, 0.9f);
+        put(out, cylinderEx({ lp.x, lp.y + 0.09f, lp.z }, { lp.x, lp.y + 0.20f, lp.z }, 0.006f, 0.006f, 4, iron));   // the bail
+        put(out, cube({ lp.x, lp.y + 0.085f, lp.z }, 0.11f, 0.02f, 0.11f, iron));   // the cap
+        put(out, cube({ lp.x, lp.y - 0.085f, lp.z }, 0.12f, 0.02f, 0.12f, iron));   // the base
+        put(out, cylinder({ lp.x, lp.y - 0.075f, lp.z }, 0.045f, 0.045f, 0.15f, 8, { 255, 214, 150, 200 }));   // the glass, lit from inside
+        const float waver = 0.9f + 0.1f * sinf(now * 9.1f) * sinf(now * 3.7f + 0.6f);
+        Shape glow = billboardWhole(ShapeTex::Particle, lp, 0.42f * waver, { 255, 170, 80, 150 });
+        Shape flame = billboardWhole(ShapeTex::Particle, lp, 0.10f, { 255, 236, 180, 255 });
+        glow.additive = flame.additive = true;
+        put(out, glow);
+        put(out, flame);
     }
     if (ActorSprite sp; phantomSprite(sim, sp)) {   // lit as the hunter is, with no dark area of its own
         const LevelCfg &c = LEVELS[sim.level];
