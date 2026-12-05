@@ -25,8 +25,16 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
         Vec2 spot = world.findOpenSpot(px + fwd.x * 8, pz + fwd.z * 8);
         ent.x = spot.x; ent.z = spot.y;
         ent.st = EState::Stalk; ent.gaze = -100; ent.life = 0; ent.hp = 3; ent.stagger = 0;
+        ent.guarding = false;
     }
     float fearT = 0.06f;
+    // The way out just opened: a hunter that is away comes back within
+    // GUARD_CALL s, and spawnHunter puts it by the nearest exit.
+    if (wayOpen() && !wayWasOpen && ent.st == EState::Hidden && !inMenu && deathT <= 0) {
+        ent.nextSpawn = fmin(ent.nextSpawn, now + GUARD_CALL);
+        deckNoteT = 3.0f; deckNote = "something has gone to wait by the way out.";
+    }
+    wayWasOpen = wayOpen();
     ent.stagger = fmaxf(0.0f, ent.stagger - dt);
     entDist = 1e9f;
     if (ent.st == EState::Hidden) {
@@ -69,13 +77,30 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
             // In the player's view at all (not only the stare's narrow cone),
             // he holds still; out of it he comes closer.
             bool watched = entDist < 36 && dirDot > STALK_WATCH_COS && entLos && !hidden;
-            hunterStalk(dt, watched);
-            if (ent.gaze > 1.6f || (entVisible && entDist < 8) || (entDist < 3.0f && !hidden)) {
+            if (ent.guarding && !wayOpen()) ent.guarding = false;   // the doubloons went: an ordinary stalk
+            bool guardSees = false, lured = false, heard = false;
+            float lureX = 0, lureZ = 0;
+            if (ent.guarding) {
+                hunterGuard(dt);
+                guardSees = entDist < (inShadow() ? DARK_SIGHT : GUARD_SIGHT) && !hidden && entLos &&
+                            !(crouchCur > 0.7f && entDist > 7);
+                // A noise it hears that is not the player's own draws it off the door.
+                float nr = loudestNoise(lureX, lureZ);
+                const bool own = lureX == px && lureZ == pz;
+                lured = !own && portableHypot(lureX - ent.x, lureZ - ent.z) < nr;
+                heard = own && entDist < nr;   // the player's own steps: crouch to come near
+            } else hunterStalk(dt, watched);
+            if (lured && !guardSees) {
+                ent.guarding = false;
+                ent.st = EState::Chase; ent.repathT = 0;
+                hunterNotice(lureX, lureZ);
+            } else if (guardSees || heard || ent.gaze > 1.6f || (entVisible && entDist < 8) || (entDist < 3.0f && !hidden)) {
+                ent.guarding = false;
                 ent.st = EState::Chase; ent.repathT = 0;
                 hunterNotice(px, pz);
                 if (level == MOTION) play(Sfx::Cackle).atVolume(clampf(1.4f / (1.0f + 0.02f * entDist * entDist), 0.25f, 0.9f));
             }
-            else if (ent.life > STALK_TIME && !entVisible) ent.st = EState::Hidden, ent.nextSpawn = now + 18 + grng.f01() * 35;
+            else if (!ent.guarding && ent.life > STALK_TIME && !entVisible) ent.st = EState::Hidden, ent.nextSpawn = now + 18 + grng.f01() * 35;
         }
         if (ent.st == EState::Chase && hunterChase(dt, now, fearT)) return;
         if (ent.st == EState::Flee) {   // runs from the nearest flare, or from the player once none are lit
@@ -147,6 +172,21 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
 // round any corner, or out in the fog. The first two must be out of the
 // player's line of sight and inside fog range.
 void Sim::spawnHunter() {
+    // The way out paid for: wait beside the nearest exit, out of sight. No
+    // draw from grng here, so a run without 12 doubloons spawns as before.
+    if (wayOpen() && nearExit.found && portableHypot(nearExit.x - px, nearExit.z - pz) >= GUARD_SPAWN_MIN) {
+        const float off[5][2] = { { 0, 0 }, { 2.5f, 0 }, { -2.5f, 0 }, { 0, 2.5f }, { 0, -2.5f } };
+        for (const auto &o : off) {
+            Vec2 s = world.findOpenSpot(nearExit.x + o[0], nearExit.z + o[1]);
+            if (portableHypot(s.x - nearExit.x, s.y - nearExit.z) > 4.0f) continue;
+            if (world.lineOfSight(px, pz, s.x, s.y) || world.indoors(cellOf(s.x), cellOf(s.y))) continue;
+            ent.x = s.x; ent.z = s.y;
+            ent.st = EState::Stalk; ent.gaze = 0; ent.life = 0; ent.hp = 3; ent.stagger = 0; ent.gait = 0;
+            ent.guarding = true; ent.guardX = s.x; ent.guardZ = s.y;
+            ent.dispY = world.groundAt(ent.x, ent.z, py + 1.0f);
+            return;
+        }
+    }
     auto unseenSpot = [&](float wx, float wz, float &ox, float &oz) {
         Vec2 s = world.findOpenSpot(wx, wz);
         float dx = s.x - px, dz = s.y - pz, d = sqrtf(dx * dx + dz * dz);
@@ -191,6 +231,7 @@ void Sim::spawnHunter() {
     }
     ent.x = sx; ent.z = sz;
     ent.st = EState::Stalk; ent.gaze = 0; ent.life = 0; ent.hp = 3; ent.stagger = 0;
+    ent.guarding = false;
     ent.gait = 0;   // standing still when first seen
     ent.dispY = world.groundAt(ent.x, ent.z, py + 1.0f);
 }
@@ -319,6 +360,19 @@ void Sim::hunterWaypoint(float tx, float tz, float dt, bool throughShut) {
 // not looking his way: inside STALK_WATCH_COS of their view with line of
 // sight, he stands still. He does not follow a hidden player, open a shut
 // door or go indoors (Level 94). Returns true if he moved.
+// Guarding: back to the guard spot when more than GUARD_LEASH from it, at
+// the stalk's pace; otherwise stand.
+void Sim::hunterGuard(float dt) {
+    if (ent.stagger > 0 || portableHypot(ent.guardX - ent.x, ent.guardZ - ent.z) < GUARD_LEASH) return;
+    hunterWaypoint(ent.guardX, ent.guardZ, dt, false);
+    if (smilerBarred(ent.wpx, ent.wpz)) return;
+    float sx = ent.wpx - ent.x, sz = ent.wpz - ent.z, sl = sqrtf(sx * sx + sz * sz) + 1e-4f;
+    float step = fminf(STALK_SPEED * dt, sl);
+    ent.x += sx / sl * step;
+    ent.z += sz / sl * step;
+    world.collideCircle(ent.x, ent.z, 0.38f, ent.dispY);
+}
+
 bool Sim::hunterStalk(float dt, bool watched) {
     if (watched || hidden || ent.stagger > 0) return false;
     hunterWaypoint(px, pz, dt, false);

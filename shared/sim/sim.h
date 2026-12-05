@@ -352,6 +352,17 @@ struct Sim {
     // Where the hunter spawns: the near band is inside fog range but out of
     // sight; the far band is beyond fog range.
     static constexpr float SPAWN_NEAR_MIN = 6.0f;
+    // With the way out paid for (wayOpen), the hunter guards the nearest exit
+    // (nearExit): a spawn goes beside it, out of the player's sight, when the
+    // player is GUARD_SPAWN_MIN m or more from it, and stays within
+    // GUARD_LEASH m of that spot. It chases on sight inside GUARD_SIGHT m, or
+    // when it hears the player (loudestNoise at the player reaches it). A
+    // noise it hears that is not the player's (a tossed doubloon, the deck)
+    // sends it to search there, which ends the guard. The way opening with the
+    // hunter away brings it back within GUARD_CALL s.
+    static constexpr float GUARD_SPAWN_MIN = 14.0f, GUARD_LEASH = 3.5f, GUARD_SIGHT = 22.0f;
+    static constexpr double GUARD_CALL = 6.0;
+    bool wayWasOpen = false;   // wayOpen at the last tick, to call the guard once when it opens
     static constexpr float SPAWN_NEAR_MAX = 17.0f;
     static constexpr float SPAWN_FAR_MIN = 20.0f;
     static constexpr float SPAWN_FAR_SPAN = 10.0f;
@@ -1117,6 +1128,7 @@ struct Sim {
     }
     void hunterWaypoint(float tx, float tz, float dt, bool throughShut);
     bool hunterStalk(float dt, bool watched);   // true if he moved
+    void hunterGuard(float dt);                 // keep within GUARD_LEASH of the guard spot
     float loudestNoise(float &x, float &z) const;   // how far the loudest noise carries, and where
     bool hunterChase(float dt, double now, float &fearT);   // true if it ended the run
     bool findDoor(DoorReach &d);            // the doorway in reach and in front, if any
