@@ -534,6 +534,28 @@ struct Sim {
     // holds the beam ends the hold; the whistle already blown still stands.
     static constexpr float USHER_TIP_REACH = 1.8f, USHER_PAID = 60.0f;
     static constexpr int USHER_TIP = 1;
+    // Clark's parrot on Level 0 (Sim::updateParrot, parrot.cpp). It flies the
+    // corridors PARROT_Y m above the floor at PARROT_FLY m/s. Seen by it within
+    // PARROT_SIGHT m (half crouched, PARROT_SIGHT_LIT with the flashlight on,
+    // none hidden) with line of sight for PARROT_SPOT s, it squawks and calls
+    // Clark (callHunter), then follows the player PARROT_KEEP m off, squawking
+    // every PARROT_SQUAWK_GAP s for PARROT_CALL_TIME s; each squawk is a
+    // PARROT_NOISE m noise for PARROT_NOISE_TIME s. Out of its sight for
+    // PARROT_LOSE s it gives up early. Then it cannot spot for PARROT_REST s.
+    // A tossed doubloon landing within PARROT_LURE_M m in its sight takes it
+    // there for PARROT_PECK s; it flies off with the doubloon. One round brings
+    // it down; it drops a doubloon and is back PARROT_GAP s later. It first
+    // comes PARROT_FIRST + 0..PARROT_FIRST_SPAN s after arrival.
+    static constexpr float PARROT_Y = 2.2f;
+    static constexpr float PARROT_FLY = 3.2f, PARROT_FOLLOW = 3.8f;
+    static constexpr float PARROT_SIGHT = 14.0f, PARROT_SIGHT_LIT = 20.0f;
+    static constexpr float PARROT_SPOT = 1.2f;
+    static constexpr float PARROT_KEEP = 4.5f;
+    static constexpr float PARROT_SQUAWK_GAP = 2.5f, PARROT_CALL_TIME = 12.0f, PARROT_LOSE = 3.0f;
+    static constexpr float PARROT_NOISE = 22.0f, PARROT_NOISE_TIME = 0.6f;
+    static constexpr float PARROT_REST = 25.0f;
+    static constexpr float PARROT_LURE_M = 16.0f, PARROT_PECK = 10.0f;
+    static constexpr float PARROT_FIRST = 45.0f, PARROT_FIRST_SPAN = 40.0f, PARROT_GAP = 70.0f;
 
     // ---- configuration, set by the platform before the first step
     bool noBlackout = false;     // never schedule a blackout (headless captures)
@@ -651,6 +673,24 @@ struct Sim {
     float usherDist = 1e9f;          // to the Usher, this tick
     Rng usherRng{1};                 // its own stream, so it does not shift grng on other levels
     bool usherNear = false;          // the Usher is in reach of a tip, this tick
+    // Clark's parrot (parrot.cpp). Times are sim seconds. `wait` counts down
+    // to its next arrival while Gone; `t` is the time in the current state.
+    enum class PState : uint8_t { Gone, Fly, Call, Peck, Down };
+    struct Feather { Vec3 pos, vel; float life; };
+    struct Parrot {
+        PState st = PState::Gone;
+        float x = 0, z = 0, y = 0;   // y: the body's centre, in the storey's frame
+        float vx = 0, vz = 0, yaw = 0, flap = 0;
+        float wpx = 0, wpz = 0, roamX = 0, roamZ = 0, roamT = 0, repathT = 0;
+        float t = 0, wait = 0, spotT = 0, squawkT = 0, lostT = 0, restT = 0;
+        float peckX = 0, peckZ = 0;
+        int storey = 0;
+        Feather feathers[12];
+    };
+    Parrot parrot;
+    Rng parrotRng{1};
+    unsigned parrotEntry = ~0u;      // the levelEntries the parrot was reset for
+    float parrotNoiseT = 0;          // s left of a squawk's noise, at the parrot
     float entDist = 1e9f;            // to the hunter, this tick
     float entPrevX = 0, entPrevZ = 0;   // his position last tick, for his velocity
     float playerLight = 1;           // lightAtPlayer, smoothed; kept up only while a hunter is out
@@ -1176,6 +1216,12 @@ struct Sim {
     bool hunterAtDoor(const DoorReach &d) const;
     void hunterNotice(float x, float z);   // the hunter now knows the player is at (x, z)
     void spawnUsher(double now);
+    void updateParrot(float dt);
+    bool spawnParrot();
+    void parrotRoam();
+    bool parrotSees();
+    void parrotSquawk(float rate);
+    void bulletHitsParrot();
     void usherRoamTarget(double now);
     bool inUsherBeam();        // the player is lit by its torch and it can see them
     bool usherInReach() const;  // close enough to tip it (USHER_TIP_REACH)

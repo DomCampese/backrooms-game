@@ -55,6 +55,9 @@ enum class Sfx : uint8_t {
     DrainStart,       // a pool drain's valve opening: a steel clunk and the rush rising
     PhoneRing,        // one burst of a wall phone's bells (Sim::updatePhone)
     PhoneVoice,       // an answered phone: the handset lifted, a voice down the line, the line going dead
+    // Here, not at the end, so this branch and the open ones that append do
+    // not touch the same line. Nothing after it plays in walk-l0-l2.trace.
+    Squawk,           // 3: Clark's parrot screeching (Sim::parrotSquawk)
     // The lift's two sit here, not at the end, so this branch and the open ones
     // that append do not touch the same line. Nothing after them plays in
     // walk-l0-l2.trace, so the renumbering leaves its audioHash unchanged.

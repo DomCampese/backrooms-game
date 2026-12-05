@@ -400,6 +400,15 @@ AGENTS.md has the module map file by file.
   blackout or a dead tube takes the light away, and then it comes. If the
   tubes come back on while it stands in the open, it goes. The HUD says when
   you are standing where it will not come.
+- **Clark's parrot.** About a minute into Level 0, a red macaw starts
+  flying the corridors at head height. If it can see you for a little over
+  a second (14 m, half that crouched, 20 m with the flashlight on; never
+  while you hide), it screeches and calls Clark to you, then follows you
+  for 12 s, screeching every 2.5 s so Clark can hear where you are. Get out
+  of its sight for 3 s and it gives up. One shot brings it down, and it
+  drops a doubloon; it is back about a minute later. Toss a doubloon where
+  it can see it land and it flies down to peck at it for 10 s, then flies
+  off with it. The HUD says when it is watching you and when it is calling.
 - **Wall phones.** Level 0 and Level 1 have beige wall telephones, about
   one in every 32 m square. Every minute or two the nearest phone 6-26 m
   away rings for 21 s. A hunter that is out hears the ringing from 18 m, the
