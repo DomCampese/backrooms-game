@@ -859,6 +859,58 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
             spriteDraw(out, ShapeTex::SmilerGlow, sp, sp.frame0,
                        { 255, 255, 255, cl8(255 * clampf(fogf * 2.2f, 0, 1) * sp.fade) });
     }
+    if (sim.level == THEATER) {
+        // The audience: one seat in five of the nearest auditorium's rows,
+        // tipped-up seats left empty, has a dark seated figure facing the
+        // screen. In a dark shot (FILM_DARK) the heads turn to the player over
+        // 0.6 s and two pale eyes show, as Sim::updateAudience shushes a
+        // player standing then. Figures within AUDIENCE_DRAW_M are drawn.
+        constexpr float AUDIENCE_DRAW_M = 16.0f;
+        const int acx = fdiv(cellOf(sim.px), CCELLS), acz = fdiv(cellOf(sim.pz), CCELLS);
+        std::vector<Auditorium> auds = sim.world.auditoriums(acx, acz);
+        if (const Auditorium *a = nearestAuditorium(auds, sim.px, sim.pz)) {
+            static struct { int cx = 1 << 30, cz = 0, storey = 0, visit = -1; uint32_t seed = 0; std::vector<PropPlacement> seats; } rows;
+            if (rows.cx != a->cx || rows.cz != a->cz || rows.storey != sim.world.storey ||
+                rows.visit != (int)sim.world.visit || rows.seed != sim.world.seed) {
+                rows.cx = a->cx; rows.cz = a->cz; rows.storey = sim.world.storey;
+                rows.visit = (int)sim.world.visit; rows.seed = sim.world.seed;
+                rows.seats.clear();
+                for (const PropPlacement &pp : chunkLayout(sim.world, a->cx, a->cz).props)
+                    if (pp.kind == PROP_SEATS) rows.seats.push_back(pp);
+            }
+            const FilmShot shot = filmShot(a->seed, now);
+            const bool dark = shot.level <= FILM_DARK && sim.blackoutCur > 0.5f;
+            float look = dark ? clampf(shot.into / 0.6f, 0.0f, 1.0f) : 0.0f;
+            look = look * look * (3.0f - 2.0f * look);
+            for (const PropPlacement &pp : rows.seats) {
+                if (fabsf(pp.x - sim.px) > AUDIENCE_DRAW_M || fabsf(pp.z - sim.pz) > AUDIENCE_DRAW_M) continue;
+                const float ca = cosf(pp.yaw), sa = sinf(pp.yaw);
+                const Vec3 face{ sa, 0, -ca };   // local -z: toward the screen
+                for (int seat = 0; seat < 4; seat++) {
+                    if ((pp.hash >> (seat * 3)) % 7 == 0 || (pp.hash >> (13 + seat * 4)) % 5 != 0) continue;
+                    const float ox = -0.75f + seat * 0.5f, oz = 0.46f;
+                    const float fx = pp.x + ox * ca - oz * sa, fz = pp.z + ox * sa + oz * ca, ey = pp.floorY;
+                    const float pl = propLum(fx, ey + 1.0f, fz);
+                    const bool across = (pp.turn & 1) != 0;
+                    put(out, cube({ fx, ey + 0.80f, fz }, across ? 0.22f : 0.40f, 0.50f, across ? 0.40f : 0.22f,
+                                  lit({ 22, 20, 22, 255 }, pl)));
+                    const Vec3 head{ fx, ey + 1.17f, fz };
+                    put(out, sphere(head, 0.10f, lit({ 30, 27, 27, 255 }, pl)));
+                    if (look <= 0.05f) continue;
+                    Vec3 to{ sim.px - fx, 0, sim.pz - fz };
+                    const float tl = sqrtf(to.x * to.x + to.z * to.z);
+                    if (tl < 0.01f) continue;
+                    to = scale(to, 1.0f / tl);
+                    Vec3 dir = normalize(add(scale(face, 1.0f - look), scale(to, look)));
+                    const Vec3 side{ -dir.z, 0, dir.x };
+                    const Rgba eye{ 214, 208, 190, cl8(255 * look) };
+                    for (float sd : { -1.0f, 1.0f })
+                        put(out, sphere(add(head, add(scale(dir, 0.088f), add(scale(side, sd * 0.036f), Vec3{ 0, 0.02f, 0 }))),
+                                        0.014f, eye));
+                }
+            }
+        }
+    }
     if (ActorSprite sp; usherSprite(sim, sp)) {
         const LevelCfg &c = LEVELS[sim.level];
         float ambLum = (c.amb.x + c.amb.y + c.amb.z) / 3.0f * light.ambScale;

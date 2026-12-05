@@ -409,6 +409,7 @@ float Sim::loudestNoise(float &x, float &z) const {
     if (smoke.coughT > 0 && COUGH_NOISE > noise) { noise = COUGH_NOISE; x = px; z = pz; }   // a smoker's cough
     if (canNoiseT > 0 && CAN_NOISE > noise) { noise = CAN_NOISE; x = canNoiseX; z = canNoiseZ; }   // a can the player knocked over
     if (slotSpin.bellsT > 0 && SLOT_BELLS_NOISE > noise) { noise = SLOT_BELLS_NOISE; x = slotSpin.x; z = slotSpin.z; }
+    if (shushT > 1.5f && AUDIENCE_NOISE > noise) { noise = AUDIENCE_NOISE; x = px; z = pz; }   // the audience shushing the player
     if (coinNoiseT > 0 && COIN_NOISE > noise) { noise = COIN_NOISE; x = coinNoiseX; z = coinNoiseZ; }   // a tossed doubloon landing
     if (presentNoiseT > 0 && PRESENT_NOISE > noise) { noise = PRESENT_NOISE; x = presentNoiseX; z = presentNoiseZ; }   // a jack-in-the-box
     if (phone.ringing && PHONE_NOISE > noise) { noise = PHONE_NOISE; x = phone.x; z = phone.z; }   // a phone ringing

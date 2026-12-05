@@ -252,6 +252,44 @@ shared/sim/items.cpp). A shut door is `WALL_SHUT`, which no chunk stores: the
   builds it as any locked door. No new `Sfx` or input; walk-l0-l2.trace
   plays back unchanged.
 
+# The theater's audience (December 2026)
+
+The auditoriums have an audience, and in a dark shot it turns to the room
+(`Sim::updateAudience`, shared/sim/place.cpp; the drawing in `sceneDraws`,
+port/draw.cpp).
+
+- **The rule**: during a dark shot (`filmLevel` at `FILM_DARK`, so only
+  inside an auditorium and never in a blackout), a player who is not
+  crouched past `AUDIENCE_CROUCH` (0.5) and not hidden for
+  `AUDIENCE_GRACE` (0.7 s) is shushed, once per shot (`shushedShot`, by
+  `FilmShot::index`). The shush plays `Sfx::Shush`, raises fear to 0.45,
+  is `AUDIENCE_NOISE` (24 m) at the player for `AUDIENCE_NOISE_TIME` (1 s)
+  in `loudestNoise` (`shushT` over 1.5 s), and pulls a hidden hunter's
+  `nextSpawn` to `AUDIENCE_CALL` (8 s) at most. No rng; the theater is not
+  in walk-l0-l2.trace.
+- **`FilmShot` carries `index` and `into`** (core's `filmShot`): which shot
+  it is and how long it has run. The sim keys the once-a-shot rule on the
+  index, and the drawing turns the heads on `into`. The contract goldens
+  did not change.
+- **The figures** are drawn for the nearest auditorium only
+  (`nearestAuditorium`, as its light is): one seat in five, from the seat
+  row's `PropPlacement::hash` bits 13 and up, never a tipped-up seat (the
+  mesher's `(hash >> seat * 3) % 7 == 0`). The rows come from
+  `chunkLayout` once per auditorium, kept in a static cache keyed by chunk,
+  storey, visit and seed. Each figure is a dark box (shoulders) and a
+  sphere (head) at the seat's position, within 16 m of the player. In a
+  dark shot the head's facing turns from the screen to the player over
+  0.6 s (smoothstep on `FilmShot::into`) and two pale eyes 14 mm across
+  show, at alpha by the turn. They use the render clock, which in play is
+  the sim's `now`.
+- **`Sfx::Shush`** (port/sounds.cpp): five band-passed noise voices at
+  2.6-3.6 kHz and 5.5-6.5 kHz, staggered over 0.4 s, in a 1.2 s room tail.
+  It sits after `GlassBreak` in the enum; nothing after it plays in
+  walk-l0-l2.trace.
+- The HUD's cover line in a dark shot says "[ dark scene · the audience is
+  turning · crouch ]" while standing, and the old "[ quiet scene · your
+  steps carry ]" once crouched or hidden.
+
 # The theater: backstage, lobbies, snack machines and the Usher (November 2026)
 
 - **The screen hangs on a wall across the auditorium** between rows

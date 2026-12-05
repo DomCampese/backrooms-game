@@ -645,6 +645,40 @@ Pcm toPcm(const std::vector<float> &d, float level) {
     return pcm;
 }
 
+// Shush: an audience hushing, 1.6 s. Five voices, each starting 0-0.4 s in
+// and lasting 0.45-0.8 s: noise through two RBJ-style resonators at
+// 2.6-3.6 kHz and 5.5-6.5 kHz (decay 900 and 1400 per second), under a
+// 0.12 s rise and a 0.15 s fall. roomTail (1.2 s), a third wet: the
+// auditorium. Peak 0.8.
+Pcm makeShush()
+{
+    Rng r(0x5405ULL);
+    const int n = (int)(1.6f * SAMPLE_RATE);
+    std::vector<float> near(n, 0.0f);
+    for (int v = 0; v < 5; v++) {
+        const float at = r.f01() * 0.4f, len = 0.45f + r.f01() * 0.35f, amp = 0.6f + r.f01() * 0.4f;
+        const float f1 = 2600.0f + r.f01() * 1000.0f, f2 = 5500.0f + r.f01() * 1000.0f;
+        const float r1 = expf(-900.0f / SAMPLE_RATE), r2 = expf(-1400.0f / SAMPLE_RATE);
+        const float w1 = TAU * f1 / SAMPLE_RATE, w2 = TAU * f2 / SAMPLE_RATE;
+        float a1 = 0, a2 = 0, b1 = 0, b2 = 0;
+        const int i0 = (int)(at * SAMPLE_RATE), i1 = i0 + (int)(len * SAMPLE_RATE);
+        for (int i = i0; i < i1 && i < n; i++) {
+            const float u = (float)(i - i0) / SAMPLE_RATE;
+            const float x = r.f01() * 2.0f - 1.0f;
+            const float y1 = x * (1.0f - r1) * 4.0f + 2.0f * r1 * cosf(w1) * a1 - r1 * r1 * a2;
+            a2 = a1; a1 = y1;
+            const float y2 = x * (1.0f - r2) * 4.0f + 2.0f * r2 * cosf(w2) * b1 - r2 * r2 * b2;
+            b2 = b1; b1 = y2;
+            const float env = fminf(1.0f, u / 0.12f) * fminf(1.0f, (len - u) / 0.15f);
+            near[i] += (y1 + 0.6f * y2) * env * amp;
+        }
+    }
+    const std::vector<float> room = roomTail(near, 1.2f);
+    std::vector<float> d(n);
+    for (int i = 0; i < n; i++) d[i] = near[i] * 0.67f + room[i] * 0.33f * 2.2f;
+    return toPcm(d, 0.8f);
+}
+
 // Gasp: a sharp breath in, then out. The inhale is noise through a resonator
 // swept 1.4-2.6 kHz over 0.38 s with a 0.04 s attack; the exhale is 0.3 s
 // through a 700-500 Hz resonator at half the level.
@@ -2029,6 +2063,7 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::Groan:     return { 1, 1.0f, 0.85f };
     case Sfx::Hurt:      return { 1, 1.0f, 0.8f };
     case Sfx::Vend:      return { 1, 1.0f, 0.75f };
+    case Sfx::Shush:     return { 1, 1.0f, 0.8f };
     case Sfx::SlotSpin:  return { 1, 1.0f, 0.55f };
     case Sfx::SlotWin:   return { 1, 1.0f, 0.65f };
     case Sfx::Jackpot:   return { 1, 1.0f, 0.85f };
@@ -2096,6 +2131,7 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::DoorShut:       return makeDoorShut(variant);
     case Sfx::DoorKnock:       return makeDoorKnock(variant);
     case Sfx::Vend:           return makeVend();
+    case Sfx::Shush:          return makeShush();
     case Sfx::Whistle:        return makeWhistle();
     case Sfx::Gasp:           return makeGasp();
     case Sfx::Choke:          return makeChoke(variant);
