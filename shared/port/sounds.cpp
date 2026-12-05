@@ -708,6 +708,81 @@ Pcm makeGasp()
     return toPcm(d, 0.8f);
 }
 
+// TileCreak: a ceiling board working loose, 1.3 s. Four creaks at 0, 0.35,
+// 0.7 and 1.0 s, each 0.12-0.2 s of a click train (a 3 ms noise
+// burst through a resonator at 900-1300 Hz, decay 300 per second) whose rate
+// slides from 40 to 90 per second, at 0.6, 0.8, 0.7 and 1.0. Under them,
+// grit: 0.5 ms noise taps at random, about 60 a second, at 0.15. Peak 0.7.
+Pcm makeTileCreak()
+{
+    Rng r(0x7C2EAULL);
+    const int n = (int)(1.3f * SAMPLE_RATE);
+    std::vector<float> d(n, 0.0f);
+    const float at[4] = { 0.0f, 0.35f, 0.7f, 1.0f }, amp[4] = { 0.6f, 0.8f, 0.7f, 1.0f };
+    for (int c = 0; c < 4; c++) {
+        const float len = 0.12f + r.f01() * 0.08f, f = 900.0f + r.f01() * 400.0f;
+        const float rr = expf(-300.0f / SAMPLE_RATE), w = TAU * f / SAMPLE_RATE;
+        float y1 = 0, y2 = 0, next = 0, click = -1;
+        const int i0 = (int)(at[c] * SAMPLE_RATE), i1 = i0 + (int)(len * SAMPLE_RATE);
+        for (int i = i0; i < n && i < i1 + (int)(0.05f * SAMPLE_RATE); i++) {
+            const float u = (float)(i - i0) / SAMPLE_RATE;
+            if (i < i1 && u >= next) { click = u; next = u + 1.0f / (40.0f + 50.0f * u / len); }
+            const float x = click >= 0 && u - click < 0.003f ? r.f01() * 2.0f - 1.0f : 0.0f;
+            const float y = x * (1.0f - rr) * 6.0f + 2.0f * rr * cosf(w) * y1 - rr * rr * y2;
+            y2 = y1; y1 = y;
+            d[i] += y * amp[c];
+        }
+    }
+    for (int i = 0; i < n; i++) if (r.f01() < 60.0f / SAMPLE_RATE) {
+        for (int k = 0; k < (int)(0.0005f * SAMPLE_RATE) && i + k < n; k++) d[i + k] += (r.f01() * 2.0f - 1.0f) * 0.15f;
+    }
+    return toPcm(d, 0.7f);
+}
+
+// TileCrash: a ceiling board landing, 0.9 s. A low-passed noise thud (one-pole
+// at 220 Hz, decay 18 per second) with a 90 Hz sine under it at 0.4, then the
+// board breaking: 10-16 crumbles between 20 and 260 ms, each a 4 ms noise
+// burst through a resonator at 1.4-3.2 kHz (decay 140 per second), and a
+// fine grit of band-passed noise at 2 kHz falling away by 0.8 s. roomTail
+// (0.6 s), a fifth wet. Variants differ by seed. Peak 0.85.
+Pcm makeTileCrash(int variant)
+{
+    Rng r(0x7C2A5ULL + (uint64_t)variant * 7703u);
+    const int n = (int)(0.9f * SAMPLE_RATE);
+    std::vector<float> near(n, 0.0f);
+    float lp = 0;
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE, x = r.f01() * 2.0f - 1.0f;
+        lp += (x - lp) * (1.0f - expf(-TAU * 220.0f / SAMPLE_RATE));
+        near[i] += (lp * 2.2f + sinf(TAU * 90.0f * t) * 0.4f) * expf(-t * 18.0f);
+    }
+    const int bits = 10 + (int)(r.f01() * 6.99f);
+    for (int b = 0; b < bits; b++) {
+        const float at = 0.02f + r.f01() * 0.24f, f = 1400.0f + r.f01() * 1800.0f;
+        const float rr = expf(-140.0f / SAMPLE_RATE), w = TAU * f / SAMPLE_RATE, amp = 0.3f + r.f01() * 0.5f;
+        float y1 = 0, y2 = 0;
+        for (int i = (int)(at * SAMPLE_RATE); i < n && i < (int)((at + 0.08f) * SAMPLE_RATE); i++) {
+            const float u = (float)i / SAMPLE_RATE - at;
+            const float x = u < 0.004f ? r.f01() * 2.0f - 1.0f : 0.0f;
+            const float y = x * (1.0f - rr) * 6.0f + 2.0f * rr * cosf(w) * y1 - rr * rr * y2;
+            y2 = y1; y1 = y;
+            near[i] += y * amp;
+        }
+    }
+    float g1 = 0, g2 = 0;
+    const float gr = expf(-600.0f / SAMPLE_RATE), gw = TAU * 2000.0f / SAMPLE_RATE;
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE, x = r.f01() * 2.0f - 1.0f;
+        const float y = x * (1.0f - gr) * 3.0f + 2.0f * gr * cosf(gw) * g1 - gr * gr * g2;
+        g2 = g1; g1 = y;
+        near[i] += y * 0.25f * clampf(1.0f - t / 0.8f, 0.0f, 1.0f) * fminf(1.0f, t / 0.03f);
+    }
+    const std::vector<float> room = roomTail(near, 0.6f);
+    std::vector<float> d(n);
+    for (int i = 0; i < n; i++) d[i] = near[i] * 0.8f + room[i] * 0.2f * 2.2f;
+    return toPcm(d, 0.85f);
+}
+
 // HoldBreath: a quick breath in through the mouth, then the throat closing.
 // Noise through a resonator swept 900-1700 Hz over 0.22 s with a 0.02 s
 // attack, stopped short by a 6 ms click low-passed at about 1 kHz. Quieter
@@ -2062,6 +2137,8 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::Gulp:      return { 1, 1.0f, 0.60f };
     case Sfx::Groan:     return { 1, 1.0f, 0.85f };
     case Sfx::Hurt:      return { 1, 1.0f, 0.8f };
+    case Sfx::TileCreak: return { 1, 1.0f, 0.7f };
+    case Sfx::TileCrash: return { 2, 1.0f, 0.85f };
     case Sfx::Vend:      return { 1, 1.0f, 0.75f };
     case Sfx::Shush:     return { 1, 1.0f, 0.8f };
     case Sfx::SlotSpin:  return { 1, 1.0f, 0.55f };
@@ -2124,6 +2201,8 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::Gulp:           return gulpPcm();
     case Sfx::Groan:          return makeFloorGroan();
     case Sfx::Hurt:           return makeHurt();
+    case Sfx::TileCreak:      return makeTileCreak();
+    case Sfx::TileCrash:      return makeTileCrash(variant);
     case Sfx::FarDoor:        return makeFarDoor(variant);
     case Sfx::FarClang:       return makeFarClang(variant);
     case Sfx::FarPop:         return makeFarPop(variant);

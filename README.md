@@ -433,6 +433,12 @@ AGENTS.md has the module map file by file.
   2.2 times as fast, and throwing the switch is heard from 18 m. Press E at a
   panel during any blackout to turn the power back on at once. For 40 s
   after the lights come back a breaker will not cut them again.
+- **Falling ceiling tiles.** On Level 0 a ceiling board comes down every
+  minute or so, sometimes right over you. It creaks and sheds dust for about
+  a second and a half first: step aside, or it hits you (a small wound).
+  Wherever it lands, the crash is loud enough for the hunter to hear from
+  15 m. Fallen boards stay on the floor, and the ceiling has a hole where
+  each one was.
 - **Flares.** Throw one (Q, or left click when selected). It bounces off
   walls and burns for 9 s as a point light in the shader. The hunter will not
   come within 6 m of a burning flare and runs from one. You carry up to three

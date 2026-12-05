@@ -403,6 +403,7 @@ float Sim::loudestNoise(float &x, float &z) const {
     if (gaspNoiseT > 0 && GASP_NOISE > noise) { noise = GASP_NOISE; x = px; z = pz; }   // a gasp for air
     if (doorNoiseT > 0 && DOOR_NOISE > noise) { noise = DOOR_NOISE; x = px; z = pz; }   // a door shut or opened
     if (liftNoiseT > 0 && LIFT_NOISE > noise) { noise = LIFT_NOISE; x = liftNoiseX; z = liftNoiseZ; }   // a lift arriving
+    if (tileNoiseT > 0 && TILE_NOISE > noise) { noise = TILE_NOISE; x = tileNoiseX; z = tileNoiseZ; }   // a ceiling tile landing
     if (slotSpin.t > 0 && SLOT_NOISE > noise) { noise = SLOT_NOISE; x = slotSpin.x; z = slotSpin.z; }   // reels turning
     if (wheel.spinning && ROULETTE_NOISE > noise) { noise = ROULETTE_NOISE; x = wheel.a * CELL + 1.0f; z = wheel.b * CELL + 1.0f; }   // a ball on the wheel
     if (parrotNoiseT > 0 && PARROT_NOISE > noise) { noise = PARROT_NOISE; x = parrot.x; z = parrot.z; }   // the parrot squawking
