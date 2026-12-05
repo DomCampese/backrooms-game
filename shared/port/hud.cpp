@@ -525,9 +525,6 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         coverLine = "[ crouched ]";
         coverCol = { 180, 170, 140, 120 };
     }
-    // Above the breath bar when it shows, or the two overlap.
-    const bool breathBar = (sim.headUnder || sim.breath < 0.995f) && sim.deathT <= 0;
-    if (coverLine) textC(coverLine, sw / 2, sh - hud(breathBar ? 82 : 62), hud(14), coverCol);
     // Level 0's mantraps (traps.cpp), above the use line: crouched, the use
     // key springs one; first in useWhatIsNear.
     if (sim.trapHeldT > 0) {
@@ -540,6 +537,9 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
             textC(fmt("a mantrap · crouch (%s) to spring it", in.touch ? "DUCK" : "CTRL"), sw / 2, sh / 2 + hud(28), hud(14),
                   { 214, 190, 160, 140 });
     }
+    // Above the breath bar when it shows, or the two overlap.
+    const bool breathBar = (sim.headUnder || sim.breath < 0.995f) && sim.deathT <= 0;
+    if (coverLine) textC(coverLine, sw / 2, sh - hud(breathBar ? 82 : 62), hud(14), coverCol);
     if (sim.phoneNear) {   // a ringing phone the use key would answer; it comes first in useWhatIsNear too
         textC(fmt("%s · answer the phone", in.touch ? "USE" : "E"), sw / 2, sh / 2 + hud(46), hud(14), { 214, 200, 160, 170 });
     } else if (sim.breakerNear != Sim::BreakerUse::None) {   // a breaker panel; second in useWhatIsNear too
