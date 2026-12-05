@@ -16,9 +16,12 @@ void Sim::step(const InputFrame &in, float dt, double now) {
         still.jumpPressed = still.jumpHeld = still.sprint = false;
         still.look = {};
     }
+    // A foot in a mantrap (traps.cpp): no walking or jumping until it is out.
+    if (trapHeldT > 0) still.forward = still.back = still.left = still.right = still.jumpPressed = still.sprint = false;
     updateLook(still);
     updateDrains(dt);   // before movement, which takes its pull
     updateMovement(still, dt, now);
+    updateTraps(in, dt, now);   // after movement: where the feet landed
     updateBreath(still.jumpHeld, dt, now);
     updateDevKeys(in.dev, now);
     updateWeapons(in, dt, now);

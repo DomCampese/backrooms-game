@@ -114,6 +114,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
             if (ent.life > 3.0f) { ent.st = EState::Hidden; ent.nextSpawn = now + 25 + grng.f01() * 35; }
         }
         updateFlintlock(dt, now);   // before the gait, so he stands still while he aims
+        trapHunter(dt);             // and while a mantrap holds him
         // His gait counts footfalls by distance covered, in every state. An
         // integer is a footfall, used for both the sound here and the
         // walk-cycle frame render.cpp draws.
@@ -421,6 +422,7 @@ float Sim::loudestNoise(float &x, float &z) const {
     bool justStruck = false;   // a flare's strike, whichever flare
     for (const FlareProj &f : litFlares) if (f.active && f.burn > FLAREBURN - 0.6f) justStruck = true;
     if (justStruck) { noise = 30.0f; x = px; z = pz; }
+    if (trapNoiseT > 0 && trapNoise > noise) { noise = trapNoise; x = trapNoiseX; z = trapNoiseZ; }   // a mantrap snapping shut
     return noise;
 }
 

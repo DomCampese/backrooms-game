@@ -1058,6 +1058,34 @@ struct Sim {
     bool presentInReach(int &a, int &b);
     void openPresent(int a, int b);
     void updatePresents(float dt);
+    // Level 0's mantraps (traps.cpp): one open floor cell in TRAP_ODDS holds a
+    // steel jaw trap (Sim::trapAt), placed off the cell's centre. Feet within
+    // TRAP_R of an armed one spring it: TRAP_HIT of health, held for
+    // TRAP_HOLD s (each jump press takes TRAP_PRY off), and a TRAP_NOISE m
+    // noise for TRAP_NOISE_TIME s. The hunter's feet within TRAP_HUNTER_R
+    // spring one and hold him for TRAP_PIN s. Crouched past LOCK_CROUCH, the
+    // use key within TRAP_REACH springs one safely (TRAP_SPRUNG_NOISE m). A
+    // tossed doubloon within TRAP_COIN_R springs it at TRAP_NOISE. Sprung
+    // traps are kept per visit and storey (`trapsSprung`).
+    static constexpr uint32_t TRAP_ODDS = 150;
+    static constexpr float TRAP_R = 0.26f, TRAP_HUNTER_R = 0.32f, TRAP_COIN_R = 0.35f, TRAP_REACH = 1.2f;
+    static constexpr float TRAP_HIT = 0.2f, TRAP_HOLD = 3.0f, TRAP_PRY = 0.3f, TRAP_PIN = 4.0f;
+    static constexpr float TRAP_NOISE = 24.0f, TRAP_SPRUNG_NOISE = 8.0f, TRAP_NOISE_TIME = 0.6f;
+    std::unordered_set<uint64_t> trapsSprung;
+    unsigned trapEntry = ~0u;
+    bool trapClear = false;            // spring the traps round the arrival spot next tick
+    bool trapReachable = false;        // an armed trap in reach of the use key, for the HUD
+    float trapHeldT = 0, trapHoldX = 0, trapHoldZ = 0;   // the player's foot in a trap
+    float hunterTrapT = 0, hunterTrapX = 0, hunterTrapZ = 0;   // the hunter's
+    float trapNoise = 0, trapNoiseT = 0, trapNoiseX = 0, trapNoiseZ = 0;
+    bool trapAt(int a, int b, Vec3 &pos);
+    bool trapArmed(int a, int b, Vec3 &pos);
+    bool trapNear(float x, float z, float r, int &a, int &b, Vec3 &pos);
+    bool trapInReach(int &a, int &b, Vec3 &pos);
+    void springTrap(int a, int b, const Vec3 &pos, float noise, float volume);
+    bool disarmTrap();
+    void updateTraps(const InputFrame &in, float dt, double now);
+    void trapHunter(float dt);
 
     // ---- tallies and what the HUD shows
     int deathCount = 0, escapeCount = 0, killCount = 0, winCount = 0;

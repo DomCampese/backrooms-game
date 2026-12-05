@@ -450,6 +450,16 @@ AGENTS.md has the module map file by file.
   walls and burns for 9 s as a point light in the shader. The hunter will not
   come within 6 m of a burning flare and runs from one. You carry up to three
   and find more over time. Water puts them out.
+- **Mantraps.** Level 0 has rusted steel jaw traps open on the carpet,
+  about one every chunk, off the middle of the room. Step in one and it
+  takes a fifth of your health, holds your foot for 3 s (tap SPACE to prise
+  it open sooner) and snaps loud enough for Clark to hear 24 m away. Jump
+  over one, or crouch beside it and press E to spring it quietly. Clark
+  walks into them too and is held for 4 s, so leading him over one buys
+  time; a doubloon tossed onto one springs it as a lure. They are hard to
+  see in the dark.
+
+  <p align="center"><img src="docs/mantrap.png" width="420" alt="An open mantrap on Level 0's carpet"></p>
 - **Revolver.** A run starts empty-handed (1 puts whatever you hold away).
   The revolver is found, not carried: about one empty floor cell in 2,000
   holds one, roughly one every ten chunks, turning in the air in a column of
