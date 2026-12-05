@@ -541,7 +541,16 @@ bool Sim::hunterOpensDoor(float dt) {
 // each gives its output, falling to nothing at 0.55 of the grid pitch plus
 // 1.5 m, if no wall is in between. The hunter's dark area and a blackout dim
 // them as the shader does (shaders.cpp, uEntDark). Faulty tubes count as on.
-float Sim::lightAtPlayer() { return lightAt(px, pz, true); }
+float Sim::lightAtPlayer() {
+    float lit = lightAt(px, pz, true);
+    if (lanternLit()) {   // Clark's lantern lights the player near it
+        const Vec3 l = lanternPos();
+        const float d = portableHypot(l.x - px, l.z - pz);
+        if (d < LANTERN_REACH && world.lineOfSight(px, pz, l.x, l.z))
+            lit = fmaxf(lit, LANTERN_LIGHT * (1.0f - d / LANTERN_REACH));
+    }
+    return lit;
+}
 
 bool Sim::smilerBarred(float x, float z) { return smilerLevel() && lightAt(x, z, false) >= SMILER_LIGHT; }
 

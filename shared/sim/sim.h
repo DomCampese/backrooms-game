@@ -258,6 +258,13 @@ struct Sim {
     unsigned pistolEntry = ~0u;       // the levelEntries the pistol was reset for
     void updateFlintlock(float dt, double now);
     Vec3 pistolMuzzle() const;        // his pistol's muzzle now, toward the player
+    // Clark carries a lantern on Level 0 (flintlock.cpp): in his left hand at
+    // the hip while he is out. It lights the room through the shader's spare
+    // light (frameLight), and the player within LANTERN_REACH m of it in line
+    // of sight is lit by up to LANTERN_LIGHT (lightAtPlayer), so not in shadow.
+    static constexpr float LANTERN_REACH = 5.0f, LANTERN_LIGHT = 0.9f;
+    bool lanternLit() const;          // he is out on Level 0, with his lantern
+    Vec3 lanternPos() const;          // where it hangs now
     // Hiding stops the hunter seeing the player and blocks the catch, so it
     // requires standing still. Two thresholds, so hiding does not flicker on and
     // off while the player slows down.
