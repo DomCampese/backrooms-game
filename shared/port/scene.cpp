@@ -155,6 +155,15 @@ std::vector<SceneItem> simScene(Sim &sim) {
         it.pos = { c.x, c.y - 0.06f, c.z };
         out.push_back(it);
     }
+    for (const Sim::SetCan &c : sim.cans) {   // empty cans, on their own storey
+        if (c.storey != sim.world.storey) continue;
+        SceneItem it;
+        it.kind = SceneKind::EmptyCan;
+        it.pos = { c.x, c.y, c.z };
+        it.yaw = c.yaw;
+        it.variant = c.tipped ? 1 : 0;
+        out.push_back(it);
+    }
     balloons(sim, ci, ck, out);
     tableBunches(sim, ci, ck, out);
     if (sim.level == LEVEL_FUN)

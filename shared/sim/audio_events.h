@@ -60,6 +60,11 @@ enum class Sfx : uint8_t {
     // walk-l0-l2.trace, so the renumbering leaves its audioHash unchanged.
     LiftCall,         // a lift's call button pressed and its motor starting (Sim::callLift)
     LiftDing,         // a lift arriving: a two-note chime and the doors rolling open (Sim::updateLift)
+    // The cans sit here, not at the end, so this branch and the open ones that
+    // append do not touch the same line. Nothing after them plays in
+    // walk-l0-l2.trace.
+    CanKick,          // 2: an empty can knocked over, bouncing and rolling (Sim::knockCan)
+    CanSet,           // an empty can stood on the floor (Sim::setCan)
     AshTap,           // a finger tapping a cigarette, and the ash coming off (Sim::Smoke::flickT)
     LighterSpark,     // a lighter's flint wheel striking a spark that does not catch
     GlassStep,        // a footstep on fallen tube glass (Sim::updateGait); before Breaker so open PRs' appends do not conflict

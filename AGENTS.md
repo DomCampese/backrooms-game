@@ -754,6 +754,50 @@ noise where it lands, so a searching hunter goes there.
 - walk-l0-l2.trace never fires with empty hands and a doubloon, and plays
   back unchanged.
 
+# Empty cans as alarms (November 2026)
+
+Each drink of almond water leaves its can. With empty hands the reload input
+(R, touch LOAD) stands one on the floor, and whatever walks into it knocks it
+over (`Sim::updateCans`, `setCan`, `knockCan`, shared/sim/cans.cpp).
+
+- **Carried**: `emptyCans`, one added at the swallow in `updateDrink`, at
+  most `CAN_CARRY` (3). `beginDescent` empties it; a level change keeps it.
+- **Setting one down** (`setCan`): `CAN_SET_AHEAD` (0.55 m) along the view,
+  refused with a low click on a pool, a pillar, a flight or a hole, past a
+  wall (`lineOfSight`), where `collideCircle` moves it more than 0.3 m or its
+  floor is 0.4 m off the player's, or with `CAN_SET_MAX` (6) standing. It
+  needs empty hands, the ground and no drink up. `Sfx::CanSet` at 0.7.
+- **Standing cans** (`Sim::cans`, `SetCan` with its storey) are knocked over
+  by the hunter (any state but `Hidden`) or the Usher (Patrol or Spot) within
+  `CAN_BUMP_R` (0.5 m) and 0.8 m of its height. That sets `canAlarmT`
+  (`CAN_ALARM_TIME`, 6 s) at the can, and the HUD says "a can fell over"
+  with the distance and the direction in eighths (`canAlarmWay`, as
+  `phoneWay`). It is not a noise: the hunter does not react to it.
+- **The player knocks one over** moving faster than `CAN_KICK_SPEED`
+  (2.4 m/s, so a walk but not a crouched walk) within 0.5 m, standing or
+  lying. That is `CAN_NOISE` (14 m) for `CAN_NOISE_TIME` (0.6 s) at the can
+  in `loudestNoise`, so a can set in the player's own way is a hazard.
+- **Picked up** by being within `CAN_PICK_R` (0.45 m) crouched past
+  `CAN_PICK_CROUCH` (0.5), standing or lying, while fewer than three are
+  carried. No use key: E in a doorway would shut the door.
+- **Knocked over** it slides at `CAN_SLIDE` (3.2 m/s) along the knocker's
+  velocity (or away from it when still), slowing at `CAN_DRAG` (5 m/s2),
+  reflecting off walls at 0.4, stopped by a step up of more than 0.25 m or a
+  pool. A knocked can is not knocked again by the hunter, so one that walks
+  along it sounds once.
+- **`Sfx::CanKick`** (2 variants, synthesized in port/sounds.cpp): three
+  resonators per strike, four to six bounces and a gated roll; level
+  `(1 - d / 40)^2` from 0.2, halved for the hunter's and Usher's when out of
+  sight, panned by bearing. `CanKick` and `CanSet` sit after `LiftDing` in
+  the enum, not at the end; nothing after them plays in walk-l0-l2.trace.
+- **Drawn by `simScene`/`sceneDraws`** as `SceneKind::EmptyCan` with the
+  almond water can's mesh (`ObjMesh::Can`), standing or on its side
+  (variant 1), on its own storey only. Both builds draw it with no platform
+  code.
+- `applyLevel` clears the standing cans. None of it draws from `grng` and the
+  new fields are not in the trace digest. walk-l0-l2.trace presses R only
+  with the revolver out, and plays back unchanged.
+
 # Wall phones (November 2026)
 
 Level 0 and Level 1 have wall telephones. One rings now and then; answering

@@ -45,6 +45,7 @@ void Sim::step(const InputFrame &in, float dt, double now) {
     updateSleep(dt);
     updateEntity(dt, now, in.forceSpawn);
     updateUsher(dt, now);
+    updateCans(in, dt);
     updateSlots(dt);
     updateCards(in, dt);
     updateAtm(dt);
@@ -159,6 +160,7 @@ void Sim::beginDescent(double now) {
     Vec2 sp = world.findOpenSpot(15, 15);
     px = sp.x; pz = sp.y; velx = velz = 0; py = 0; vy = 0; grounded = true;
     yaw = 0.8f; pitch = 0.0f;
+    emptyCans = 0;
     coins = 0; almond = 0; tapes = 0; keys = 0; flares = MAXFLARES; ammo = MAXAMMO; reloadT = 0; battery = 1.0f;
     weapon = WEAPON_HANDS; hasRevolver = false; revolverFoundT = 0;
     hasCigs = false; cigs = 0; cigsFoundT = 0; smoke = Smoke{}; luckyLeft = charmed = false;
@@ -249,6 +251,7 @@ void Sim::applyLevel(int lv, double now) {
     distantRng = Rng(hash64((uint64_t)world.seed ^ ((uint64_t)lv << 40) ^ ((uint64_t)world.visit << 48) ^ 0xD157A47ULL));
     nextDistant = now + DISTANT_LEAD + distantRng.f01() * DISTANT_SPAN;
     taken.clear(); coinsWorld.clear(); coinsFlying.clear(); coinNoiseT = 0; trucksServed.clear();
+    cans.clear(); canNoiseT = canAlarmT = 0;   // the cans set down stay on their level; the carried ones come along
     blood.clear(); bleedAcc = 0; ent.trailT = -1;
     // Chalk is kept per level for the whole descent; beginDescent clears it.
     chalkSeedPending = !chalkSeeded[lv];
