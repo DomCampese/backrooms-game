@@ -53,6 +53,10 @@ enum class Sfx : uint8_t {
     // walk-l0-l2.trace, so the renumbering leaves its audioHash unchanged.
     DrainRun,         // 2: a running pool drain: water rushing and bubbling (Sim::updateDrains)
     DrainStart,       // a pool drain's valve opening: a steel clunk and the rush rising
+    // The mantrap's snap sits here, not at the end, so this branch and the
+    // open ones that append do not touch the same line. Nothing after it plays
+    // in walk-l0-l2.trace.
+    TrapSnap,         // a steel mantrap's jaws closing (Sim::springTrap)
     PhoneRing,        // one burst of a wall phone's bells (Sim::updatePhone)
     PhoneVoice,       // an answered phone: the handset lifted, a voice down the line, the line going dead
     // The lift's two sit here, not at the end, so this branch and the open ones

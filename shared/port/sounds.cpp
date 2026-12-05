@@ -1472,6 +1472,47 @@ Pcm makeDrainStart()
     return toPcm(mix, 0.75f);
 }
 
+// TrapSnap: 0.9 s, a steel mantrap's jaws closing. A 4 ms burst of noise
+// (the spring letting go), then the jaws meeting 12 ms later: inharmonic
+// partials at 1180, 1910, 2870 and 4230 Hz decaying at 18-40 per second,
+// a 95 Hz thump decaying at 30 per second and 2 ms of noise. Then the chain:
+// nine ticks of high-passed noise, 3 ms each, at random times over 0.35 s,
+// fading. roomTail (0.6 s, 0.3 wet). Peak 0.85.
+Pcm makeTrapSnap()
+{
+    const int n = (int)(0.9f * SAMPLE_RATE);
+    Rng r(0x7A9ULL);
+    std::vector<float> near(n, 0.0f);
+    const float parts[4][3] = { { 1180.0f, 18.0f, 0.5f }, { 1910.0f, 24.0f, 0.35f },
+                                { 2870.0f, 31.0f, 0.25f }, { 4230.0f, 40.0f, 0.18f } };
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE;
+        float v = t < 0.004f ? (r.f01() * 2.0f - 1.0f) * 0.5f * (1.0f - t / 0.004f) : 0.0f;
+        const float u = t - 0.012f;   // the jaws meet
+        if (u >= 0) {
+            for (const auto &pt : parts) v += pt[2] * sinf(TAU * pt[0] * u) * expf(-u * pt[1]);
+            v += 0.8f * sinf(TAU * 95.0f * u) * expf(-u * 30.0f);
+            if (u < 0.002f) v += (r.f01() * 2.0f - 1.0f) * 0.9f;
+            v *= fminf(u / 0.0003f, 1.0f);
+        }
+        near[i] = v;
+    }
+    for (int k = 0; k < 9; k++) {   // the chain settling
+        const float at = 0.05f + r.f01() * 0.35f, amp = 0.35f * (1.0f - at / 0.45f);
+        const int i0 = (int)(at * SAMPLE_RATE), len = (int)(0.003f * SAMPLE_RATE);
+        float prev = 0;
+        for (int i = i0; i < i0 + len && i < n; i++) {
+            const float x = r.f01() * 2.0f - 1.0f;
+            near[i] += (x - prev) * amp * (1.0f - (float)(i - i0) / len);   // first difference: a high-pass
+            prev = x;
+        }
+    }
+    const std::vector<float> room = roomTail(near, 0.6f);
+    std::vector<float> mix(n);
+    for (int i = 0; i < n; i++) mix[i] = near[i] * 0.7f + room[i] * 0.3f;
+    return toPcm(mix, 0.85f);
+}
+
 // PhoneRing: one 1.5 s burst of a wall phone's bells, 2.0 s with the tail.
 // A clapper strikes two bells in turn at 20 Hz; each strike starts three
 // partials per bell (1050/2630/4170 Hz and 1110/2790/4410 Hz) decaying at
@@ -1813,6 +1854,7 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::HoldBreath: return { 1, 1.0f, 0.6f };
     case Sfx::DrainRun:   return { 2, 1.0f, 0.6f };
     case Sfx::DrainStart: return { 1, 1.0f, 0.7f };
+    case Sfx::TrapSnap:   return { 1, 1.0f, 0.85f };
     case Sfx::PhoneRing:  return { 1, 1.0f, 0.75f };
     case Sfx::PhoneVoice: return { 1, 1.0f, 0.8f };
     case Sfx::LiftCall:   return { 1, 1.0f, 0.7f };
@@ -1884,6 +1926,7 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::HoldBreath:     return makeHoldBreath();
     case Sfx::DrainRun:       return makeDrainRun(variant);
     case Sfx::DrainStart:     return makeDrainStart();
+    case Sfx::TrapSnap:       return makeTrapSnap();
     case Sfx::PhoneRing:      return makePhoneRing();
     case Sfx::PhoneVoice:     return makePhoneVoice();
     case Sfx::LiftCall:       return makeLiftCall();

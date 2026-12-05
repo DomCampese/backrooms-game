@@ -688,6 +688,60 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
             put(out, s);
         }
     }
+    if (sim.level == 0 && !sim.inMenu) {
+        // Level 0's mantraps (Sim::trapAt), within 20 m: rusted iron, so they
+        // are lit like any loose object and hard to see in the dark. Open,
+        // two half rings of bar (0.20 m) lie flat round a 12 cm pan, with 12
+        // teeth standing 4 cm off them, a looped spring out either side, a
+        // chain to a stake and a rust stain 0.54 m across under it. Sprung,
+        // the half rings stand upright and meet over the pan.
+        const int tci = cellOf(sim.px), tck = cellOf(sim.pz);
+        for (int ox = -10; ox <= 10; ox++) for (int oz = -10; oz <= 10; oz++) {
+            Vec3 p;
+            const int a = tci + ox, b = tck + oz;
+            if (!sim.trapAt(a, b, p)) continue;
+            const bool shut = sim.trapsSprung.count(sim.cellKey(a, b)) != 0;
+            const float yaw = (float)(ih(a, b, 0x7A9C3u) & 1023) / 1023.0f * TAU;
+            const Vec3 ux{ cosf(yaw), 0, sinf(yaw) }, uz{ -sinf(yaw), 0, cosf(yaw) };
+            auto at = [&](float u, float y, float w) { return add(p, add(scale(ux, u), add(Vec3{ 0, y, 0 }, scale(uz, w)))); };
+            const float lum = propLum(p.x, p.y + 0.1f, p.z);
+            const Rgba iron = lit({ 96, 64, 44, 255 }, lum), steel = lit({ 132, 124, 112, 255 }, lum), dark = lit({ 54, 40, 30, 255 }, lum);
+            const float R = 0.20f, bar = 0.012f;
+            // A rust stain on the carpet under it, 2 mm thick, then the pan
+            // the foot comes down on.
+            put(out, cylinderEx(at(0, 0.0f, 0), at(0, 0.002f, 0), 0.27f, 0.27f, 16, lit({ 158, 132, 96, 255 }, lum)));
+            put(out, cube(at(0, 0.012f, 0), 0.12f, 0.012f, 0.12f, dark));
+            put(out, cylinderEx(at(-0.07f, 0.014f, 0), at(0.07f, 0.014f, 0), 0.012f, 0.012f, 6, iron));   // the trigger bar
+            for (int side = -1; side <= 1; side += 2) {   // the spring arms
+                put(out, cylinderEx(at(side * 0.06f, 0.016f, 0), at(side * 0.36f, 0.016f, 0.03f), 0.016f, 0.012f, 6, iron));
+                put(out, cylinderEx(at(side * 0.06f, 0.016f, 0), at(side * 0.36f, 0.016f, -0.03f), 0.016f, 0.012f, 6, iron));
+                put(out, cylinderEx(at(side * 0.36f, 0.016f, -0.04f), at(side * 0.36f, 0.016f, 0.04f), 0.018f, 0.018f, 6, iron));
+            }
+            for (int half = 0; half < 2; half++) {
+                const float sg = half ? 1.0f : -1.0f;
+                Vec3 prev{};
+                for (int i = 0; i <= 7; i++) {
+                    const float th = (float)i / 7.0f * 3.14159265f;
+                    // Open: flat, on the floor; shut: upright over the plate,
+                    // both halves meeting in the middle.
+                    const Vec3 q = shut ? at(R * cosf(th), 0.016f + R * sinf(th) * 0.92f, sg * 0.016f)
+                                        : at(R * cosf(th), 0.016f, sg * R * sinf(th));
+                    if (i > 0) put(out, cylinderEx(prev, q, bar, bar, 5, iron));
+                    if (i > 0 && i < 7) {   // a tooth, pointing in toward the other jaw
+                        const Vec3 tip = shut ? at(R * cosf(th) * 0.8f, 0.016f + R * sinf(th) * 0.92f * 0.8f, sg * 0.004f)
+                                              : at(R * cosf(th), 0.016f + 0.04f, sg * R * sinf(th) * 0.9f);
+                        put(out, cylinderEx(q, tip, 0.008f, 0.0015f, 4, steel));
+                    }
+                    prev = q;
+                }
+            }
+            for (int i = 0; i < 6; i++) {   // the chain to its stake
+                const float u = 0.36f + 0.05f * i, w = 0.03f * sinf(1.3f * i + yaw);
+                put(out, cylinderEx(at(u, 0.008f, w), at(u + 0.045f, 0.008f, 0.03f * sinf(1.3f * (i + 1) + yaw)), 0.008f, 0.008f, 4, dark));
+            }
+            put(out, cylinderEx(at(0.66f, 0.0f, 0.03f * sinf(7.8f + yaw)), at(0.66f, 0.06f, 0.03f * sinf(7.8f + yaw)), 0.018f, 0.012f, 6, iron));
+        }
+    }
     if (sim.mannequin.active && sim.mannequin.storey == sim.world.storey) {
         const auto &m = sim.mannequin;
         Vec3 forward{cosf(m.yaw),0,sinf(m.yaw)}, side{-forward.z,0,forward.x};
