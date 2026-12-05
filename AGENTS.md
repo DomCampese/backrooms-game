@@ -933,6 +933,34 @@ nothing hears, routes or catches through it.
   it casts no shadow.
 - walk-l0-l2.trace never drops below 0.6 sanity and plays back unchanged.
 
+# Distant one-shots (October 2026)
+
+Levels 0, 1, 3 and 4 play a muffled one-shot at intervals from a random
+bearing: `Sfx::FarDoor`, `FarClang`, `FarKnock`, `FarPop`. Level 2 has none.
+Both builds play them with no platform code.
+
+- **`LevelRules::distant`** (core/level_rules.h) says which sound a level
+  plays. `Sim::updateDistant` (place.cpp) picks the time, variant, bearing,
+  pitch and volume: first 20-70 s after entering, then every 35-85 s, the gap
+  scaled down to 45% at zero sanity. None on the title and death cards or in
+  the Manila Room.
+- **It draws from `distantRng`, never `grng`.** grng decides blackouts and
+  spawns, so drawing from it would move those, and every capture and trace
+  with them. `distantRng` is seeded per level and visit in `applyLevel`. It
+  draws its five numbers whether or not the sound is skipped, so a skipped
+  sound does not change the next one. The regression checks both.
+- **The filtering is baked into the clip.** Neither raylib nor the mixer can
+  filter a one-shot, so `farAway` (port/sounds.cpp) applies a two-pole
+  low-pass, a 30 Hz DC block and a Schroeder reverb when the clip is made.
+  Each clip's loudest 100 ms sits 0-6 dB(A) over a carpet footstep, before the
+  play volume of 0.32-0.54. Without the DC block the door clip had a 3%
+  offset.
+- **A local named `pitch` in the sim shadows `Sim::pitch`.** The Unreal
+  module builds with `-Wshadow -Werror` and refuses it; the sandbox build does
+  not. `tools/unreal-check.sh` catches it. The playback rate is `rate`.
+- walk-l0-l2.trace was re-recorded. The previous code's replay of the new one
+  first differs at frame 89, in the sound only.
+
 # Mantraps on Level 0 (December 2026)
 
 Level 0 has steel jaw traps open on the carpet (`Sim::trapAt`,
@@ -984,34 +1012,6 @@ Level 0 has steel jaw traps open on the carpet (`Sim::trapAt`,
   Unreal build). Read the member: it is false mid-jump.
 - walk-l0-l2.trace steps on no trap and plays back unchanged. No core
   change, so the contract goldens are unchanged.
-
-# Distant one-shots (October 2026)
-
-Levels 0, 1, 3 and 4 play a muffled one-shot at intervals from a random
-bearing: `Sfx::FarDoor`, `FarClang`, `FarKnock`, `FarPop`. Level 2 has none.
-Both builds play them with no platform code.
-
-- **`LevelRules::distant`** (core/level_rules.h) says which sound a level
-  plays. `Sim::updateDistant` (place.cpp) picks the time, variant, bearing,
-  pitch and volume: first 20-70 s after entering, then every 35-85 s, the gap
-  scaled down to 45% at zero sanity. None on the title and death cards or in
-  the Manila Room.
-- **It draws from `distantRng`, never `grng`.** grng decides blackouts and
-  spawns, so drawing from it would move those, and every capture and trace
-  with them. `distantRng` is seeded per level and visit in `applyLevel`. It
-  draws its five numbers whether or not the sound is skipped, so a skipped
-  sound does not change the next one. The regression checks both.
-- **The filtering is baked into the clip.** Neither raylib nor the mixer can
-  filter a one-shot, so `farAway` (port/sounds.cpp) applies a two-pole
-  low-pass, a 30 Hz DC block and a Schroeder reverb when the clip is made.
-  Each clip's loudest 100 ms sits 0-6 dB(A) over a carpet footstep, before the
-  play volume of 0.32-0.54. Without the DC block the door clip had a 3%
-  offset.
-- **A local named `pitch` in the sim shadows `Sim::pitch`.** The Unreal
-  module builds with `-Wshadow -Werror` and refuses it; the sandbox build does
-  not. `tools/unreal-check.sh` catches it. The playback rate is `rate`.
-- walk-l0-l2.trace was re-recorded. The previous code's replay of the new one
-  first differs at frame 89, in the sound only.
 
 # Unreal lights the world itself (November 2026)
 

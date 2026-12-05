@@ -353,7 +353,6 @@ float Sim::loudestNoise(float &x, float &z) const {
     if (slotSpin.t > 0 && SLOT_NOISE > noise) { noise = SLOT_NOISE; x = slotSpin.x; z = slotSpin.z; }   // reels turning
     if (wheel.spinning && ROULETTE_NOISE > noise) { noise = ROULETTE_NOISE; x = wheel.a * CELL + 1.0f; z = wheel.b * CELL + 1.0f; }   // a ball on the wheel
     if (smoke.coughT > 0 && COUGH_NOISE > noise) { noise = COUGH_NOISE; x = px; z = pz; }   // a smoker's cough
-    if (trapNoiseT > 0 && trapNoise > noise) { noise = trapNoise; x = trapNoiseX; z = trapNoiseZ; }   // a mantrap snapping shut
     if (slotSpin.bellsT > 0 && SLOT_BELLS_NOISE > noise) { noise = SLOT_BELLS_NOISE; x = slotSpin.x; z = slotSpin.z; }
     if (coinNoiseT > 0 && COIN_NOISE > noise) { noise = COIN_NOISE; x = coinNoiseX; z = coinNoiseZ; }   // a tossed doubloon landing
     if (presentNoiseT > 0 && PRESENT_NOISE > noise) { noise = PRESENT_NOISE; x = presentNoiseX; z = presentNoiseZ; }   // a jack-in-the-box
@@ -363,6 +362,7 @@ float Sim::loudestNoise(float &x, float &z) const {
     bool justStruck = false;   // a flare's strike, whichever flare
     for (const FlareProj &f : litFlares) if (f.active && f.burn > FLAREBURN - 0.6f) justStruck = true;
     if (justStruck) { noise = 30.0f; x = px; z = pz; }
+    if (trapNoiseT > 0 && trapNoise > noise) { noise = trapNoise; x = trapNoiseX; z = trapNoiseZ; }   // a mantrap snapping shut
     return noise;
 }
 
