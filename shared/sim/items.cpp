@@ -431,6 +431,7 @@ void Sim::buySnack() {
 // machine, a vending machine, a locked door, or a deck that was set down. They
 // never share a cell.
 void Sim::useWhatIsNear() {
+    if (disarmTrap()) return;   // crouched at a mantrap (traps.cpp)
     {
         int ga, gb;   // LEVEL FUN's presents, beside the party tables
         if (presentInReach(ga, gb)) { openPresent(ga, gb); return; }

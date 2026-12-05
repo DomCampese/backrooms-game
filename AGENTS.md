@@ -961,6 +961,58 @@ Both builds play them with no platform code.
 - walk-l0-l2.trace was re-recorded. The previous code's replay of the new one
   first differs at frame 89, in the sound only.
 
+# Mantraps on Level 0 (December 2026)
+
+Level 0 has steel jaw traps open on the carpet (`Sim::trapAt`,
+`updateTraps`, `trapHunter`, shared/sim/traps.cpp).
+
+- **Where a trap is, is one hash** of the cell with `pickupSalt` (level,
+  visit, storey): one open floor cell in `TRAP_ODDS` (150), placed up to
+  0.45 m off the cell's centre. Not on a prop, pillar, pool, rotten patch,
+  the Manila Room, a stair, hole or feature margin (`VF_KEEP`, `VF_NOWALK`),
+  or a cell whose `pickupAt` is not `None`, so it never hides an item.
+  Level 0 only. 85-97 in 64 chunks at seeds 1337, 7 and 99 (about 1.4 a
+  chunk).
+- **The player's feet within `TRAP_R` (0.26 m) of an armed trap spring it**,
+  only while `grounded`, so a jump clears one. It is `hurtPlayer(TRAP_HIT)`
+  (0.2) from the player's own position, so there is no push; the player is
+  held for `TRAP_HOLD` (3 s), and each jump press takes `TRAP_PRY` (0.3 s)
+  off. While held, `Sim::step` clears the movement and jump input before
+  `updateMovement`, and `updateTraps` (after movement) puts the feet back.
+  A snap is a `TRAP_NOISE` (24 m) noise for `TRAP_NOISE_TIME` (0.6 s) in
+  `loudestNoise`. From full health one trap starts the bleeding (0.8 is
+  under `BLEED_BELOW`).
+- **The hunter springs them too**: his feet within `TRAP_HUNTER_R` (0.32 m)
+  in Stalk, Chase or Flee. `trapHunter` runs after `updateFlintlock` in
+  `updateEntity` and holds him where he was caught for `TRAP_PIN` (4 s),
+  with no lunge. He can still aim the pistol. He does not route round
+  traps.
+- **Crouched past `LOCK_CROUCH`, the use key springs one within
+  `TRAP_REACH` (1.2 m)** at `TRAP_SPRUNG_NOISE` (8 m). It is first in
+  `useWhatIsNear`. A tossed doubloon in flight or at rest within
+  `TRAP_COIN_R` (0.35 m) springs one at full noise, a lure.
+- **No trap within 3 m of where the player arrives is armed**: on the tick
+  after a level entry (`trapClear`), as the chalk is laid, because
+  `applyLevel` runs before the player is placed. A capture standing within
+  3 m of a trap shows it sprung.
+- **Sprung traps are kept per visit and storey** (`trapsSprung`, keyed by
+  `cellKey`), cleared when `levelEntries` changes. No rng: `grng` is not
+  moved.
+- **Drawn by `sceneDraws` within 20 m** (port/draw.cpp, before the
+  Mannequin): a rust stain, a pan and trigger bar, two half rings of bar
+  with teeth, looped springs, a chain and a stake, lit by `propLum`. Sprung,
+  the half rings stand upright. Both builds draw it with no platform code.
+- **`Sfx::TrapSnap`** (`makeTrapSnap`, port/sounds.cpp) sits after
+  `DrainStart`, not at the end, so it does not touch the lines open PRs
+  append to; nothing after it plays in walk-l0-l2.trace.
+- The HUD line above the use line says "a mantrap · crouch (CTRL) to spring
+  it", "E · spring the trap", or while held "a trap has your foot · tap
+  SPACE to prise it open".
+- **A local named `grounded` shadows `Sim::grounded`** (-Wshadow in the
+  Unreal build). Read the member: it is false mid-jump.
+- walk-l0-l2.trace steps on no trap and plays back unchanged. No core
+  change, so the contract goldens are unchanged.
+
 # Unreal lights the world itself (November 2026)
 
 The Unreal build has two looks (Project Settings > Game > Backrooms > Look).
