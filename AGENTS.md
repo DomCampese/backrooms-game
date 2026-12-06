@@ -4025,14 +4025,15 @@ three rules:
   hang over water.
 - Level 2 turns every `WALL_DOOR` into `WALL_NONE` after connectivity and
   thinning, so tiled halls get plain openings, not office door frames.
-- **Level 2 windows are drawn as plain tiled wall** (December 2026;
-  `addWindowN`/`addWindowW` in chunk_mesh.cpp). They were emissive pale panes
-  (alpha 70), meant as a view into a bright void, but players saw white
-  squares set into the tile. The edge is still `WALL_WINDOW` in core: it
-  blocks bodies and passes light, so the generator, the goldens and the
-  regression's window-gallery check are unchanged.
-- The regression finds and captures a window gallery, a staircase and a
-  tunnel, and fails if any room type is missing or water covers less than half
+- **The Poolrooms have no windows** (December 2026). The window gallery
+  (room kind 7 in `World::generate`) builds its two rows as `WALL_SOLID`, and
+  the mesher no longer has a Level 2 window branch. The windows were emissive
+  pale panes (alpha 70) that players saw as white squares on the tile. The
+  regression now checks the level has none. Only Level 2's golden lines
+  changed (wall codes 3 to 1, and the layout's window openings), and
+  walk-l0-l2.trace plays back unchanged.
+- The regression finds and captures a staircase and a tunnel, and fails if
+  any room type is missing, if any window exists or water covers less than half
   the cells.
 
 ## Desktop browser shader control flow

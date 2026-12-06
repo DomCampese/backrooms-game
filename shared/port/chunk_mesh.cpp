@@ -1632,10 +1632,8 @@ static FixtureStage stageOf(FixtureKind k) {
 }
 
 // A window in an x-running (north) wall: sill, head and piers round a glass
-// pane. On Level 2 it is plain tiled wall: the emissive pale panes it had read
-// as white squares set into the tile (December 2026).
-static void addWindowN(WallBuilder &wa, MB &gl, const Opening &op, float gx, float gz, float nb, float nt, int level) {
-    if (level == 2) { addBoxSides(wa, gx - WT, nb, gz - WT, gx + CELL + WT, nt, gz + WT); return; }
+// pane. The Poolrooms have none: their glowing panes read as white squares.
+static void addWindowN(WallBuilder &wa, MB &gl, const Opening &op, float gx, float gz, float nb, float nt) {
     const float a0 = op.a0, a1 = op.a1, sill = op.sillY, head = op.headY;
     addBoxSides(wa, gx - WT, nb, gz - WT, gx + CELL + WT, sill, gz + WT);
     addBoxSides(wa, gx - WT, head, gz - WT, gx + CELL + WT, nt, gz + WT, true);
@@ -1650,8 +1648,7 @@ static void addWindowN(WallBuilder &wa, MB &gl, const Opening &op, float gx, flo
 }
 
 // The same in a z-running (west) wall.
-static void addWindowW(WallBuilder &wa, MB &gl, const Opening &op, float gx, float gz, float wb, float wt2, int level) {
-    if (level == 2) { addBoxSides(wa, gx - WT, wb, gz - WT, gx + WT, wt2, gz + CELL + WT); return; }
+static void addWindowW(WallBuilder &wa, MB &gl, const Opening &op, float gx, float gz, float wb, float wt2) {
     const float a0 = op.a0, a1 = op.a1, sill = op.sillY, head = op.headY;
     addBoxSides(wa, gx - WT, wb, gz - WT, gx + WT, sill, gz + CELL + WT);
     addBoxSides(wa, gx - WT, head, gz - WT, gx + WT, wt2, gz + CELL + WT, true);
@@ -2019,7 +2016,7 @@ void bakeChunkGeometry(World &w, int cx, int cz, ChunkGeometry &out) {
             int vfN = en.voidFaces;
             addBoxSides(wa, gx - WT, nb, gz - WT, gx + CELL + WT, nt, gz + WT, false, sk, RGBA_WHITE, vfN);
         }
-        else if (is(on, OpeningKind::Window)) addWindowN(wa, gl, *on, gx, gz, nb, nt, w.level);
+        else if (is(on, OpeningKind::Window)) addWindowN(wa, gl, *on, gx, gz, nb, nt);
         else if (is(on, OpeningKind::Exit)) {   // exit doorway on x-running wall
             const float a0 = on->a0, a1 = on->a1, head = on->headY;
             addBoxSides(wa, gx - WT, nb, gz - WT, a0, nt, gz + WT);
@@ -2082,7 +2079,7 @@ void bakeChunkGeometry(World &w, int cx, int cz, ChunkGeometry &out) {
             int vfW = ew.voidFaces << 2;
             addBoxSides(wa, gx - WT, wb, gz - WT, gx + WT, wt2, gz + CELL + WT, false, sk, RGBA_WHITE, vfW);
         }
-        else if (is(ow, OpeningKind::Window)) addWindowW(wa, gl, *ow, gx, gz, wb, wt2, w.level);
+        else if (is(ow, OpeningKind::Window)) addWindowW(wa, gl, *ow, gx, gz, wb, wt2);
         else if (is(ow, OpeningKind::Exit)) {   // exit doorway on z-running wall
             const float a0 = ow->a0, a1 = ow->a1, head = ow->headY;
             addBoxSides(wa, gx - WT, wb, gz - WT, gx + WT, wt2, a0);

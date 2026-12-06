@@ -2236,18 +2236,15 @@ int main() {
     CHECK(corner);
     // The Poolrooms are no longer one layout per chunk. Over a patch of the
     // level every lore room type must turn up, and each gets a capture:
-    // glowing windows, a staircase descending into deep water, flooded tunnels.
+    // a staircase descending into deep water, flooded tunnels. No windows: their
+    // glowing panes read as white squares on the tile (December 2026).
     {
-        bool win=false, stairs=false, tunnel=false, hall=false;
-        int wet=0, cells=0;
+        bool stairs=false, tunnel=false, hall=false;
+        int wet=0, cells=0, windows=0;
         for (int a=1;a<96;++a) for (int b=1;b<96;++b) {
             ++cells; if (sim.world.poolAt(a,b)) ++wet;
             float e=sim.world.floorY(a,b);
-            if (!win && sim.world.wallNVal(a,b)==WALL_WINDOW && !sim.world.poolAt(a,b+1) && !sim.world.pillarAt(a,b+1)) {
-                sim.px=a*CELL+1; sim.pz=(b+2)*CELL+0.2f; sim.py=sim.world.floorY(a,b+1); sim.eyeY=sim.py+1.62f;
-                sim.yaw=-PI/2; sim.pitch=0.05f;
-                capture(g,"pool-windows.png"); win=true;
-            }
+            if (sim.world.wallNVal(a,b)==WALL_WINDOW || sim.world.wallWVal(a,b)==WALL_WINDOW) ++windows;
             // three treads in a row, each one step (0.4 m) below the last
             if (!stairs && sim.world.poolAt(a,b) && fabsf(e+0.4f)<0.01f &&
                 fabsf(sim.world.floorY(a+1,b)+0.8f)<0.01f && fabsf(sim.world.floorY(a+2,b)+1.2f)<0.01f &&
@@ -2266,7 +2263,7 @@ int main() {
             }
             if (!hall && sim.world.pillarAt(a,b) && sim.world.poolAt(a,b+1) && sim.world.floorY(a,b+1)<-2.0f) hall=true;
         }
-        CHECK(win && stairs && tunnel && hall);
+        CHECK(windows==0 && stairs && tunnel && hall);
         CHECK(wet*2>cells);   // still a flooded level, not a dry one with puddles
     }
     // Isolated pillar: exposes the old hard contact rectangle and the bright

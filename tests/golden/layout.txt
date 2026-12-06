@@ -2465,7 +2465,7 @@ fitting grid 108,-97 pos 1302 4.07999992 -1158 ceiling 4.19999981 gap 0 turned 0
 opening kind 0 cell 10,15 west 1 line 1300 e0 -1154 a -1153.65002..-1152.34998 wall 0..4.19999981 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 opening kind 0 cell 12,7 west 0 line -1170 e0 1304 a 1304.34998..1305.65002 wall 0..4.19999981 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
-chunk L2 v0 s0 (0,0) layout: 0 props, 4 fixtures, 16 fittings, 11 openings
+chunk L2 v0 s0 (0,0) layout: 0 props, 4 fixtures, 16 fittings, 0 openings
 fixture kind 7 cell 1,8 pos 1.88999999 7.34499979 16.1100006 end 4.11000013 7.34499979 16.1100006 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 1,12 pos 1.88999999 7.34499979 24.1100006 end 4.11000013 7.34499979 24.1100006 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 2,8 pos 3.8900001 7.34499979 16.1100006 end 6.11000013 7.34499979 16.1100006 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -2486,17 +2486,6 @@ fitting grid 3,0 pos 28 7.38000011 4 ceiling 7.5 gap 0 turned 0 dead 0 output 1 
 fitting grid 3,1 pos 28 7.38000011 12 ceiling 7.5 gap 0 turned 0 dead 0 output 1 faulty 0 stutter 0.578983307
 fitting grid 3,2 pos 28 7.38000011 20 ceiling 7.5 gap 0 turned 1 dead 0 output 1 faulty 0 stutter 0.105272293
 fitting grid 3,3 pos 28 7.38000011 28 ceiling 7.5 gap 0 turned 0 dead 0 output 1 faulty 0 stutter 0.167057037
-opening kind 3 cell 9,1 west 1 line 18 e0 2 a 2.45000005..3.54999995 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 9,2 west 1 line 18 e0 4 a 4.44999981..5.55000019 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 9,3 west 1 line 18 e0 6 a 6.44999981..7.55000019 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 9,5 west 1 line 18 e0 10 a 10.4499998..11.5500002 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 9,6 west 1 line 18 e0 12 a 12.4499998..13.5500002 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,1 west 1 line 28 e0 2 a 2.45000005..3.54999995 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,2 west 1 line 28 e0 4 a 4.44999981..5.55000019 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,3 west 1 line 28 e0 6 a 6.44999981..7.55000019 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,5 west 1 line 28 e0 10 a 10.4499998..11.5500002 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,6 west 1 line 28 e0 12 a 12.4499998..13.5500002 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,7 west 1 line 28 e0 14 a 14.4499998..15.5500002 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
 chunk L2 v0 s0 (40,-37) layout: 0 props, 3 fixtures, 16 fittings, 0 openings
 fixture kind 20 cell 4,8 pos 1288.10999 1.14999998 -1166.69995 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -2519,7 +2508,7 @@ fitting grid 163,-147 pos 1308 7.38000011 -1172 ceiling 7.5 gap 0 turned 1 dead 
 fitting grid 163,-146 pos 1308 7.38000011 -1164 ceiling 7.5 gap 0 turned 1 dead 0 output 1 faulty 0 stutter 0.573123932
 fitting grid 163,-145 pos 1308 7.38000011 -1156 ceiling 7.5 gap 0 turned 1 dead 0 output 1 faulty 1 stutter 0.882362366
 
-chunk L2 v1 s0 (0,0) layout: 0 props, 4 fixtures, 16 fittings, 11 openings
+chunk L2 v1 s0 (0,0) layout: 0 props, 4 fixtures, 16 fittings, 0 openings
 fixture kind 7 cell 1,8 pos 1.88999999 7.34499979 16.1100006 end 4.11000013 7.34499979 16.1100006 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 1,12 pos 1.88999999 7.34499979 24.1100006 end 4.11000013 7.34499979 24.1100006 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 2,8 pos 3.8900001 7.34499979 16.1100006 end 6.11000013 7.34499979 16.1100006 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -2540,17 +2529,6 @@ fitting grid 3,0 pos 28 7.38000011 4 ceiling 7.5 gap 0 turned 0 dead 0 output 1 
 fitting grid 3,1 pos 28 7.38000011 12 ceiling 7.5 gap 0 turned 0 dead 0 output 1 faulty 0 stutter 0.578983307
 fitting grid 3,2 pos 28 7.38000011 20 ceiling 7.5 gap 0 turned 1 dead 0 output 1 faulty 0 stutter 0.105272293
 fitting grid 3,3 pos 28 7.38000011 28 ceiling 7.5 gap 0 turned 0 dead 0 output 1 faulty 0 stutter 0.167057037
-opening kind 3 cell 9,1 west 1 line 18 e0 2 a 2.45000005..3.54999995 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 9,2 west 1 line 18 e0 4 a 4.44999981..5.55000019 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 9,3 west 1 line 18 e0 6 a 6.44999981..7.55000019 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 9,5 west 1 line 18 e0 10 a 10.4499998..11.5500002 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 9,6 west 1 line 18 e0 12 a 12.4499998..13.5500002 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,1 west 1 line 28 e0 2 a 2.45000005..3.54999995 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,2 west 1 line 28 e0 4 a 4.44999981..5.55000019 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,3 west 1 line 28 e0 6 a 6.44999981..7.55000019 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,5 west 1 line 28 e0 10 a 10.4499998..11.5500002 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,6 west 1 line 28 e0 12 a 12.4499998..13.5500002 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
-opening kind 3 cell 14,7 west 1 line 28 e0 14 a 14.4499998..15.5500002 wall 0..7.5 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
 chunk L2 v1 s0 (40,-37) layout: 0 props, 3 fixtures, 16 fittings, 0 openings
 fixture kind 20 cell 4,8 pos 1288.10999 1.14999998 -1166.69995 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
