@@ -64,58 +64,97 @@
     position: absolute; inset: 0; z-index: 20;
     display: flex; overflow-y: auto; overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    /* viewport-fit=cover puts the notch and the home indicator inside the page,
-       so the insets have to be paid back here or the type sits under them. */
-    padding: calc(1.5rem + env(safe-area-inset-top))  calc(1rem + env(safe-area-inset-right))
-             calc(1.5rem + env(safe-area-inset-bottom)) calc(1rem + env(safe-area-inset-left));
-    background:
-      radial-gradient(ellipse at 50% 40%, rgba(201,180,88,0.10), transparent 62%),
-      var(--bg);
-    text-align: center;
+    padding: calc(2rem + env(safe-area-inset-top)) calc(6vw + env(safe-area-inset-right))
+             calc(2rem + env(safe-area-inset-bottom)) calc(6vw + env(safe-area-inset-left));
+    background: #090c0b; color: #e8eae2;
+    text-align: left; isolation: isolate;
     transition: opacity .35s ease;
   }
+  .splash-hall {
+    position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2;
+    pointer-events: none;
+  }
+  #gate::before {
+    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+    background: linear-gradient(90deg, #090c0bf5 5%, #090c0bd6 38%, #090c0b30 100%),
+                repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 4px);
+  }
   #gate-in {
-    margin: auto; width: 100%; max-width: 44rem;
-    display: flex; flex-direction: column; align-items: center; gap: 1.25rem;
+    margin: auto; width: 100%; max-width: 76rem;
+    display: flex; flex-direction: column; align-items: flex-start;
   }
-  #gate.hidden { opacity: 0; pointer-events: none; }
+  #gate.hidden { opacity: 0; pointer-events: none; visibility: hidden; }
+  .splash-meta {
+    width: 100%; display: flex; justify-content: space-between; gap: 1rem;
+    padding-bottom: 1.2rem; border-bottom: 1px solid #e8eae22b;
+    color: #b5bcb5; font-size: .68rem; letter-spacing: .1em;
+  }
+  .splash-rec::before {
+    content: ""; display: inline-block; width: .5rem; height: .5rem;
+    margin-right: .75rem; background: #c43a2e;
+  }
+  .splash-hero { padding: clamp(2rem, 7vh, 5rem) 0 2rem; width: 100%; }
   #gate h1 {
-    margin: 0; font-size: clamp(1.35rem, 6.5vmin, 2.75rem); letter-spacing: .22em;
-    font-weight: 600; color: var(--wall); text-shadow: 0 0 28px rgba(201,180,88,.25);
+    margin: 0; font: 700 clamp(2.3rem, 8.6vw, 7rem)/.95 Arial, Helvetica, sans-serif;
+    letter-spacing: -.045em; color: #e8eae2;
   }
-  #gate .sub { margin: 0; color: var(--ink-dim); font-size: clamp(.7rem, 2.6vmin, .85rem); letter-spacing: .1em; }
+  #gate h1 span {
+    display: block; margin-bottom: .8rem; font-size: .26em;
+    letter-spacing: .08em; font-weight: 400;
+  }
+  #gate .sub {
+    margin: 1.5rem 0 2.2rem; color: #b5bcb5;
+    font-size: .7rem; letter-spacing: .18em;
+  }
   #start {
     appearance: none; cursor: pointer; touch-action: manipulation;
-    padding: .85rem 2.5rem; margin-top: .25rem; min-height: 2.75rem;
-    font: inherit; font-size: clamp(.85rem, 3.2vmin, 1rem); letter-spacing: .2em;
-    color: var(--bg); background: var(--wall); border: 0; border-radius: 2px;
-    transition: background .15s ease, transform .15s ease;
+    display: inline-flex; align-items: center; justify-content: space-between; gap: 2rem;
+    min-width: 13rem; min-height: 3.25rem; padding: .85rem 1.1rem;
+    font: inherit; font-size: .85rem; letter-spacing: .12em;
+    color: #e8eae2; background: #101612e6;
+    border: 1px solid #b5bcb560; border-left: 3px solid #c43a2e; border-radius: 0;
+    transition: background .15s ease, border-color .15s ease;
   }
-  #start:hover:not(:disabled) { background: #dfc96a; transform: translateY(-1px); }
-  #start:disabled { background: var(--rule); color: var(--ink-dim); cursor: progress; }
-  /* Desktop only — see setTouch. A phone's controls are labelled buttons on
-     the screen in front of you, so naming them here is a wall of type between
-     the player and the game. */
+  #start::after { content: "→"; font-size: 1.25rem; }
+  #start:hover:not(:disabled) { background: #29322b; border-color: #e8eae2; border-left-color: #c43a2e; }
+  #start:focus-visible, #gate a:focus-visible, #bar a:focus-visible {
+    outline: 2px solid #e8eae2; outline-offset: 5px;
+  }
+  #start:disabled { color: #a5aea6; cursor: progress; }
+  #start:disabled::after { content: "···"; }
   #keys {
-    margin: 0; max-width: 34rem;
-    color: var(--ink-dim); font-size: clamp(.64rem, 2.4vmin, .76rem); line-height: 1.9;
+    margin: 1.4rem 0 0; max-width: 42rem;
+    color: #a5aea6; font-size: .68rem; line-height: 1.9;
   }
-  #keys b { color: var(--ink); font-weight: 600; }
+  #keys b { color: #e8eae2; font-weight: 600; }
   #legal {
-    max-width: 40rem; margin: 0;
-    color: #6f6a58; font-size: clamp(.58rem, 2.1vmin, .68rem); line-height: 1.75;
+    width: 100%; max-width: 64rem; margin: 0; padding-top: 1.25rem;
+    border-top: 1px solid #e8eae22b;
+    color: #a5aea6; font-size: .65rem; line-height: 1.8;
   }
-  #legal a { color: var(--wall-dim); }
-  /* A short viewport is a phone on its side. Nothing is dropped — the licence
-     notice has to stay on the screen the program starts on — it just packs in
-     so the button is above the fold rather than one scroll below it. */
+  #legal a { color: #e8eae2; text-underline-offset: 3px; }
+  @media (max-width: 600px) {
+    #gate { padding-left: calc(1.5rem + env(safe-area-inset-left));
+            padding-right: calc(1.5rem + env(safe-area-inset-right)); }
+    .splash-meta { font-size: .58rem; letter-spacing: .04em; }
+    .splash-id { display: none; }
+    .splash-hero { padding-top: 3rem; }
+    #gate h1 { font-size: clamp(2rem, 10vw, 3.75rem); }
+    #gate::before { background: linear-gradient(90deg, #090c0be8, #090c0b99); }
+  }
   @media (max-height: 620px) {
     #gate { padding-top: calc(1rem + env(safe-area-inset-top));
             padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
-    #gate-in { gap: .7rem; }
-    #keys { line-height: 1.6; }
-    #legal { line-height: 1.5; }
-    #start { padding: .7rem 2rem; }
+    .splash-meta { padding-bottom: .65rem; }
+    .splash-hero { padding: 1.25rem 0; }
+    #gate h1 { font-size: clamp(2rem, 7vw, 3.5rem); }
+    #gate h1 span { margin-bottom: .35rem; }
+    #gate .sub { margin: .75rem 0 1rem; }
+    #keys { margin-top: 1rem; line-height: 1.6; }
+    #legal { padding-top: .75rem; line-height: 1.6; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    #gate, #start { transition: none; }
   }
 
   /* ---- footer: the notices a conveyed binary has to carry ---- */
@@ -126,13 +165,13 @@
     padding-left: calc(.9rem + env(safe-area-inset-left));
     padding-right: calc(.9rem + env(safe-area-inset-right));
     padding-bottom: calc(.45rem + env(safe-area-inset-bottom));
-    border-top: 1px solid var(--rule); background: #100f0c;
-    font-size: .68rem; letter-spacing: .05em; color: var(--ink-dim);
+    border-top: 1px solid #e8eae22b; background: #090c0b;
+    font-size: .68rem; letter-spacing: .05em; color: #a5aea6;
   }
-  #bar a { color: var(--wall-dim); text-decoration: none; border-bottom: 1px solid transparent; }
-  #bar a:hover { color: var(--wall); border-bottom-color: var(--wall-dim); }
+  #bar a { color: #b5bcb5; text-decoration: none; border-bottom: 1px solid transparent; }
+  #bar a:hover { color: #e8eae2; border-bottom-color: #e8eae2; }
   #bar .spacer { flex: 1 1 auto; }
-  #bar .note { color: #5d5949; }
+  #bar .note { color: #a5aea6; }
   /* 44rem, not 34: the bar is the only thing between the viewport and the
      canvas, so every line it wraps to is a line of game it takes away. A
      640 px landscape phone was wrapping it to two. */
@@ -208,15 +247,45 @@
     <div id="dev" hidden></div>
 
     <div id="gate">
+     <svg class="splash-hall" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
+      <defs>
+       <linearGradient id="hall-wall"><stop stop-color="#515447"/><stop offset="1" stop-color="#161d18"/></linearGradient>
+       <linearGradient id="hall-floor" x2="0" y2="1"><stop stop-color="#111612"/><stop offset="1" stop-color="#353b2e"/></linearGradient>
+       <radialGradient id="hall-light"><stop stop-color="#c4cbb0" stop-opacity=".14"/><stop offset="1" stop-color="#c4cbb0" stop-opacity="0"/></radialGradient>
+      </defs>
+      <path fill="#141a16" d="M0 0h1440v900H0z"/>
+      <path fill="url(#hall-wall)" d="M0 0l920 340v220L0 900z"/>
+      <path fill="#3a4033" d="M1440 0l-400 340v220l400 340z"/>
+      <path fill="url(#hall-floor)" d="M0 900l920-340h120l400 340z"/>
+      <path fill="#090e0b" d="M920 340h120v220H920z"/>
+      <g fill="none" stroke="#a5ae8b" stroke-opacity=".12">
+       <path d="M0 0l920 340m520-340l-400 340M0 900l920-340m520 340l-400-340M0 175h1234M0 285h1104M710 0l245 340M1235 0l-225 340"/>
+       <path d="M420 156v589M710 263v375M1170 229v453M1320 102v696"/>
+      </g>
+      <g fill="#090e0b" stroke="#626b53" stroke-width="3">
+       <path d="M1168 332l114-52v442l-114-70z"/>
+       <path d="M1076 369l46-19v242l-46-26z"/>
+       <path d="M580 320l134 41v270l-134 51z"/>
+      </g>
+      <g fill="#d8ddbd">
+       <path d="M835 93h158l-17 12H851z" opacity=".75"/>
+       <path d="M932 247h65l-5 5h-55z" opacity=".55"/>
+       <path d="M966 311h30l-2 3h-26z" opacity=".35"/>
+      </g>
+      <ellipse cx="980" cy="330" rx="500" ry="400" fill="url(#hall-light)"/>
+     </svg>
      <div id="gate-in">
-      <h1>THE BACKROOMS</h1>
-      <p class="sub">you noclipped out of reality</p>
+      <div class="splash-meta"><span class="splash-rec">REC / UNIDENTIFIED LOCATION</span><span class="splash-id">TAPE 001</span></div>
+      <div class="splash-hero">
+      <h1><span>THE</span>BACKROOMS</h1>
+      <p class="sub">NO KNOWN EXIT</p>
       <button id="start" disabled>LOADING&hellip;</button>
       <p id="keys">
         <b>WASD</b> move &middot; <b>MOUSE</b> look &middot; <b>SHIFT</b> sprint &middot; <b>RMB</b> aim &middot; <b>LMB</b> fire<br>
         <b>R</b> reload &middot; <b>F</b> flashlight &middot; <b>1/2/4</b> revolver, flare, tape deck &middot; <b>E</b> interact<br>
         <b>ESC</b> releases the mouse &middot; click the game to take it back
       </p>
+      </div>
       <p id="legal">
         THE BACKROOMS, Copyright &copy; 2026 Dominic Campese.
         This program comes with <b>ABSOLUTELY NO WARRANTY</b>. It is free software, and you
