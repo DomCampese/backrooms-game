@@ -63,6 +63,7 @@ enum class Sfx : uint8_t {
     // open ones that append do not touch the same line. Nothing after it plays
     // in walk-l0-l2.trace.
     TrapSnap,         // a steel mantrap's jaws closing (Sim::springTrap)
+    MothFlutter,      // a swarm of moths: wingbeats and soft knocks on a tube (Sim::updateMoths)
     PhoneRing,        // one burst of a wall phone's bells (Sim::updatePhone)
     PhoneVoice,       // an answered phone: the handset lifted, a voice down the line, the line going dead
     // Here, not at the end, so this branch and the open ones that append do

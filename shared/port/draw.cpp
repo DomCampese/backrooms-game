@@ -711,6 +711,53 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
             put(out, s);
         }
     }
+    if (sim.smilerLevel() && !sim.inMenu) {
+        // Moth swarms (Sim::mothSwarmAt, moths.cpp): 44 moths a swarm, each a
+        // particle billboard 5 cm tall whose width beats between 35% and 100%
+        // of 9 cm at 9-20 Hz, grey-brown lit like a loose object, so they
+        // show dark against a lit ceiling, writing no depth. Larger than life:
+        // at 4 cm they were 3 px dots at 4 m. Resting, each circles the
+        // swarm's centre 0.15-0.7 m out at 1.5-4 rad/s and 0.3 m either side
+        // of its height, some up at the tube; out, 0.2-0.8 m out at twice the speed. In a blackout a
+        // resting swarm sits still on the ceiling. Within 3 fittings.
+        const float ls = LEVEL_RULES[sim.level].ls;
+        const int gx0 = (int)floorf(sim.px / ls), gz0 = (int)floorf(sim.pz / ls);
+        auto swarm = [&](Vec3 c, int gx, int gz, bool out_, bool settled) {
+            const float ceil = c.y + Sim::MOTH_HANG + LIGHT_DROP - 0.012f;
+            for (int i = 0; i < 44; i++) {
+                const uint32_t h = ih(gx * 47 + i, gz, 0x307E7u);
+                const float u1 = (float)(h & 255) / 255.0f, u2 = (float)((h >> 8) & 255) / 255.0f;
+                const float u3 = (float)((h >> 16) & 255) / 255.0f, ph = (float)(h >> 24) / 255.0f * TAU;
+                Vec3 p;
+                float span = 0.09f;
+                if (settled) {
+                    const float r = 0.1f + 0.5f * u1;
+                    p = { c.x + r * cosf(ph), ceil, c.z + r * sinf(ph) };
+                    span *= 0.6f;
+                } else {
+                    const float r = out_ ? 0.2f + 0.6f * u1 : 0.15f + 0.55f * u1;
+                    const float w = (1.5f + 2.5f * u2) * (out_ ? 2.0f : 1.0f) * ((i & 1) ? 1.0f : -1.0f);
+                    const float a = now * w + ph;
+                    const float y = (u3 - 0.5f) * (out_ ? 0.8f : 0.6f) + 0.06f * sinf(now * 7.0f + ph);
+                    p = { c.x + r * cosf(a), fminf(c.y + y, ceil - 0.03f), c.z + r * sinf(a) };
+                    span *= 0.35f + 0.65f * fabsf(sinf(now * (28.0f + 34.0f * u2) + ph));
+                }
+                Shape s = billboard(ShapeTex::Particle, 0, 0, 32, 32, p, span, 0.05f,
+                                    lit({ 118, 100, 78, 245 }, propLum(p.x, p.y, p.z)));
+                s.depthWrite = false;
+                put(out, s);
+            }
+        };
+        const bool settled = sim.blackoutCur < 0.5f;
+        for (int ox = -3; ox <= 3; ox++) for (int oz = -3; oz <= 3; oz++) {
+            Vec3 home;
+            const int gx = gx0 + ox, gz = gz0 + oz;
+            if (!sim.mothSwarmAt(gx, gz, home)) continue;
+            if (sim.moths.mode != Sim::MothMode::Off && sim.moths.gx == gx && sim.moths.gz == gz) continue;
+            swarm(home, gx, gz, false, settled);
+        }
+        if (sim.moths.mode != Sim::MothMode::Off) swarm(sim.moths.pos, sim.moths.gx, sim.moths.gz, true, false);
+    }
     if (sim.level == 0 && !sim.inMenu) {
         // Level 0's mantraps (Sim::trapAt), within 20 m: rusted iron, so they
         // are lit like any loose object and hard to see in the dark. Open,

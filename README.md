@@ -450,6 +450,12 @@ AGENTS.md has the module map file by file.
   walls and burns for 9 s as a point light in the shader. The hunter will not
   come within 6 m of a burning flare and runs from one. You carry up to three
   and find more over time. Water puts them out.
+- **Moths at the lights.** On Level 1, in the theater and in the casino,
+  some working lights have a swarm of moths under them. The Smiler will not
+  come into the light, but walking past a swarm, or pointing the torch at
+  it, brings it off the light after you for up to 7 s: it bites, and its
+  noise carries 12 m. Crouch-walk past, sprint away, shut a door between you,
+  or throw a flare, which it circles until the flare goes out.
 - **Mantraps.** Level 0 has rusted steel jaw traps open on the carpet,
   about one every chunk, off the middle of the room. Step in one and it
   takes a fifth of your health, holds your foot for 3 s (tap SPACE to prise

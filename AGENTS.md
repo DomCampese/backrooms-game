@@ -1317,6 +1317,56 @@ Level 0 has steel jaw traps open on the carpet (`Sim::trapAt`,
 - walk-l0-l2.trace steps on no trap and plays back unchanged. No core
   change, so the contract goldens are unchanged.
 
+# Moth swarms at the lights (December 2026)
+
+On the Smiler's levels (Level 1, the theater, the casino) the lights keep the
+Smiler away, and some of them have a swarm of moths under them
+(`Sim::mothSwarmAt`, `updateMoths`, shared/sim/moths.cpp). The moths are the
+game's own, not the wiki's Deathmoths, so CREDITS.md has no row for them.
+
+- **Where a swarm is, is one hash** of the fitting's grid index with
+  `pickupSalt` (level, visit, storey): one working fitting (no gap, not dead)
+  in `mothOdds()`, which is `MOTH_AREA` (600 m2) over the grid pitch squared,
+  rounded: 4 on Level 1's 12 m grid, 9 on the 8 m grids. It hangs
+  `MOTH_HANG` (0.35 m) under the luminous plane. Seeds 1337, 7 and 99 over 64
+  chunks: 1.0-1.4 a chunk on Level 1, 0.7-0.8 in the theater (auditoriums
+  have no fittings), 1.4-1.6 in the casino. None on other levels.
+- **What disturbs one**, checked over the 3 x 3 fittings round the player,
+  with line of sight: within `MOTH_DISTURB` (2.4 m) moving faster than
+  `MOTH_CALM` (2.2 m/s), so a crouched walk (1.9) gets past and a walk (3.6)
+  does not; or the flashlight on within `MOTH_LAMP_R` (6 m) pointed within
+  `MOTH_LAMP_COS` (0.94) of it. In a blackout (`blackoutCur` < 0.5) the swarm
+  sits on the ceiling and only a lit flashlight within 6 m disturbs it,
+  wherever it points.
+- **A disturbed swarm** flies at the player's head at `MOTH_SPEED` (4.6 m/s;
+  a sprint is 6.8) for up to `MOTH_CHASE` (7 s). Within `MOTH_BITE_R` (1 m)
+  it calls `hurtPlayer(MOTH_HIT)` (0.06) from the player's own spot, so no
+  push; `HURT_GRACE` limits it to about five bites (0.3 of health) a chase.
+  It is a `MOTH_NOISE` (12 m) noise at the swarm in `loudestNoise`, so it
+  calls the Smiler.
+- **It gives up** after `MOTH_LOSE` (1.5 s) without line of sight (a shut
+  door, a corner), at the end of the chase, or for a burning flare within
+  `MOTH_FLARE_R` (12 m) in its sight, which it circles until the flare is out.
+  Then it flies home, at most 6 s (walls can stop it), and cannot be
+  disturbed for `MOTH_REST` (15 s). One swarm is out at a time.
+- **It moves through `collideCircle`** (radius 0.2 m, feet 0.4 m under it), so
+  walls and shut doors stop it and furniture does not.
+- **Drawn by `sceneDraws` within 3 fittings** (port/draw.cpp): 44 particle
+  billboards a swarm, 9 x 5 cm with the width beating at 9-20 Hz, grey-brown
+  lit by `propLum`, writing no depth. At 4 cm and pale they were 3 px dots
+  that did not show against a lit ceiling.
+- **`Sfx::MothFlutter`** (`makeMothFlutter`, port/sounds.cpp): wingbeats and
+  knocks on a tube, 0.8 s, played every `MOTH_BUZZ_GAP` (0.35 s) while a swarm
+  is out and every 0.7 s within `MOTH_HEAR` (7 m) of a resting one. It sits
+  after `TrapSnap`, not at the end.
+- The HUD says "moths at the light · walk slowly past, keep the torch off it"
+  near a resting swarm and "moths · outrun them, shut a door between, or
+  throw a flare" while one is within 3 m. It shares Level 0's mantrap line.
+- **walk-l0-l2.trace was re-recorded** (KEY_HOLD=2; 207 frames on Level 0,
+  90 on Level 1, 22 on Level 2): its Level 1 walk passes a resting swarm, and
+  the flutter changed its `audioHash` at frame 251. No rng; `grng` is not
+  moved. No core change, so the contract goldens are unchanged.
+
 # Unreal lights the world itself (November 2026)
 
 The Unreal build has two looks (Project Settings > Game > Backrooms > Look).
