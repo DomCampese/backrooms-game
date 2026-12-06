@@ -768,15 +768,16 @@ void World::generate(ChunkData &d, int cx, int cz) {
                         else          { d.wallW[x0 + 1][z0 + t] = WALL_SOLID; d.wallW[x1][z0 + t] = WALL_SOLID; }
                     }
                 } else if (kind == 7) {
-                    // A dry gallery: rows of windows (the mesher draws Level 2 windows as
-                    // glowing panes), pillars, and a small deep pool in the middle.
+                    // A dry gallery: two rows of wall, pillars, and a small deep pool in
+                    // the middle. The rows were windows, drawn as glowing panes that
+                    // read as white squares on the tile; the Poolrooms have none now.
                     for (int x = x0 + 2; x <= x1 - 2; ++x) for (int z = z0 + 2; z <= z1 - 2; ++z)
                         setPool(x, z, (x == x0 + 2 || x == x1 - 2 || z == z0 + 2 || z == z1 - 2) ? -6 : -18);
                     bool alongX = (qh >> 11) & 1;
                     for (int t = 0; t < 7; ++t) {
                         if (t == 3) continue;   // a gap mid-run to walk through
-                        if (alongX) { d.wallN[x0 + t][z0 + 1] = WALL_WINDOW; d.wallN[x0 + t][z1] = WALL_WINDOW; }
-                        else        { d.wallW[x0 + 1][z0 + t] = WALL_WINDOW; d.wallW[x1][z0 + t] = WALL_WINDOW; }
+                        if (alongX) { d.wallN[x0 + t][z0 + 1] = WALL_SOLID; d.wallN[x0 + t][z1] = WALL_SOLID; }
+                        else        { d.wallW[x0 + 1][z0 + t] = WALL_SOLID; d.wallW[x1][z0 + t] = WALL_SOLID; }
                     }
                     d.pillar[x0 + 1][z0 + 1] = d.pillar[x1 - 1][z0 + 1] = 1;
                     d.pillar[x0 + 1][z1 - 1] = d.pillar[x1 - 1][z1 - 1] = 1;

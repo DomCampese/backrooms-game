@@ -1631,9 +1631,9 @@ static FixtureStage stageOf(FixtureKind k) {
     return FixtureStage::Walls;
 }
 
-// A window in an x-running (north) wall: sill, head and piers round the pane,
-// which is glass, or on Level 2 an emissive pale pane on each face.
-static void addWindowN(WallBuilder &wa, MB &gl, const Opening &op, float gx, float gz, float nb, float nt, int level) {
+// A window in an x-running (north) wall: sill, head and piers round a glass
+// pane. The Poolrooms have none: their glowing panes read as white squares.
+static void addWindowN(WallBuilder &wa, MB &gl, const Opening &op, float gx, float gz, float nb, float nt) {
     const float a0 = op.a0, a1 = op.a1, sill = op.sillY, head = op.headY;
     addBoxSides(wa, gx - WT, nb, gz - WT, gx + CELL + WT, sill, gz + WT);
     addBoxSides(wa, gx - WT, head, gz - WT, gx + CELL + WT, nt, gz + WT, true);
@@ -1641,21 +1641,14 @@ static void addWindowN(WallBuilder &wa, MB &gl, const Opening &op, float gx, flo
     addBoxSides(wa, a1, sill, gz - WT, gx + CELL + WT, head, gz + WT);
     wa.quad({gx-WT,sill,gz-WT},{gx+CELL+WT,sill,gz-WT},{gx+CELL+WT,sill,gz+WT},{gx-WT,sill,gz+WT},
             {0,1,0},{0,0},{1,0},{1,0.1f},{0,0.1f}, RGBA_WHITE);   // sill top
-    if (level == 2) {
-        Rgba sky = { 226, 241, 246, 70 };
-        wa.quad({a0,sill,gz-0.02f},{a1,sill,gz-0.02f},{a1,head,gz-0.02f},{a0,head,gz-0.02f},
-                {0,0,-1},{0,1},{1,1},{1,0},{0,0}, sky);
-        wa.quad({a1,sill,gz+0.02f},{a0,sill,gz+0.02f},{a0,head,gz+0.02f},{a1,head,gz+0.02f},
-                {0,0,1},{0,1},{1,1},{1,0},{0,0}, sky);
-    } else {   // a translucent pane (alpha 100, the shader's glass path)
-        Rgba glass = { 20, 26, 32, 100 };
-        gl.quad({a0,sill,gz},{a1,sill,gz},{a1,head,gz},{a0,head,gz},
-                {0,0,-1},{0,1},{1,1},{1,0},{0,0}, glass);
-    }
+    // a translucent pane (alpha 100, the shader's glass path)
+    Rgba glass = { 20, 26, 32, 100 };
+    gl.quad({a0,sill,gz},{a1,sill,gz},{a1,head,gz},{a0,head,gz},
+            {0,0,-1},{0,1},{1,1},{1,0},{0,0}, glass);
 }
 
 // The same in a z-running (west) wall.
-static void addWindowW(WallBuilder &wa, MB &gl, const Opening &op, float gx, float gz, float wb, float wt2, int level) {
+static void addWindowW(WallBuilder &wa, MB &gl, const Opening &op, float gx, float gz, float wb, float wt2) {
     const float a0 = op.a0, a1 = op.a1, sill = op.sillY, head = op.headY;
     addBoxSides(wa, gx - WT, wb, gz - WT, gx + WT, sill, gz + CELL + WT);
     addBoxSides(wa, gx - WT, head, gz - WT, gx + WT, wt2, gz + CELL + WT, true);
@@ -1663,17 +1656,9 @@ static void addWindowW(WallBuilder &wa, MB &gl, const Opening &op, float gx, flo
     addBoxSides(wa, gx - WT, sill, a1, gx + WT, head, gz + CELL + WT);
     wa.quad({gx-WT,sill,gz-WT},{gx+WT,sill,gz-WT},{gx+WT,sill,gz+CELL+WT},{gx-WT,sill,gz+CELL+WT},
             {0,1,0},{0,0},{1,0},{1,0.1f},{0,0.1f}, RGBA_WHITE);   // sill top
-    if (level == 2) {
-        Rgba sky = { 226, 241, 246, 70 };
-        wa.quad({gx+0.02f,sill,a0},{gx+0.02f,sill,a1},{gx+0.02f,head,a1},{gx+0.02f,head,a0},
-                {1,0,0},{0,1},{1,1},{1,0},{0,0}, sky);
-        wa.quad({gx-0.02f,sill,a1},{gx-0.02f,sill,a0},{gx-0.02f,head,a0},{gx-0.02f,head,a1},
-                {-1,0,0},{0,1},{1,1},{1,0},{0,0}, sky);
-    } else {
-        Rgba glass = { 20, 26, 32, 100 };
-        gl.quad({gx,sill,a0},{gx,sill,a1},{gx,head,a1},{gx,head,a0},
-                {1,0,0},{0,1},{1,1},{1,0},{0,0}, glass);
-    }
+    Rgba glass = { 20, 26, 32, 100 };
+    gl.quad({gx,sill,a0},{gx,sill,a1},{gx,head,a1},{gx,head,a0},
+            {1,0,0},{0,1},{1,1},{1,0},{0,0}, glass);
 }
 
 // A light fitting: Level 0's flush troffer, Level 1's batten, or a tray round a
@@ -2031,7 +2016,7 @@ void bakeChunkGeometry(World &w, int cx, int cz, ChunkGeometry &out) {
             int vfN = en.voidFaces;
             addBoxSides(wa, gx - WT, nb, gz - WT, gx + CELL + WT, nt, gz + WT, false, sk, RGBA_WHITE, vfN);
         }
-        else if (is(on, OpeningKind::Window)) addWindowN(wa, gl, *on, gx, gz, nb, nt, w.level);
+        else if (is(on, OpeningKind::Window)) addWindowN(wa, gl, *on, gx, gz, nb, nt);
         else if (is(on, OpeningKind::Exit)) {   // exit doorway on x-running wall
             const float a0 = on->a0, a1 = on->a1, head = on->headY;
             addBoxSides(wa, gx - WT, nb, gz - WT, a0, nt, gz + WT);
@@ -2094,7 +2079,7 @@ void bakeChunkGeometry(World &w, int cx, int cz, ChunkGeometry &out) {
             int vfW = ew.voidFaces << 2;
             addBoxSides(wa, gx - WT, wb, gz - WT, gx + WT, wt2, gz + CELL + WT, false, sk, RGBA_WHITE, vfW);
         }
-        else if (is(ow, OpeningKind::Window)) addWindowW(wa, gl, *ow, gx, gz, wb, wt2, w.level);
+        else if (is(ow, OpeningKind::Window)) addWindowW(wa, gl, *ow, gx, gz, wb, wt2);
         else if (is(ow, OpeningKind::Exit)) {   // exit doorway on z-running wall
             const float a0 = ow->a0, a1 = ow->a1, head = ow->headY;
             addBoxSides(wa, gx - WT, wb, gz - WT, gx + WT, wt2, a0);
