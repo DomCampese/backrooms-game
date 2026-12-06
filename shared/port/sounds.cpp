@@ -1659,6 +1659,46 @@ Pcm makeTrapSnap()
     return toPcm(mix, 0.85f);
 }
 
+// MothFlutter: 0.8 s of a swarm of moths, played every Sim::MOTH_BUZZ_GAP
+// while one is out and every MOTH_REST_BUZZ_GAP near a resting one, so the
+// overlapping plays make a continuous sound. Seven moths, each band-passed
+// noise (one-pole low-passes at 1400 and 280 Hz, subtracted) gated by its
+// wingbeat: (0.5 + 0.5 sin(2 pi f t))^3 at 24-41 Hz. Three soft knocks of a
+// body against a tube: 5 ms of noise ringing a 2300-2900 Hz sine that decays
+// at 90 per second. Fades in over 80 ms and out over the last 0.3 s. Peak 0.6.
+Pcm makeMothFlutter()
+{
+    const int n = (int)(0.8f * SAMPLE_RATE);
+    Rng r(0x307E5ULL);
+    std::vector<float> out(n, 0.0f);
+    const float aHi = 1.0f - expf(-TAU * 1400.0f / SAMPLE_RATE), aLo = 1.0f - expf(-TAU * 280.0f / SAMPLE_RATE);
+    for (int m = 0; m < 7; m++) {
+        const float f = 24.0f + 17.0f * r.f01(), ph = r.f01() * TAU, amp = 0.5f + 0.5f * r.f01();
+        float hi = 0, lo = 0;
+        for (int i = 0; i < n; i++) {
+            const float t = (float)i / SAMPLE_RATE, x = r.f01() * 2.0f - 1.0f;
+            hi += aHi * (x - hi); lo += aLo * (x - lo);
+            const float g = 0.5f + 0.5f * sinf(TAU * f * t + ph);
+            out[i] += (hi - lo) * g * g * g * amp;
+        }
+    }
+    for (int k = 0; k < 3; k++) {
+        const int i0 = (int)((0.05f + 0.6f * r.f01()) * SAMPLE_RATE);
+        const float fr = 2300.0f + 600.0f * r.f01();
+        for (int i = i0; i < n && i < i0 + (int)(0.06f * SAMPLE_RATE); i++) {
+            const float u = (float)(i - i0) / SAMPLE_RATE;
+            float v = 0.5f * sinf(TAU * fr * u) * expf(-u * 90.0f);
+            if (u < 0.005f) v += (r.f01() * 2.0f - 1.0f) * 0.4f * (1.0f - u / 0.005f);
+            out[i] += v;
+        }
+    }
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE;
+        out[i] *= fminf(t / 0.08f, 1.0f) * fminf((0.8f - t) / 0.3f, 1.0f);
+    }
+    return toPcm(out, 0.6f);
+}
+
 // PhoneRing: one 1.5 s burst of a wall phone's bells, 2.0 s with the tail.
 // A clapper strikes two bells in turn at 20 Hz; each strike starts three
 // partials per bell (1050/2630/4170 Hz and 1110/2790/4410 Hz) decaying at
@@ -2195,6 +2235,7 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::DrainRun:   return { 2, 1.0f, 0.6f };
     case Sfx::DrainStart: return { 1, 1.0f, 0.7f };
     case Sfx::TrapSnap:   return { 1, 1.0f, 0.85f };
+    case Sfx::MothFlutter: return { 1, 1.0f, 0.6f };
     case Sfx::PhoneRing:  return { 1, 1.0f, 0.75f };
     case Sfx::PhoneVoice: return { 1, 1.0f, 0.8f };
     case Sfx::Squawk:     return { 3, 1.0f, 0.85f };
@@ -2276,6 +2317,7 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::DrainRun:       return makeDrainRun(variant);
     case Sfx::DrainStart:     return makeDrainStart();
     case Sfx::TrapSnap:       return makeTrapSnap();
+    case Sfx::MothFlutter:    return makeMothFlutter();
     case Sfx::PhoneRing:      return makePhoneRing();
     case Sfx::PhoneVoice:     return makePhoneVoice();
     case Sfx::Squawk:         return makeSquawk(variant);

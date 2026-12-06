@@ -561,6 +561,15 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         coverLine = "[ crouched ]";
         coverCol = { 180, 170, 140, 120 };
     }
+    // Moth swarms (moths.cpp), on the Smiler's levels; Level 0's mantraps use
+    // the same line, on a level with no moths.
+    if (sim.mothsOnPlayer) {
+        textC("moths · outrun them, shut a door between, or throw a flare", sw / 2, sh / 2 + hud(28), hud(15),
+              { 230, 200, 150, 210 });
+    } else if (sim.mothsNear) {
+        textC("moths at the light · walk slowly past, keep the torch off it", sw / 2,
+              sh / 2 + hud(28), hud(14), { 214, 200, 160, 150 });
+    }
     // Level 0's mantraps (traps.cpp), above the use line: crouched, the use
     // key springs one; first in useWhatIsNear.
     if (sim.trapHeldT > 0) {
