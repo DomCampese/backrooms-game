@@ -363,7 +363,10 @@ port/draw.cpp).
   the weighted fixture and the check reads through a null pointer. main
   crashes the same way. Until the fixture check is ported to 6.2, run the
   regression from a scratch copy that skips that block when `animVertices`
-  is null, and say so in the PR.
+  is null, and say so in the PR. The revolver-pose check (about line 237,
+  `mesh.animVertices[v*3]`) reads the same null pointer; the scratch copy
+  falls back to `mesh.vertices` there (December 2026). With both, the
+  harness runs to the end.
 
 # Breath and sunken loot in the Poolrooms (November 2026)
 
