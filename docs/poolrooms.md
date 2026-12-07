@@ -19,7 +19,7 @@ The level is built from the lore's own vocabulary rather than one repeated room.
 - **baths**: wading shelves stepping down to 2.8-metre-deep floors, some with a column grove or a tiled island;
 - **flooded tunnels**: a braided maze of one-cell tiled corridors, either wading depth or fully submerged passages you swim;
 - **submerged staircases**: a stairwell of real 0.4-metre treads descending into deep water;
-- **window galleries**: dry halls with rows of windows of white light, around a small deep pool;
+- **galleries**: dry halls with two rows of tiled wall (they had windows until December 2026), around a small deep pool;
 - **stepping stones**: dry tiled platforms standing in deep water;
 - **private baths**: small tiled rooms, each with its own deep tub.
 
@@ -36,7 +36,7 @@ tools/shot.sh pool-drain.png BACKROOMS_SEED=1337 BACKROOMS_LEVEL=2 \
 
 ## Verification
 
-`make regression` checks stable floating at 30, 60 and 144 updates per second, diving, resurfacing, bottom bounds, leaving water, submerged risers, assisted climbs, full-height wall collision, entity suppression and sanity recovery. It also captures surface and underwater views, and finds and captures a window gallery, a submerged staircase and a flooded tunnel (`pool-windows.png`, `pool-stairs.png`, `pool-tunnel.png`), failing if any room type is missing or the level stops being mostly water.
+`make regression` checks stable floating at 30, 60 and 144 updates per second, diving, resurfacing, bottom bounds, leaving water, submerged risers, assisted climbs, full-height wall collision, entity suppression and sanity recovery. It also captures surface and underwater views, and finds and captures a submerged staircase and a flooded tunnel (`pool-stairs.png`, `pool-tunnel.png`), failing if any room type is missing, any window exists, or the level stops being mostly water.
 
 `tools/sweep.sh` checks all six levels and the menu for shader errors and exposure. Inspect its images plus a separate pool-hall capture and flashlight capture.
 
@@ -45,4 +45,19 @@ Generator sample: Level 2, seeds 1337, 7 and 99, visit 1, 129 × 129 cells each:
 ```sh
 tools/shot.sh pool-hall.png BACKROOMS_SEED=1337 BACKROOMS_LEVEL=2 \
     BACKROOMS_POS=65,69,0.8 BACKROOMS_CLEAN=1 BACKROOMS_TIME=4 BACKROOMS_SHOTFRAME=150
+```
+
+## The lurker
+
+`Sim::updateLurker` (shared/sim/lurker.cpp) runs the thing in the deep water;
+port/draw.cpp draws it and port/hud.cpp prints its lines, so both builds have
+it. Deep is a pool cell whose floor is at `LURK_DEEP` (-1.5 m) or lower. It
+wakes after `LURK_WAKE` (5 s) of swimming, in a deep cell 9-15 m off that a
+flood through deep water from the player's cell reaches, and moves along that
+flood (`LURK_ROUTE`, 16 cells either side) at `LURK_SPEED` (2.1 m/s). To see
+it, stand in a deep pool and press F3 then E (or `BACKROOMS_SPAWN=1`):
+
+```sh
+tools/shot.sh lurker.png BACKROOMS_SEED=1337 BACKROOMS_LEVEL=2 \
+    BACKROOMS_POS=7,39,-0.65,-0.15 BACKROOMS_SPAWN=1 BACKROOMS_SHOTFRAME=240
 ```

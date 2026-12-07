@@ -20,6 +20,7 @@ void Sim::step(const InputFrame &in, float dt, double now) {
     if (trapHeldT > 0) still.forward = still.back = still.left = still.right = still.jumpPressed = still.sprint = false;
     updateLook(still);
     updateDrains(dt);   // before movement, which takes its pull
+    updateLurker(still, dt, now);   // before movement, which takes its hold
     updateMovement(still, dt, now);
     updateTraps(in, dt, now);   // after movement: where the feet landed
     updateBreath(still.jumpHeld, dt, now);
@@ -365,6 +366,8 @@ void Sim::updateDevKeys(const DevKeys &dev, double now) {
         usher.wpx = usher.x; usher.wpz = usher.z;
         usher.roamX = usher.x; usher.roamZ = usher.z; usher.nextRoam = now + 6.0;
         usher.beamYaw = portableAtan2(pz - usher.z, px - usher.x) + 0.6f;   // just off the player
+    } else if (dev.spawnAhead && level == 2) {   // the Poolrooms have no hunter: wake the lurker
+        if (lurk.st == LState::Gone) { lurk.rest = 0; lurkWet = LURK_WAKE; }
     } else if (dev.spawnAhead) {
         Vec2 spot = world.findOpenSpot(px + f2x * 12, pz + f2z * 12);
         ent.x = spot.x; ent.z = spot.y;

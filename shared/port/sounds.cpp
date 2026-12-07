@@ -1958,6 +1958,54 @@ Pcm makeCanSet()
     return toPcm(d, 0.6f);
 }
 
+// LurkPulse: 1.1 s, the Poolrooms' lurker nearby (Sim::updateLurker plays it
+// every 0.7-1.6 s). Two thumps at 0 and 0.24 s, each sines at 46, 92 and
+// 138 Hz with a 12 ms attack decaying at 7 per second (the second at 0.6),
+// so a phone's speaker still carries the upper two. Under them noise through
+// two one-pole low-passes at 220 Hz, swelling over the first 0.3 s and fading
+// to the end, and six bubbles: a sine rising from 160-420 Hz to 1.5 times
+// that over 50 ms, decaying at 40 per second. roomTail (0.8 s, 0.25 wet).
+// 0.05 s fades at both ends. Peak 0.7.
+Pcm makeLurkPulse()
+{
+    const int n = (int)(1.1f * SAMPLE_RATE);
+    Rng r(0x1E4C5ULL);
+    std::vector<float> near(n, 0.0f);
+    const float k = 1.0f - expf(-TAU * 220.0f / SAMPLE_RATE);
+    float a = 0, b = 0;
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE;
+        float v = 0;
+        for (int h = 0; h < 2; h++) {
+            const float u = t - 0.24f * h;
+            if (u < 0) continue;
+            const float env = fminf(u / 0.012f, 1.0f) * expf(-u * 7.0f) * (h ? 0.6f : 1.0f);
+            v += env * (0.8f * sinf(TAU * 46.0f * u) + 0.5f * sinf(TAU * 92.0f * u) + 0.3f * sinf(TAU * 138.0f * u));
+        }
+        a += k * ((r.f01() * 2.0f - 1.0f) - a);
+        b += k * (a - b);
+        v += b * 1.6f * fminf(t / 0.3f, 1.0f) * (1.0f - t / 1.1f);
+        near[i] = v;
+    }
+    for (int m = 0; m < 6; m++) {
+        const float t0 = 0.1f + 0.85f * r.f01(), f0 = 160.0f + 260.0f * r.f01(), amp = 0.10f + 0.08f * r.f01();
+        float ph = 0;
+        for (int i = (int)(t0 * SAMPLE_RATE); i < n; i++) {
+            const float u = (float)i / SAMPLE_RATE - t0;
+            if (u > 0.12f) break;
+            ph += TAU * f0 * (1.0f + 0.5f * fminf(u / 0.05f, 1.0f)) / SAMPLE_RATE;
+            near[i] += amp * sinf(ph) * expf(-u * 40.0f) * fminf(u / 0.002f, 1.0f);
+        }
+    }
+    const std::vector<float> room = roomTail(near, 0.8f);
+    std::vector<float> mix(n);
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE, edge = fminf(fminf(t, 1.1f - t) / 0.05f, 1.0f);
+        mix[i] = (near[i] * 0.75f + room[i] * 0.25f) * edge;
+    }
+    return toPcm(mix, 0.7f);
+}
+
 // RouletteSpin: 7 s, Sim::ROULETTE_SPIN. The ball rolling round the rim:
 // noise through an RBJ band-pass at 2.4 kHz (Q 1.5), its level swaying once
 // per lap as the ball passes, the lap rate falling from 3 to 0.8 per second
@@ -2202,6 +2250,7 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::LiftDing:   return { 1, 1.0f, 0.85f };
     case Sfx::CanKick:    return { 2, 1.0f, 0.8f };
     case Sfx::CanSet:     return { 1, 1.0f, 0.6f };
+    case Sfx::LurkPulse:  return { 1, 1.0f, 0.7f };
     case Sfx::AshTap:     return { 1, 1.0f, 0.8f };
     case Sfx::LighterSpark: return { 1, 1.0f, 0.6f };
     case Sfx::Breaker:    return { 1, 1.0f, 0.8f };
@@ -2283,6 +2332,7 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::LiftDing:       return makeLiftDing();
     case Sfx::CanKick:        return makeCanKick(variant);
     case Sfx::CanSet:         return makeCanSet();
+    case Sfx::LurkPulse:      return makeLurkPulse();
     case Sfx::AshTap:         return makeAshTap();
     case Sfx::LighterSpark:   return makeLighterSpark();
     case Sfx::Breaker:        return makeBreaker();
