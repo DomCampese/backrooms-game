@@ -751,4 +751,6 @@ Then it lets go, leaves for 15 s, and needs another 5 s of swimming to come
 back. Get out of the water and it circles below for 10 s and leaves. A shot
 from the revolver sends it away for a minute.
 
+![The lurker coming along a deep channel](docs/lurker.png)
+
 See [the Poolrooms implementation and visual checks](docs/poolrooms.md).
