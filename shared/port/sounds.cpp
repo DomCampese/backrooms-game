@@ -1659,6 +1659,68 @@ Pcm makeTrapSnap()
     return toPcm(mix, 0.85f);
 }
 
+// VentGrate: 0.7 s, a sheet-steel duct grille lifted off a wall. A 3 ms
+// noise click, then the panel struck twice (0 and 0.09 s, the second at 0.6):
+// partials at 412, 1130, 1870 and 2950 Hz decaying at 9, 14, 20 and 28 per
+// second. Between 0.15 and 0.45 s a scrape: noise through a first difference
+// and a one-pole low-pass at about 4 kHz, at 0.12. roomTail (0.4 s), a
+// quarter wet. Peak 0.8.
+Pcm makeVentGrate()
+{
+    const int n = (int)(0.7f * SAMPLE_RATE);
+    Rng r(0x7E47ULL);
+    std::vector<float> near(n, 0.0f);
+    const float parts[4][3] = { { 412.0f, 9.0f, 0.5f }, { 1130.0f, 14.0f, 0.4f },
+                                { 1870.0f, 20.0f, 0.3f }, { 2950.0f, 28.0f, 0.2f } };
+    const float hits[2][2] = { { 0.0f, 1.0f }, { 0.09f, 0.6f } };
+    float prev = 0, lp = 0;
+    const float a = 1.0f - expf(-TAU * 4000.0f / SAMPLE_RATE);
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE;
+        float v = t < 0.003f ? (r.f01() * 2.0f - 1.0f) * 0.6f * (1.0f - t / 0.003f) : 0.0f;
+        for (const auto &h : hits) {
+            const float u = t - h[0];
+            if (u < 0) continue;
+            float ring = 0;
+            for (const auto &pt : parts) ring += pt[2] * sinf(TAU * pt[0] * u) * expf(-u * pt[1]);
+            v += h[1] * ring * fminf(u / 0.0005f, 1.0f);
+        }
+        const float x = r.f01() * 2.0f - 1.0f;
+        lp += a * ((x - prev) - lp);
+        prev = x;
+        if (t > 0.15f && t < 0.45f) v += 0.12f * lp * sinf(3.14159f * (t - 0.15f) / 0.3f);
+        near[i] = v;
+    }
+    const std::vector<float> room = roomTail(near, 0.4f);
+    std::vector<float> mix(n);
+    for (int i = 0; i < n; i++) mix[i] = near[i] * 0.75f + room[i] * 0.25f;
+    return toPcm(mix, 0.8f);
+}
+
+// VentCrawl: 0.35 s, a knee or hand landing on a sheet-steel duct. A 2 ms
+// noise click, an 85 Hz sine (92 Hz for variant 1) decaying at 25 per
+// second, and the duct wall's partials at 310, 720 and 1340 Hz (x1.08 for
+// variant 1) decaying at 18, 30 and 45. Then a comb filter, 9 ms delay and
+// 0.45 feedback, for the duct's own resonance. Peak 0.8.
+Pcm makeVentCrawl(int variant)
+{
+    const int n = (int)(0.35f * SAMPLE_RATE);
+    Rng r(0x7E45ULL + (uint64_t)variant);
+    const float k = variant ? 1.08f : 1.0f, low = variant ? 92.0f : 85.0f;
+    const float parts[3][3] = { { 310.0f, 18.0f, 0.35f }, { 720.0f, 30.0f, 0.25f }, { 1340.0f, 45.0f, 0.15f } };
+    std::vector<float> d(n, 0.0f);
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE;
+        float v = t < 0.002f ? (r.f01() * 2.0f - 1.0f) * 0.5f * (1.0f - t / 0.002f) : 0.0f;
+        v += 0.9f * sinf(TAU * low * t) * expf(-t * 25.0f);
+        for (const auto &pt : parts) v += pt[2] * sinf(TAU * pt[0] * k * t) * expf(-t * pt[1]);
+        d[i] = v * fminf(t / 0.0004f, 1.0f);
+    }
+    const int delay = (int)(0.009f * SAMPLE_RATE);
+    for (int i = delay; i < n; i++) d[i] += 0.45f * d[i - delay];
+    return toPcm(d, 0.8f);
+}
+
 // PhoneRing: one 1.5 s burst of a wall phone's bells, 2.0 s with the tail.
 // A clapper strikes two bells in turn at 20 Hz; each strike starts three
 // partials per bell (1050/2630/4170 Hz and 1110/2790/4410 Hz) decaying at
@@ -2198,6 +2260,8 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::PhoneRing:  return { 1, 1.0f, 0.75f };
     case Sfx::PhoneVoice: return { 1, 1.0f, 0.8f };
     case Sfx::Squawk:     return { 3, 1.0f, 0.85f };
+    case Sfx::VentGrate:  return { 1, 1.0f, 0.75f };
+    case Sfx::VentCrawl:  return { 2, 1.0f, 0.6f };
     case Sfx::LiftCall:   return { 1, 1.0f, 0.7f };
     case Sfx::LiftDing:   return { 1, 1.0f, 0.85f };
     case Sfx::CanKick:    return { 2, 1.0f, 0.8f };
@@ -2279,6 +2343,8 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::PhoneRing:      return makePhoneRing();
     case Sfx::PhoneVoice:     return makePhoneVoice();
     case Sfx::Squawk:         return makeSquawk(variant);
+    case Sfx::VentGrate:      return makeVentGrate();
+    case Sfx::VentCrawl:      return makeVentCrawl(variant);
     case Sfx::LiftCall:       return makeLiftCall();
     case Sfx::LiftDing:       return makeLiftDing();
     case Sfx::CanKick:        return makeCanKick(variant);

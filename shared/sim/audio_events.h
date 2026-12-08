@@ -68,6 +68,11 @@ enum class Sfx : uint8_t {
     // Here, not at the end, so this branch and the open ones that append do
     // not touch the same line. Nothing after it plays in walk-l0-l2.trace.
     Squawk,           // 3: Clark's parrot screeching (Sim::parrotSquawk)
+    // The vents sit here, not at the end, so this branch and the open ones
+    // that insert after TrapSnap and CanSet do not touch the same lines.
+    // Nothing after Squawk plays in walk-l0-l2.trace.
+    VentGrate,        // a duct grille lifted off or pushed out (Sim::enterVent, updateVents)
+    VentCrawl,        // 2: a knee or hand on a sheet-steel duct while crawling (Sim::updateVents)
     // The lift's two sit here, not at the end, so this branch and the open ones
     // that append do not touch the same line. Nothing after them plays in
     // walk-l0-l2.trace, so the renumbering leaves its audioHash unchanged.

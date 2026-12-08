@@ -291,6 +291,7 @@ void Sim::updateHiding(float speed, float dt) {
     }
     foundT = fmaxf(0.0f, foundT - dt);
     if (sheltered) { hidden = true; hideBreakT = 0; return; }   // Level 94: inside a house
+    if (vent.crawling) { hidden = true; hideBreakT = 0; return; }   // in a duct (vents.cpp)
     if (!nearCover || foundT > 0) { hidden = false; hideBreakT = 0; }
     else if (!hidden) { if (speed < HIDE_ENTER) hidden = true; hideBreakT = 0; }
     else if (speed > HIDE_BREAK) {

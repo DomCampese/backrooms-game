@@ -1594,6 +1594,41 @@ static void addAtm(MB &pr, const Fixture &pf) {
     box(-0.18f, 0.18f, -0.40f, -0.33f, 0.11f, 0.14f, dark);               // the cash slot
 }
 
+// A duct grille at the foot of a wall: a black plate for the duct behind it,
+// a frame 25 mm deep, seven horizontal louvres and four screws. Painted
+// off-white on Level 0, galvanised grey on Level 1 (tone). The plate, the
+// louvres, the frame and the screws stand 6, 8-22, 25 and 33 mm off the
+// face, so no two faces share a plane (see the vending machine).
+static void addVent(MB &pr, const Fixture &pf) {
+    const Vec3 n = pf.normal, right = { n.z, 0.0f, -n.x };
+    auto box = [&](float u0, float u1, float y0, float y1, float d0, float d1, Rgba c) {
+        float xa = pf.pos.x + right.x * u0 + n.x * d0, xb = pf.pos.x + right.x * u1 + n.x * d1;
+        float za = pf.pos.z + right.z * u0 + n.z * d0, zb = pf.pos.z + right.z * u1 + n.z * d1;
+        addSolidBox(pr, std::min(xa, xb), pf.pos.y + y0, std::min(za, zb),
+                    std::max(xa, xb), pf.pos.y + y1, std::max(za, zb), c);
+    };
+    const float W = VENT_HALF_W, H = VENT_HALF_H, F = 0.03f;   // F: the frame's width
+    const Rgba metal = pf.tone ? Rgba{ 150, 154, 156, 254 } : Rgba{ 204, 198, 176, 254 };
+    const Rgba slat = pf.tone ? Rgba{ 128, 132, 134, 254 } : Rgba{ 184, 178, 156, 254 };
+    const Rgba duct = { 12, 12, 12, 254 }, screw = { 92, 92, 88, 254 };
+    box(-W + F, W - F, -H + F, H - F, 0.0f, 0.006f, duct);    // the duct behind the louvres
+    box(-W, W, H - F, H, 0.0f, 0.025f, metal);                 // the frame: top, bottom, sides
+    box(-W, W, -H, -H + F, 0.0f, 0.025f, metal);
+    box(-W, -W + F, -H + F, H - F, 0.0f, 0.025f, metal);
+    box(W - F, W, -H + F, H - F, 0.0f, 0.025f, metal);
+    const int SLATS = 7;
+    const float span = 2.0f * (H - F);
+    for (int s = 0; s < SLATS; s++) {   // each louvre's top edge stands further out than its foot
+        const float y = -H + F + span * (s + 0.5f) / SLATS;
+        box(-W + F + 0.002f, W - F - 0.002f, y - 0.006f, y + 0.002f, 0.008f, 0.016f, slat);
+        box(-W + F + 0.002f, W - F - 0.002f, y + 0.002f, y + 0.009f, 0.012f, 0.022f, slat);
+    }
+    for (int c = 0; c < 4; c++) {   // a screw in each corner of the frame
+        const float u = (c & 1) ? W - F * 0.5f : -W + F * 0.5f, y = (c & 2) ? H - F * 0.5f : -H + F * 0.5f;
+        box(u - 0.006f, u + 0.006f, y - 0.006f, y + 0.006f, 0.025f, 0.033f, screw);
+    }
+}
+
 struct FixtureMeshes { MB &pr, &fx, &scr, &ao; };
 
 // Build one fixture. bakeChunk calls this at the point in its cell walk where
@@ -1619,6 +1654,7 @@ static void addFixture(const FixtureMeshes &m, const Fixture &f) {
     case FixtureKind::Phone:       addPhone(m.pr, f); break;
     case FixtureKind::Breaker:     addBreaker(m.pr, f); break;
     case FixtureKind::Atm:         addAtm(m.pr, f); break;
+    case FixtureKind::Vent:        addVent(m.pr, f); break;
     }
 }
 

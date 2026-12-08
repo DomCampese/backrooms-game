@@ -389,6 +389,15 @@ void cellFixtures(World &w, const ChunkData &d, const LevelDecor &decor, int cx,
         f.normal = atm.normal;
         out.push_back(f);
     }
+    for (int west = 0; west < 2; west++) {
+        WallPhone vent;
+        if (!wallVent(w, gi0, gk0, west != 0, vent)) continue;
+        Fixture f = fixture(FixtureKind::Vent, i, kk);
+        f.pos = vent.pos;
+        f.normal = vent.normal;
+        f.tone = w.level == 1 ? 1 : 0;   // galvanised on Level 1, painted on Level 0
+        out.push_back(f);
+    }
 }
 
 // Crepe streamers, three to six a chunk, each sagging between two points under
@@ -576,6 +585,42 @@ bool wallAtm(World &w, int gi, int gk, bool west, WallPhone &out) {
     const float y = w.floorY(ci, ck) + ATM_Y, sgn = plus ? 1.0f : -1.0f;
     const float ex = gi * CELL, ez = gk * CELL;
     out.pos = west ? Vec3{ ex + sgn * WT, y, ez + CELL * 0.65f } : Vec3{ ex + CELL * 0.65f, y, ez + sgn * WT };
+    out.normal = west ? Vec3{ sgn, 0, 0 } : Vec3{ 0, 0, sgn };
+    out.ci = ci;
+    out.ck = ck;
+    return true;
+}
+
+bool levelHasVents(int level) { return level == 0 || level == 1; }
+
+bool wallVent(World &w, int gi, int gk, bool west, WallPhone &out) {
+    if (!levelHasVents(w.level)) return false;
+    if ((west ? w.wallWVal(gi, gk) : w.wallNVal(gi, gk)) != WALL_SOLID) return false;
+    const unsigned seed = w.sseed();
+    const uint32_t ugi = (uint32_t)gi, ugk = (uint32_t)gk;
+    uint32_t h = ih(ugi, ugk, seed ^ (west ? 0x7E47u : 0x7E45u));
+    if (h % VENT_RATE != 0) return false;
+    // Nothing else on the edge, as for an ATM, and not a phone's, a breaker's
+    // or an ATM's edge. Decided after all three, so none of them moves.
+    FixtureKind other;
+    float oy;
+    if (pickWallFitting(ih(ugi, ugk, seed ^ (west ? 0x71F9u : 0x71F0u)), other, oy)) return false;
+    if (DECOR[w.level].scrawl && ih(ugi, ugk, seed ^ (west ? 0x5C2Du : 0x5C1Bu)) % SCRAWL_RATE == 0) return false;
+    if (DECOR[w.level].lifts && !west && liftHash(gi, gk, seed)) return false;
+    if (DECOR[w.level].spalls && ih(gi, gk, seed ^ (west ? 0x5BA3u : 0x5BA2u)) % 13 == 0) return false;
+    if (DECOR[w.level].posters && ih(ugi, ugk, seed ^ (west ? 0x9058u : 0x9057u)) % POSTER_RATE == 0) return false;
+    WallPhone ph;
+    if (wallPhone(w, gi, gk, west, ph) || wallBreaker(w, gi, gk, west, ph) || wallAtm(w, gi, gk, west, ph)) return false;
+    const bool plus = (h & 16) != 0;
+    int ci = gi, ck = gk;
+    if (!plus) (west ? ci : ck) -= 1;
+    if (!cellHasFloor(w, ci, ck) || w.propAt(ci, ck) != PROP_NONE || w.pillarAt(ci, ck) || w.poolAt(ci, ck)) return false;
+    // Not in a raised or sunken cell: the grille is measured from the cell's
+    // floor, and a wall between floors of different heights starts at the lower.
+    if (fabsf(w.floorY(ci, ck)) > 0.001f) return false;
+    const float y = w.floorY(ci, ck) + VENT_Y, sgn = plus ? 1.0f : -1.0f;
+    const float ex = gi * CELL, ez = gk * CELL;
+    out.pos = west ? Vec3{ ex + sgn * WT, y, ez + CELL * 0.5f } : Vec3{ ex + CELL * 0.5f, y, ez + sgn * WT };
     out.normal = west ? Vec3{ sgn, 0, 0 } : Vec3{ 0, 0, sgn };
     out.ci = ci;
     out.ck = ck;

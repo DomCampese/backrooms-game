@@ -1000,6 +1000,42 @@ struct Sim {
     void callLift();
     bool findLiftDest(LiftDoor &out);
     void updateLift(float dt, double now);
+
+    // Duct grilles at the foot of walls on Levels 0 and 1 (vents.cpp; core's
+    // wallVent places them). Crouched past VENT_CROUCH, the use key within
+    // VENT_REACH m of a grille's front crawls to the nearest other grille
+    // VENT_MIN..VENT_MAX m away on the same storey: the screen is dark for
+    // VENT_ENTER s plus the distance at VENT_CRAWL m/s, and the player comes
+    // out VENT_OUT m in front of the other grille, facing out of it. While
+    // crawling the player is hidden, makes no footstep noise, and the
+    // hunter's find does not apply. Lifting a grille and pushing one out is a
+    // VENT_GRATE_NOISE m noise at it for VENT_GRATE_TIME s. The thumps in the
+    // duct, every VENT_THUMP_GAP s, are sound only: as a noise at their point
+    // along the duct (tried at 3.5, 6 and 9 m) a hunter that heard the first
+    // one followed the duct, and with him starting 6 m off was within 2.3 m
+    // of the far grille in 5 of 18 crawls. No grille in range: the duct is
+    // blocked.
+    static constexpr float VENT_REACH = 1.2f, VENT_OUT = 0.5f, VENT_CROUCH = 0.5f;
+    static constexpr float VENT_MIN = 6.0f, VENT_MAX = 20.0f;
+    static constexpr float VENT_CRAWL = 1.8f, VENT_ENTER = 0.8f;
+    static constexpr float VENT_THUMP_GAP = 0.5f;
+    static constexpr float VENT_GRATE_NOISE = 10.0f, VENT_GRATE_TIME = 0.5f;
+    struct VentCrawl {
+        bool crawling = false;
+        WallPhone from{}, to{};   // the grille crawled into, and the one crawled out of
+        float len = 0;            // m between them
+        float t = 0;              // s left
+        float total = 0;          // s the crawl takes
+        float thumpT = 0;
+        int thumps = 0;
+    } vent;
+    unsigned ventEntry = ~0u;
+    bool ventNear = false;            // a grille in reach of the use key, for the HUD
+    float ventNoiseT = 0, ventNoiseX = 0, ventNoiseZ = 0;   // a grille lifted or pushed out
+    bool ventInReach(WallPhone &out);
+    bool findVentDest(const WallPhone &from, WallPhone &out);
+    void enterVent(const WallPhone &from);
+    void updateVents(float dt);
     std::unordered_set<uint64_t> cratesOpened;   // this epoch's, by cell
     bool crateWasDark = false;
 

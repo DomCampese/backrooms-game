@@ -3,8 +3,16 @@
 #include "sim.h"
 #include <cmath>
 
-void Sim::step(const InputFrame &in, float dt, double now) {
+void Sim::step(const InputFrame &given, float dt, double now) {
     stepNow = now;
+    // In a duct (vents.cpp) the player neither walks, jumps nor uses anything
+    // in the hands until the far grille.
+    InputFrame in = given;
+    if (vent.crawling) {
+        in.forward = in.back = in.left = in.right = in.forwardPressed = false;
+        in.jumpPressed = in.jumpHeld = in.sprint = false;
+        in.fire = in.aim = in.reload = in.throwFlare = in.use = in.useHeld = in.drink = in.chalk = false;
+    }
     updateFlashlight(in, dt);
     // The pre-placed marks are laid the tick after arrival: applyLevel runs
     // before a transition moves the player, so px/pz are still the old level's.
@@ -34,6 +42,7 @@ void Sim::step(const InputFrame &in, float dt, double now) {
     updateAmbience(dt, now);
     updateManila(dt, now);
     updateLift(dt, now);
+    updateVents(dt);
     updateCrates(now);
     updateTiles(dt, now);
     AudioEvent &loops = audioEvent(AudioEvent::LOOPS);

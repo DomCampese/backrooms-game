@@ -71,6 +71,7 @@ enum class FixtureKind : uint8_t {
     Phone,          // a wall telephone (Levels 0 and 1); the sim rings it (Sim::updatePhone)
     Breaker,        // a breaker panel (the levels with blackouts); the use key cuts or restores the power (Sim::throwBreaker)
     Atm,            // a cash machine set into a wall (every level); the use key banks or draws doubloons (Sim::useAtm)
+    Vent,           // a duct grille at the foot of a wall (Levels 0 and 1); crouched, the use key crawls to another (Sim::enterVent)
 };
 
 // One fixture. What each field means depends on the kind:
@@ -92,6 +93,7 @@ enum class FixtureKind : uint8_t {
 // | Phone                 | its back plate's centre, on the face  |                |                    | |
 // | Breaker               | its back's centre, on the face        |                | h: conduit from its top to the ceiling | |
 // | Atm                   | its back's centre, on the face        |                |                    | |
+// | Vent                  | its back's centre, on the face        |                |                    | tone: 0 painted, 1 galvanised |
 //
 // `normal` points out of the face a fixture is on. A face is the wall's
 // surface, WT off its centreline; decals stand off it by the renderer's own
@@ -242,6 +244,18 @@ uint32_t atmRate(int level);
 constexpr float ATM_Y = 1.15f;
 constexpr float ATM_HALF_W = 0.34f, ATM_HALF_H = 0.56f;   // the surround, metres
 bool wallAtm(World &w, int gi, int gk, bool west, WallPhone &out);
+
+// A duct grille at the foot of a wall (Levels 0 and 1): one solid wall edge
+// in VENT_RATE, at the middle of the edge, VENT_Y above the floor of the side
+// bit 4 of the edge's hash picks. The same exclusions as an ATM, plus an
+// ATM's edge. The layout lists it as FixtureKind::Vent and the sim pairs it
+// with another for a crawl (Sim::ventInReach, findVentDest), both through
+// this function.
+constexpr uint32_t VENT_RATE = 36;
+constexpr float VENT_Y = 0.34f;                            // the grille's centre over the floor, m
+constexpr float VENT_HALF_W = 0.30f, VENT_HALF_H = 0.17f;  // the frame, m: its foot is 0.05 m over Level 0's skirting
+bool wallVent(World &w, int gi, int gk, bool west, WallPhone &out);
+bool levelHasVents(int level);
 
 // The tube hash the shader's lhash() and lightAtCPU use, 0..1:
 // fract(sin(gx * TUBE_HASH_X + gz * TUBE_HASH_Z) * TUBE_HASH_SCALE). A storey's
