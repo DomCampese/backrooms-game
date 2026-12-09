@@ -414,6 +414,27 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
                 fade(ln == 3 ? Rgba{ 110, 96, 80, 255 } : Rgba{ 58, 50, 44, 255 }, a));
         }
     }
+    if (sim.reading.t > 0 && sim.winT <= 0) {   // a note from a wall (notes.cpp)
+        const float a = clampf(fminf((Sim::NOTE_SHOW - sim.reading.t) / 0.3f, sim.reading.t / 0.4f), 0, 1);
+        int lines = 0;
+        for (int ln = 0; ln < 4; ln++) if (*wallNoteLine(sim.reading.level, sim.reading.text, ln)) lines = ln + 1;
+        const int pw = std::min(sw - hud(40), hud(560)), ph = hud(56) + std::max(0, lines - 1) * hud(30);
+        // Above the crosshair, clear of the use line under it (sh / 2 + 46).
+        const int x0 = sw / 2 - pw / 2, y0 = sh / 2 - ph - hud(60);
+        rect(x0, y0, pw, ph, fade({ 236, 232, 214, 255 }, 0.94f * a));   // ruled paper
+        rect(x0 + hud(34), y0, std::max(1, hud(1)), ph, fade({ 214, 150, 150, 255 }, 0.7f * a));   // the margin
+        for (int ln = 0; ln < lines; ln++) {
+            const int ruleY = y0 + hud(42) + ln * hud(30);
+            rect(x0 + hud(8), ruleY, pw - hud(16), std::max(1, hud(1)), fade({ 168, 188, 212, 255 }, 0.6f * a));
+            const char *t = wallNoteLine(sim.reading.level, sim.reading.text, ln);
+            if (!*t) continue;
+            int fs = hud(18), tw = measure(t, fs);
+            if (tw > pw - hud(56)) { fs = fs * (pw - hud(56)) / tw; tw = measure(t, fs); }
+            raw(t, x0 + hud(44), ruleY - fs - hud(3), fs, fade({ 40, 44, 70, 255 }, a));   // blue-black ink
+        }
+        textC(fmt("%s · put it back", in.touch ? "USE" : "E"), sw / 2, y0 + ph + hud(10), hud(13),
+              fade({ 214, 200, 160, 255 }, 0.6f * a));
+    }
     if (sim.sanityWarnT > 0 && sim.winT <= 0 && sim.deathT <= 0) {   // a sanity warning
         float a = clampf(sim.sanityWarnT / 1.2f, 0, 1) * clampf((4.0f - sim.sanityWarnT) / 0.4f, 0, 1);
         textC(sim.sanityLine, sw / 2, sh / 2 + hud(96), hud(19), fade({ 206, 176, 176, 255 }, a * 0.9f));
@@ -608,6 +629,9 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
                   { 214, 196, 150, 170 });
     } else if (sim.truckNear) {   // an almond water truck with a can on its counter (Level 94)
         textC(fmt("%s · take the almond water", in.touch ? "USE" : "E"), sw / 2, sh / 2 + hud(46), hud(14), { 200, 214, 220, 160 });
+    } else if (sim.noteNear && sim.reading.t <= 0) {   // a note pinned to a wall (notes.cpp); before the door
+        textC(fmt("%s · read the note%s", in.touch ? "USE" : "E", sim.noteNearRead ? " again" : ""), sw / 2,
+              sh / 2 + hud(46), hud(14), { 214, 206, 180, 170 });
     } else if (sim.presentNear) {   // a wrapped present beside a party table (LEVEL FUN); first in useWhatIsNear
         textC(fmt("%s · open the present", in.touch ? "USE" : "E"), sw / 2, sh / 2 + hud(46), hud(14), { 230, 190, 210, 170 });
     } else if (sim.hunterAtDoor(sim.doorReach)) {   // the hunter pushing the shut door in reach

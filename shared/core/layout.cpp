@@ -542,6 +542,22 @@ bool wallBreaker(World &w, int gi, int gk, bool west, WallPhone &out) {
     return true;
 }
 
+bool wallEdgeBare(World &w, int gi, int gk, bool west) {
+    if ((west ? w.wallWVal(gi, gk) : w.wallNVal(gi, gk)) != WALL_SOLID) return false;
+    const unsigned seed = w.sseed();
+    const uint32_t ugi = (uint32_t)gi, ugk = (uint32_t)gk;
+    // The same tests wallAtm makes, in the same order.
+    FixtureKind other;
+    float oy;
+    if (pickWallFitting(ih(ugi, ugk, seed ^ (west ? 0x71F9u : 0x71F0u)), other, oy)) return false;
+    if (DECOR[w.level].scrawl && ih(ugi, ugk, seed ^ (west ? 0x5C2Du : 0x5C1Bu)) % SCRAWL_RATE == 0) return false;
+    if (DECOR[w.level].lifts && !west && liftHash(gi, gk, seed)) return false;
+    if (DECOR[w.level].spalls && ih(gi, gk, seed ^ (west ? 0x5BA3u : 0x5BA2u)) % 13 == 0) return false;
+    if (DECOR[w.level].posters && ih(ugi, ugk, seed ^ (west ? 0x9058u : 0x9057u)) % POSTER_RATE == 0) return false;
+    WallPhone ph;
+    return !wallPhone(w, gi, gk, west, ph) && !wallBreaker(w, gi, gk, west, ph) && !wallAtm(w, gi, gk, west, ph);
+}
+
 uint32_t atmRate(int level) { return level >= 0 && level < NLEVELS ? ATM_RATE[level] : 0; }
 
 bool wallAtm(World &w, int gi, int gk, bool west, WallPhone &out) {

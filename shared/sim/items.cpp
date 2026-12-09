@@ -447,6 +447,10 @@ void Sim::useWhatIsNear() {
     int ta, tb;
     if (truckInReach(ta, tb)) { takeFromTruck(ta, tb); return; }   // and its almond water trucks
     if (usherInReach() && usher.paidT <= 0) { tipUsher(stepNow); return; }   // the theater's Usher
+    {
+        WallNote n;   // a note pinned to a wall (notes.cpp); before the door it is beside
+        if (noteInReach(n)) { readNote(n); return; }
+    }
     useDoor();
     if (level == 1) {
         if (liftInReach()) callLift();   // a lift's call button (lift.cpp)

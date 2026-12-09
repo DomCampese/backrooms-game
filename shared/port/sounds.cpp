@@ -808,6 +808,48 @@ Pcm makeHoldBreath()
     return toPcm(d, 0.6f);
 }
 
+// NotePaper: a sheet of paper pulled off a pin and unfolded, 0.5 s. Five
+// grains at 0, 60, 130, 220 and 310 ms, each 40-70 ms of noise through a
+// two-pole resonator at 2.2-4.5 kHz (pole radius 0.9) with a 3 ms attack and
+// an exponential decay, plus the same noise one-pole low-passed at 600 Hz at
+// 0.3 for the sheet's body; then 34 crackles, each a 0.4 ms noise burst into
+// a resonator at 5-7.5 kHz (pole radius 0.97), at random times in 0-0.42 s.
+// Peak 0.6.
+Pcm makeNotePaper()
+{
+    Rng r(0x9A9E5ULL);
+    const int n = (int)(0.5f * SAMPLE_RATE);
+    std::vector<float> d(n, 0.0f);
+    const float starts[5] = { 0.0f, 0.06f, 0.13f, 0.22f, 0.31f };
+    for (float st : starts) {
+        const float len = 0.04f + 0.03f * r.f01(), f = 2200.0f + 2300.0f * r.f01(), amp = 0.6f + 0.4f * r.f01();
+        const float w = TAU * f / SAMPLE_RATE, rr = 0.9f;
+        float y1 = 0, y2 = 0, lp = 0;
+        const int i0 = (int)(st * SAMPLE_RATE), i1 = std::min(n, i0 + (int)((len + 0.03f) * SAMPLE_RATE));
+        for (int i = i0; i < i1; i++) {
+            const float t = (float)(i - i0) / SAMPLE_RATE, x = r.f01() * 2.0f - 1.0f;
+            const float env = amp * fminf(1.0f, t / 0.003f) * expf(-t * 3.0f / len);
+            const float y = x * (1.0f - rr) + 2.0f * rr * cosf(w) * y1 - rr * rr * y2;
+            y2 = y1; y1 = y;
+            lp += (x - lp) * (1.0f - expf(-TAU * 600.0f / SAMPLE_RATE));
+            d[i] += (y * 3.0f + lp * 0.3f) * env;
+        }
+    }
+    for (int c = 0; c < 34; c++) {
+        const int i0 = (int)(r.f01() * 0.42f * SAMPLE_RATE);
+        const float f = 5000.0f + 2500.0f * r.f01(), w = TAU * f / SAMPLE_RATE, rr = 0.97f, amp = 0.3f + 0.5f * r.f01();
+        float y1 = 0, y2 = 0;
+        const int burst = (int)(0.0004f * SAMPLE_RATE) + 1, i1 = std::min(n, i0 + (int)(0.02f * SAMPLE_RATE));
+        for (int i = i0; i < i1; i++) {
+            const float x = i - i0 < burst ? (r.f01() * 2.0f - 1.0f) : 0.0f;
+            const float y = x * (1.0f - rr) + 2.0f * rr * cosf(w) * y1 - rr * rr * y2;
+            y2 = y1; y1 = y;
+            d[i] += y * amp * 2.5f;
+        }
+    }
+    return toPcm(d, 0.6f);
+}
+
 // GlassStep: a shoe on broken tube glass, 0.3 s. A low-passed noise thud
 // (one-pole at 300 Hz, decay 40 per second) for the heel, then 9-14 cracks
 // between 5 and 160 ms, each a 1.5 ms noise burst into two resonators at
@@ -2192,6 +2234,7 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::Drag:      return { 1, 1.0f, 0.5f };
     case Sfx::Exhale:    return { 1, 1.0f, 0.5f };
     case Sfx::HoldBreath: return { 1, 1.0f, 0.6f };
+    case Sfx::NotePaper:  return { 1, 1.0f, 0.7f };
     case Sfx::DrainRun:   return { 2, 1.0f, 0.6f };
     case Sfx::DrainStart: return { 1, 1.0f, 0.7f };
     case Sfx::TrapSnap:   return { 1, 1.0f, 0.85f };
@@ -2273,6 +2316,7 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::Cackle:         return makeCackle();
     case Sfx::GlassBreak:     return makeGlassBreak();
     case Sfx::HoldBreath:     return makeHoldBreath();
+    case Sfx::NotePaper:      return makeNotePaper();
     case Sfx::DrainRun:       return makeDrainRun(variant);
     case Sfx::DrainStart:     return makeDrainStart();
     case Sfx::TrapSnap:       return makeTrapSnap();

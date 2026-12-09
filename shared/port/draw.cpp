@@ -8,6 +8,7 @@
 #include "sheets.h"
 #include "sprites.h"
 #include <cmath>
+#include <cstring>
 
 namespace {
 
@@ -764,6 +765,44 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
             }
             put(out, cylinderEx(at(0.66f, 0.0f, 0.03f * sinf(7.8f + yaw)), at(0.66f, 0.06f, 0.03f * sinf(7.8f + yaw)), 0.018f, 0.012f, 6, iron));
         }
+    }
+    if (!sim.inMenu) {
+        // Notes pinned to walls (Sim::wallNoteAt), within 9 cells: an A5 sheet
+        // 2 mm thick standing 3 mm off the wall, a stroke of ink 4 mm tall per
+        // word of the note at 2.2 mm a character (55 to a 0.12 m line), 35 mm
+        // between lines and up to 1.2 mm off the line by a hash, 1.5 mm proud
+        // of the sheet, and a red pin 12 mm across at the top. Lit like any
+        // loose object.
+        const int nci = cellOf(sim.px), nck = cellOf(sim.pz);
+        for (int ox = -9; ox <= 9; ox++) for (int oz = -9; oz <= 9; oz++)
+            for (int west = 0; west < 2; west++) {
+                Sim::WallNote n;
+                if (!sim.wallNoteAt(nci + ox, nck + oz, west != 0, n)) continue;
+                const Vec3 nrm = n.normal, side{ nrm.z, 0, -nrm.x };   // side: the reader's right
+                auto at = [&](float u, float y, float off) { return add(n.pos, add(scale(side, u), add(Vec3{ 0, y, 0 }, scale(nrm, off)))); };
+                auto slab = [&](Vec3 c, float wide, float tall, float thick, Rgba col) {
+                    put(out, west ? cube(c, thick, tall, wide, col) : cube(c, wide, tall, thick, col));
+                };
+                const float lum = propLum(n.pos.x + nrm.x * 0.3f, n.pos.y, n.pos.z + nrm.z * 0.3f);
+                slab(at(0, 0, 0.004f), Sim::NOTE_W, Sim::NOTE_H, 0.002f, lit({ 226, 222, 204, 255 }, lum));
+                const Rgba ink = lit({ 52, 56, 84, 255 }, lum);
+                for (int ln = 0; ln < 4; ln++) {   // a stroke per word, left to right
+                    const char *t = wallNoteLine(sim.level, n.text, ln);
+                    const float ch = 0.12f / 55.0f;
+                    int w = 0;   // the length of the word ending at t[i]
+                    for (int i = 0;; i++) {
+                        if (t[i] && t[i] != ' ') { w++; continue; }
+                        if (w > 0) {
+                            const float u0 = -0.06f + ch * (float)(i - w), len = ch * (float)w;
+                            const float dy = 0.0006f * ((float)(ih((uint32_t)i, (uint32_t)ln, (uint32_t)n.text) % 5) - 2.0f);
+                            slab(at(u0 + len * 0.5f, 0.06f - 0.035f * ln + dy, 0.0058f), len, 0.004f, 0.0015f, ink);
+                        }
+                        if (!t[i]) break;
+                        w = 0;
+                    }
+                }
+                put(out, sphere(at(0, Sim::NOTE_H * 0.5f - 0.015f, 0.008f), 0.006f, lit({ 190, 40, 36, 255 }, lum)));
+            }
     }
     if (sim.mannequin.active && sim.mannequin.storey == sim.world.storey) {
         const auto &m = sim.mannequin;
