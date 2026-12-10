@@ -60,6 +60,10 @@ constexpr int PARTY_COLOURS = 5;
 // The Manila Room's notes: pages of up to four lines.
 constexpr int MANILA_NOTE_COUNT = 3;
 extern const char *const MANILA_NOTES[MANILA_NOTE_COUNT][4];
+// The notes pinned to walls (notes.cpp): how many a level's list has, and
+// note `text`'s four lines ("" for an unused line).
+int wallNoteCount(int level);
+const char *wallNoteLine(int level, int text, int line);
 
 // A chalk arrow. `mine` is false for the two pre-placed on each level;
 // `storey` is the floor it was drawn on.
@@ -525,6 +529,18 @@ struct Sim {
     // when a run ends; carried doubloons are not.
     static constexpr float ATM_REACH = 1.4f, ATM_NOISE = 10.0f, ATM_NOISE_TIME = 1.2f;
     static constexpr int   ATM_FEE = 1;
+    // Notes pinned to walls (notes.cpp), on every level: one bare solid edge
+    // (core's wallEdgeBare) in noteRate(level), hashed with pickupSalt, so a
+    // new visit or storey has new notes. Each is a hint about the level's
+    // rules, picked from that level's list. The use key within NOTE_REACH of
+    // one, in front of it and within a metre of its floor, shows it for
+    // NOTE_SHOW s, or until the key is pressed again or the player is
+    // NOTE_LEAVE m from it. The first read of each note in a visit gives
+    // NOTE_SANITY.
+    static constexpr float NOTE_REACH = 1.3f, NOTE_SHOW = 12.0f, NOTE_LEAVE = 2.4f;
+    static constexpr float NOTE_SANITY = 0.04f;
+    static constexpr float NOTE_Y = 1.45f;              // the sheet's centre over its floor
+    static constexpr float NOTE_W = 0.15f, NOTE_H = 0.21f;   // the sheet, metres (A5)
     // Walls shift within this many cells of the player, more often as the slide
     // deepens.
     static constexpr int   SHIFT_RING = 8;
@@ -836,6 +852,24 @@ struct Sim {
     int bank = 0;
     bool atmNear = false;   // an ATM is in reach of the use key
     float atmNoiseT = 0, atmNoiseX = 0, atmNoiseZ = 0;
+    // A note on a wall (Sim::wallNoteAt). `text` indexes the level's list.
+    struct WallNote {
+        Vec3 pos;      // the sheet's centre on the wall face
+        Vec3 normal;   // out of the face
+        float floor = 0;   // the floor of the cell it faces into
+        int gi = 0, gk = 0;
+        bool west = false;
+        int text = 0;
+    };
+    struct NoteReading {
+        float t = 0;          // s left on screen; 0 when none is shown
+        int level = 0, text = 0;
+        float x = 0, z = 0;   // the note's position, for NOTE_LEAVE
+    } reading;
+    bool noteNear = false;              // a note is in reach of the use key
+    bool noteNearRead = false;          // ...and it has been read this visit
+    std::unordered_set<uint64_t> notesSeen;   // edges read this visit (noteKey)
+    unsigned noteEntry = ~0u;           // the levelEntries notesSeen was cleared for
     // Separate RNG for distant sounds, so they do not shift grng (blackouts,
     // spawns).
     double nextDistant = 0;
@@ -1365,6 +1399,12 @@ struct Sim {
     void updateAtm(float dt);
     bool atmInReach(float &ax, float &az);   // the nearest ATM the use key reaches
     void useAtm(float ax, float az, bool withdraw);
+    static uint32_t noteRate(int lv);
+    bool wallNoteAt(int gi, int gk, bool west, WallNote &out);
+    bool noteInReach(WallNote &out);
+    void readNote(const WallNote &n);
+    void updateNotes(float dt);
+    uint64_t noteKey(const WallNote &n) const { return cellKey(n.gi, n.gk) ^ (n.west ? 0xA24BAED4963EE407ULL : 0); }
     bool placePhantom();
     void updateRoomSound(bool blackout);
     bool shiftAWall();               // close one doorway the player cannot see

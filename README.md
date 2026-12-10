@@ -580,6 +580,16 @@ AGENTS.md has the module map file by file.
   to hear.
 
   <p align="center"><img src="docs/atm.png" width="420" alt="An ATM set into a Level 0 wall"></p>
+- **Notes on the walls.** Every level has handwritten notes pinned to its
+  walls, about one every two chunks. Each states one of the level's rules:
+  holding a shut door, crouching by the cartons, answering the phones, the
+  theater's dark scenes, the Usher's tip, the music stopping on LEVEL FUN,
+  getting indoors on Level 94 before dark. Look at one within 1.3 m and
+  press E (USE on touch) to read it; E again, or walking away, puts it
+  back. The first read of each note on a visit restores a little sanity.
+  The notes move with the visit, like the loose items.
+
+  <p align="center"><img src="docs/note.png" width="420" alt="A note pinned to a Level 0 wall, open on screen"></p>
 - **Three card poker and roulette.** The casino's card tables hold one of
   three games. At a poker table E antes one doubloon and deals three
   cards; E again plays one more doubloon and shows the dealer's hand, and

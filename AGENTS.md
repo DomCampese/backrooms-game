@@ -3165,6 +3165,58 @@ revolver. They only work in the casino.
   of `Hurt`, and a HUD note. `beginDescent` clears both. The inventory line
   says "the lucky one is last" and "lucky".
 
+# Notes on the walls (December 2026)
+
+Every level has notes pinned to its walls, each stating one of the level's
+rules (`Sim::wallNoteAt`, `readNote`, `updateNotes`, shared/sim/notes.cpp).
+The game has many rules that nothing on screen explained; the notes are where
+a player learns them.
+
+- **Where a note is, is a hash in the sim**, of the edge with `pickupSalt`
+  (level, visit, storey), so a new visit has new notes, as for the loose
+  items: one solid edge in `noteRate(level)` (120, 100, 14, 160, 36, 55, 11
+  for Levels 0-6), only where core's `wallEdgeBare` is true (no wall
+  fitting, scrawl, lift, spall, poster, phone, breaker or ATM on the edge,
+  the tests `wallAtm` makes), on the side bit 5 of the hash picks, with
+  floor and no prop, pillar or pool there, not in an auditorium, and on
+  Level 94 only facing into a house. 0.2-0.35 of the way along the edge,
+  clear of an ATM at 0.65, `NOTE_Y` (1.45 m) +-0.06 over the floor.
+  Over 64 chunks at seeds 1337, 7 and 99: 0.33-0.70 a chunk on every level.
+  The Poolrooms have few walls, hence 14.
+- **The text is `(h >> 16) % wallNoteCount(level)`** into that level's list
+  in notes.cpp (16 on Level 0, 4-9 elsewhere), four lines each, read by
+  `wallNoteLine`. Every line states a rule the sim has; a rule that changes
+  changes its note.
+- **The use key reads one** within `NOTE_REACH` (1.3 m), in front of it,
+  within a metre of its floor and facing it within 60 degrees. The facing
+  test keeps a note beside a doorway from taking the use key from the door.
+  It sits after the Usher and before `useDoor` in `useWhatIsNear`, and the
+  HUD line ("E · read the note", "read the note again") before the present's
+  in the prompt chain.
+- **Reading** sets `reading.t` to `NOTE_SHOW` (12 s) and plays
+  `Sfx::NotePaper`. The use key at the same note puts it away (fade 0.4 s),
+  as does walking `NOTE_LEAVE` (2.4 m) from it, a level change or a death.
+  The first read of each note in a visit (`notesSeen`, keyed by edge and
+  storey, cleared when `levelEntries` changes) adds `NOTE_SANITY` (0.04).
+- **The open note is a HUD panel** (`hudDraws`): ruled paper with a red
+  margin, the lines in blue-black, above the crosshair so it clears the use
+  line at `sh / 2 + 46`.
+- **The sheet on the wall is drawn by `sceneDraws`** within 9 cells: an A5
+  box 3-5 mm off the wall, a 4 mm stroke of ink per word at 2.2 mm a
+  character, and a red pin, lit by `propLum`. Both builds draw it with no
+  platform code. The strokes run along the reader's right
+  (`{ n.z, 0, -n.x }`); along +x or +z they ran right to left on half the
+  walls.
+- **`Sfx::NotePaper`** (`makeNotePaper`, port/sounds.cpp): five band-passed
+  noise grains at 2.2-4.5 kHz over 0.31 s with a 600 Hz body, and 34
+  crackles into 5-7.5 kHz resonators. It sits after `HoldBreath` in the
+  enum, not at the end, so it does not touch the lines the open PRs insert
+  after `TrapSnap`, `Squawk` and `CanSet`. Nothing after `HoldBreath` plays
+  in walk-l0-l2.trace.
+- No rng, and the new fields are not in the trace digest; walk-l0-l2.trace
+  plays back unchanged. `wallEdgeBare` only reads, so the contract goldens
+  are unchanged.
+
 # Level 94 (November 2026)
 
 Level 94 (`MOTION`, core/level_rules.h, index 6) is "Motion" from the

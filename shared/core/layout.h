@@ -201,6 +201,11 @@ ChunkLayout chunkLayout(World &w, int cx, int cz);
 bool cellHasFloor(World &w, int gi, int gk);
 bool cellHasCeiling(World &w, int gi, int gk);
 
+// Whether a solid wall edge carries nothing core puts on it: no wall fitting,
+// scrawl, lift, spall, poster, phone, breaker panel or ATM. False for an edge
+// that is not WALL_SOLID. For what the sim pins to a wall (Sim::wallNoteAt).
+bool wallEdgeBare(World &w, int gi, int gk, bool west);
+
 // A wall telephone: one solid wall edge in PHONE_RATE on a level whose decor
 // has them, on the face bit 4 of the edge's hash picks, PHONE_Y above that
 // side's floor at the edge's middle. Only where that side has floor and no
