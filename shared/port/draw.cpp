@@ -484,6 +484,16 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
         lum = clampf(lum, 0.0f, 1.0f);
         return 0.18f + 0.82f * lum;   // minimum brightness
     };
+    // Something on a wall beside a doorway: lightAtCPU has no walls, so the lit
+    // room on the other side of the wall would light it. Capped by the sim's
+    // lightAt, which tests line of sight to each fitting and leaves out the
+    // ones a switch has turned off (lights.cpp), lifted as the shader lifts
+    // its darkest corners.
+    auto wallLum = [&](float x, float y, float z) {
+        const float lum = propLum(x, y, z);
+        const float cap = 0.18f + 0.82f * clampf(0.25f + 0.75f * sim.lightAt(x, z, false), 0.0f, 1.0f);
+        return fminf(lum, cap);
+    };
     // Loose objects, placed by the same rules the sim uses (simScene); only the
     // look, the bob and the sway are decided here.
     struct MarkSunken {   // flags every draw this item adds, on any way out of the loop body
@@ -869,7 +879,7 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
                 auto slab = [&](Vec3 c, float wide, float tall, float thick, Rgba col) {
                     put(out, west ? cube(c, thick, tall, wide, col) : cube(c, wide, tall, thick, col));
                 };
-                const float lum = propLum(n.pos.x + nrm.x * 0.3f, n.pos.y, n.pos.z + nrm.z * 0.3f);
+                const float lum = wallLum(n.pos.x + nrm.x * 0.3f, n.pos.y, n.pos.z + nrm.z * 0.3f);
                 slab(at(0, 0, 0.004f), Sim::NOTE_W, Sim::NOTE_H, 0.002f, lit({ 226, 222, 204, 255 }, lum));
                 const Rgba ink = lit({ 52, 56, 84, 255 }, lum);
                 for (int ln = 0; ln < 4; ln++) {   // a stroke per word, left to right
@@ -888,6 +898,28 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
                     }
                 }
                 put(out, sphere(at(0, Sim::NOTE_H * 0.5f - 0.015f, 0.008f), 0.006f, lit({ 190, 40, 36, 255 }, lum)));
+            }
+    }
+    if (!sim.inMenu && sim.levelHasSwitches()) {
+        // Light switches (Sim::switchAt), within 9 cells: a cream plate 80 x 120 mm
+        // and 8 mm thick, 5 mm off the wall, and a rocker 24 x 46 mm standing 7 mm
+        // proud of it, shifted 9 mm up when the lights are on and down when off,
+        // with a dark slot showing on the side pressed in. Lit like any loose object.
+        const int sci = cellOf(sim.px), sck = cellOf(sim.pz);
+        for (int ox = -9; ox <= 9; ox++) for (int oz = -9; oz <= 9; oz++)
+            for (int west = 0; west < 2; west++) {
+                Sim::LightSwitch sw;
+                if (!sim.switchAt(sci + ox, sck + oz, west != 0, sw)) continue;
+                const Vec3 nrm = sw.normal;
+                auto at = [&](float y, float off) { return add(sw.pos, add(Vec3{ 0, y, 0 }, scale(nrm, off))); };
+                auto slab = [&](Vec3 c, float wide, float tall, float thick, Rgba col) {
+                    put(out, west ? cube(c, thick, tall, wide, col) : cube(c, wide, tall, thick, col));
+                };
+                const float lum = wallLum(sw.pos.x + nrm.x * 0.3f, sw.pos.y, sw.pos.z + nrm.z * 0.3f);
+                const bool off = sim.switchIsOff(sw);
+                slab(at(0, 0.009f), Sim::SWITCH_W, Sim::SWITCH_H, 0.008f, lit({ 228, 222, 200, 255 }, lum));
+                slab(at(off ? 0.012f : -0.012f, 0.0135f), 0.020f, 0.018f, 0.001f, lit({ 40, 38, 34, 255 }, lum));
+                slab(at(off ? -0.009f : 0.009f, 0.0165f), 0.024f, 0.046f, 0.007f, lit({ 240, 236, 220, 255 }, lum));
             }
     }
     if (sim.mannequin.active && sim.mannequin.storey == sim.world.storey) {

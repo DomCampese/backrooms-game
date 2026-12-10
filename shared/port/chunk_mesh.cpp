@@ -1701,6 +1701,14 @@ static void addWindowW(WallBuilder &wa, MB &gl, const Opening &op, float gx, flo
 // recessed diffuser. Emissive parts are alpha 0.
 static void addFitting(MB &pr, MB &ce, const LightFitting &lf, int level) {
     const Rgba panel = {255,255,255,0};
+    // A fitting a wall switch has turned off: the luminous faces become a plain
+    // opal diffuser (vertex alpha 254, lit by the room) in the props slot, so
+    // neither the shader's panel path nor Unreal's glow lights them.
+    const bool off = lf.gap == FittingGap::SwitchedOff;
+    auto lens = [&](Vec3 a, Vec3 b, Vec3 c, Vec3 d, Vec3 n) {
+        if (off) pr.quad(a, b, c, d, n, PLAIN_UV, PLAIN_UV, PLAIN_UV, PLAIN_UV, Rgba{ 208, 208, 200, 254 });
+        else ce.quad(a, b, c, d, n, {0,0},{0,1},{1,1},{1,0}, panel);
+    };
     const float lx = lf.pos.x, lz = lf.pos.z, hp = PANEL_HALF;
     // The fitting hangs in the ceiling of the cell it is centred in. The 1.38 m
     // tray can overhang a neighbour at another height; that neighbour's soffit is
@@ -1731,12 +1739,12 @@ static void addFitting(MB &pr, MB &ce, const LightFitting &lf, int level) {
             Vec3 a, b, c, d2;
             if (alongX) { a = {lx-0.78f,yt,lz+c0}; b = {lx-0.78f,yt,lz+c1}; c = {lx+0.78f,yt,lz+c1}; d2 = {lx+0.78f,yt,lz+c0}; }
             else        { a = {lx+c0,yt,lz-0.78f}; b = {lx+c0,yt,lz+0.78f}; c = {lx+c1,yt,lz+0.78f}; d2 = {lx+c1,yt,lz-0.78f}; }
-            ce.quad(a, b, c, d2, {0,-1,0}, {0,0},{0,1},{1,1},{1,0}, panel);
+            lens(a, b, c, d2, {0,-1,0});
             // and the tubes' sides, so one seen edge-on is still a line of light
-            if (alongX) ce.quad({lx-0.78f,yt,lz+c0},{lx+0.78f,yt,lz+c0},{lx+0.78f,yt+0.03f,lz+c0},{lx-0.78f,yt+0.03f,lz+c0},
-                                {0,0,-1},{0,0},{1,0},{1,1},{0,1}, panel);
-            else        ce.quad({lx+c0,yt,lz+0.78f},{lx+c0,yt,lz-0.78f},{lx+c0,yt+0.03f,lz-0.78f},{lx+c0,yt+0.03f,lz+0.78f},
-                                {-1,0,0},{0,0},{1,0},{1,1},{0,1}, panel);
+            if (alongX) lens({lx-0.78f,yt,lz+c0},{lx+0.78f,yt,lz+c0},{lx+0.78f,yt+0.03f,lz+c0},{lx-0.78f,yt+0.03f,lz+c0},
+                             {0,0,-1});
+            else        lens({lx+c0,yt,lz+0.78f},{lx+c0,yt,lz-0.78f},{lx+c0,yt+0.03f,lz-0.78f},{lx+c0,yt+0.03f,lz+0.78f},
+                             {-1,0,0});
         }
         return;
     }
@@ -1749,16 +1757,14 @@ static void addFitting(MB &pr, MB &ce, const LightFitting &lf, int level) {
         addSolidBox(pr, lx+hp, yf-0.008f, lz-outer, lx+outer, wallTop, lz+outer, frame);
         addSolidBox(pr, lx-hp, yf-0.008f, lz-outer, lx+hp, wallTop, lz-hp, frame);
         addSolidBox(pr, lx-hp, yf-0.008f, lz+hp, lx+hp, wallTop, lz+outer, frame);
-        ce.quad({lx-hp,yf,lz-hp},{lx-hp,yf,lz+hp},{lx+hp,yf,lz+hp},{lx+hp,yf,lz-hp},{0,-1,0},
-                {0,0},{0,1},{1,1},{1,0},panel);
+        lens({lx-hp,yf,lz-hp},{lx-hp,yf,lz+hp},{lx+hp,yf,lz+hp},{lx+hp,yf,lz-hp},{0,-1,0});
         return;
     }
     addSolidBox(pr, lx-outer, yq-lip, lz-outer, lx-hp, wallTop, lz+outer, rim);
     addSolidBox(pr, lx+hp, yq-lip, lz-outer, lx+outer, wallTop, lz+outer, rim);
     addSolidBox(pr, lx-hp, yq-lip, lz-outer, lx+hp, wallTop, lz-hp, rim);
     addSolidBox(pr, lx-hp, yq-lip, lz+hp, lx+hp, wallTop, lz+outer, rim);
-    ce.quad({lx-hp,yq,lz-hp},{lx-hp,yq,lz+hp},{lx+hp,yq,lz+hp},{lx+hp,yq,lz-hp},{0,-1,0},
-            {0,0},{0,1},{1,1},{1,0},panel);
+    lens({lx-hp,yq,lz-hp},{lx-hp,yq,lz+hp},{lx+hp,yq,lz+hp},{lx+hp,yq,lz-hp},{0,-1,0});
 }
 
 // A fallen tube's glass on the floor (floorGlass): 22 flat shards 2-7 cm
@@ -2006,7 +2012,7 @@ void bakeChunkGeometry(World &w, int cx, int cz, ChunkGeometry &out) {
     // same panels, uRoomMask) and any whose tray would overhang an opening into the
     // storey above (occupancy bit 3).
     for (const LightFitting &lf : L.fittings)
-        if (lf.gap == FittingGap::None) addFitting(pr, ce, lf, w.level);
+        if (lf.gap == FittingGap::None || lf.gap == FittingGap::SwitchedOff) addFitting(pr, ce, lf, w.level);
     // A rail on one cell edge, as the layout shapes it. Between two holes nothing
     // is drawn (the storey below draws that flight's balustrade); the edge is
     // collision only.

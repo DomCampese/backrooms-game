@@ -427,6 +427,14 @@ repository"); it is not a parity gap. What remains:
 New features go into both builds in the same change (AGENTS.md, "Two builds,
 one repository").
 
+The light switches (December 2026, AGENTS.md "Light switches") need no
+Unreal code: a switched-off fitting is `FittingGap::SwitchedOff`, which the
+lights actor skips and the mesher draws unlit, and the rebake drops the
+chunk's cached lights. The WebShader look's `BRRoomLight` now reads the
+occupancy byte on every level, as the GLSL does; DXC compiled it, the engine
+has not. On the Mac: Level 1, look at a switch beside a doorway, press E,
+and check the room's battens go dark and no rect light is left in it.
+
 ## Not done yet
 
 What the seams leave for the port, or for the Web build before it.

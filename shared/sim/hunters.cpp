@@ -64,7 +64,8 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
         }
         if ((ent.st == EState::Stalk || ent.st == EState::Chase) && smilerLevel()) {   // caught in light, it goes
             ent.litT = smilerBarred(ent.x, ent.z) ? ent.litT + dt : 0.0f;
-            if (ent.litT > SMILER_BURN) {
+            // Reaching into a lit room for a switch, it stands the light longer.
+            if (ent.litT > (smilerSwitch.active ? SMILER_SWITCH_BURN : SMILER_BURN)) {
                 ent.st = EState::Hidden;
                 ent.nextSpawn = now + SMILER_RETURN;
                 ent.litT = 0;
@@ -296,9 +297,14 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
             ent.repathT = 0;
         }
     }
+    {   // a Smiler held back by light goes to put it out (lights.cpp)
+        const bool wpLit = smilerLevel() && smilerBarred(ent.wpx, ent.wpz);
+        smilerToSwitch(tx, tz, dt, playerLit || wpLit, playerLit ? px : ent.wpx, playerLit ? pz : ent.wpz);
+    }
     hunterWaypoint(tx, tz, dt, true);
     if (hunterOpensDoor(dt)) chaseSpd = 0;
-    if (smilerBarred(ent.wpx, ent.wpz)) { chaseSpd = 0; ent.lunge = 0; }   // it waits at the edge of the light
+    // It waits at the edge of the light, unless it is going in for a switch.
+    if (smilerBarred(ent.wpx, ent.wpz) && !smilerSwitch.active) { chaseSpd = 0; ent.lunge = 0; }
     if (world.indoors(cellOf(ent.wpx), cellOf(ent.wpz))) {   // Level 94: it waits outside, knocking
         if (shutOut(ent.wpx, ent.wpz)) chaseSpd = 0;   // until it breaks in (updateSiege)
         // It knows the player is in this house, so it does not lose them while
@@ -376,8 +382,14 @@ void Sim::hunterGuard(float dt) {
 
 bool Sim::hunterStalk(float dt, bool watched) {
     if (watched || hidden || ent.stagger > 0) return false;
-    hunterWaypoint(px, pz, dt, false);
-    if (world.indoors(cellOf(ent.wpx), cellOf(ent.wpz)) || smilerBarred(ent.wpx, ent.wpz)) return false;
+    float tx = px, tz = pz;
+    if (smilerLevel()) {   // held back by light, it goes to put it out (lights.cpp)
+        const bool playerLit = smilerBarred(px, pz), wpLit = smilerBarred(ent.wpx, ent.wpz);
+        smilerToSwitch(tx, tz, dt, playerLit || wpLit, playerLit ? px : ent.wpx, playerLit ? pz : ent.wpz);
+    }
+    hunterWaypoint(tx, tz, dt, false);
+    if (world.indoors(cellOf(ent.wpx), cellOf(ent.wpz))) return false;
+    if (smilerBarred(ent.wpx, ent.wpz) && !smilerSwitch.active) return false;
     float sx = ent.wpx - ent.x, sz = ent.wpz - ent.z, sl = sqrtf(sx * sx + sz * sz) + 1e-4f;
     float step = fminf(STALK_SPEED * dt, sl);
     ent.x += sx / sl * step;
@@ -410,6 +422,7 @@ float Sim::loudestNoise(float &x, float &z) const {
     if (wheel.spinning && ROULETTE_NOISE > noise) { noise = ROULETTE_NOISE; x = wheel.a * CELL + 1.0f; z = wheel.b * CELL + 1.0f; }   // a ball on the wheel
     if (parrotNoiseT > 0 && PARROT_NOISE > noise) { noise = PARROT_NOISE; x = parrot.x; z = parrot.z; }   // the parrot squawking
     if (smoke.coughT > 0 && COUGH_NOISE > noise) { noise = COUGH_NOISE; x = px; z = pz; }   // a smoker's cough
+    if (switchNoiseT > 0 && SWITCH_NOISE > noise) { noise = SWITCH_NOISE; x = switchNoiseX; z = switchNoiseZ; }   // a light switch flipped
     if (canNoiseT > 0 && CAN_NOISE > noise) { noise = CAN_NOISE; x = canNoiseX; z = canNoiseZ; }   // a can the player knocked over
     if (slotSpin.bellsT > 0 && SLOT_BELLS_NOISE > noise) { noise = SLOT_BELLS_NOISE; x = slotSpin.x; z = slotSpin.z; }
     if (shushT > 1.5f && AUDIENCE_NOISE > noise) { noise = AUDIENCE_NOISE; x = px; z = pz; }   // the audience shushing the player

@@ -100,9 +100,9 @@ float lightAtCPU(float x, float y, float z, float blackout,
     for (int dx = -1; dx <= 1; dx++) for (int dz = -1; dz <= 1; dz++) {
         float gx = bx + dx, gz = bz + dz;
         float lx = gx * ls + ls * 0.5f, lz = gz * ls + ls * 0.5f;
-        if (SH > 0.0f) {
+        {   // every level: a wall switch can turn a fitting off (World::lightsOff)
             int po = occCPU((int)floorf(lx * 0.5f + 0.5f), (int)floorf(lz * 0.5f + 0.5f), chanOf(lrel));
-            if (po & OCC_NO_FITTING) continue;                        // no fitting: it would hang in an opening
+            if (po & OCC_NO_FITTING) continue;                        // no fitting: over an opening, or switched off
             if (layer == 1 && !(po & OCC_HOLE_CORNER)) continue;      // above you, but over floor, not the hole
         }
         float h = tubeHash(gx + so, gz + so * TUBE_STOREY_SKEW);

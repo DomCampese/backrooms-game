@@ -541,6 +541,40 @@ struct Sim {
     static constexpr float NOTE_SANITY = 0.04f;
     static constexpr float NOTE_Y = 1.45f;              // the sheet's centre over its floor
     static constexpr float NOTE_W = 0.15f, NOTE_H = 0.21f;   // the sheet, metres (A5)
+    // Light switches (lights.cpp) on Levels 0 and 1, LEVEL FUN, the theater
+    // and the casino: on a bare solid edge (core's wallEdgeBare) whose
+    // neighbour along the same wall line is a doorway, one in switchOdds(level)
+    // (12, 5, -, 9, 1, 6 for Levels 0-5; the levels differ in doorways),
+    // hashed with pickupSalt; SWITCH_FROM_JAMB m from the shared corner,
+    // SWITCH_Y over the floor. It controls the fittings over its room
+    // (switchRoom): the cells reached from its own through open edges (no
+    // doorways), at most SWITCH_ROOM_CELLS, with centres within
+    // max(SWITCH_ROOM_M, the grid pitch) of it; a fitting is in the room when
+    // two of the four cells round its centre are. A switch that controls no
+    // working fitting is not placed. The use key within SWITCH_REACH, in
+    // front of it and aimed within SWITCH_AIM_COS of it, turns them off or on.
+    // A flip is a SWITCH_NOISE m noise for SWITCH_NOISE_TIME s.
+    static constexpr float SWITCH_FROM_JAMB = 0.16f, SWITCH_Y = 1.2f;
+    static constexpr float SWITCH_W = 0.08f, SWITCH_H = 0.12f;   // the plate, metres
+    static constexpr int   SWITCH_ROOM_CELLS = 64;
+    static constexpr float SWITCH_ROOM_M = 8.0f;
+    static constexpr float SWITCH_REACH = 1.4f, SWITCH_AIM_COS = 0.9f;
+    static constexpr float SWITCH_NOISE = 6.0f, SWITCH_NOISE_TIME = 0.3f;
+    // The Smiler and the switches: in a chase or a stalk, when its next
+    // waypoint or the player is barred by light, it looks every
+    // SMILER_SWITCH_SCAN s for the nearest switch that is on, within
+    // SMILER_SWITCH_R m, that controls a working fitting lighting the barred
+    // point. It walks to the standing point SWITCH_STAND m out from the wall,
+    // into the light if it must (a switch is inside its room): on the way it
+    // does not stop at the light's edge, and it is sent away after
+    // SMILER_SWITCH_BURN s in light instead of SMILER_BURN. Within
+    // SMILER_SWITCH_REACH m it turns the switch off, then waits
+    // SMILER_SWITCH_GAP s before the next. It gives up on one after
+    // SMILER_SWITCH_GIVEUP s.
+    static constexpr float SMILER_SWITCH_R = 16.0f, SMILER_SWITCH_SCAN = 0.5f, SMILER_SWITCH_BURN = 2.0f;
+    static constexpr float SWITCH_STAND = 0.55f, SMILER_SWITCH_REACH = 0.9f;
+    static constexpr float SMILER_SWITCH_GAP = 6.0f, SMILER_SWITCH_GIVEUP = 15.0f;
+    static constexpr float SWITCH_HEARD_TIME = 3.0f;   // the HUD's "a switch clicked" line
     // Walls shift within this many cells of the player, more often as the slide
     // deepens.
     static constexpr int   SHIFT_RING = 8;
@@ -870,6 +904,32 @@ struct Sim {
     bool noteNearRead = false;          // ...and it has been read this visit
     std::unordered_set<uint64_t> notesSeen;   // edges read this visit (noteKey)
     unsigned noteEntry = ~0u;           // the levelEntries notesSeen was cleared for
+    // A light switch (Sim::switchAt): its plate's centre on the wall face.
+    struct LightSwitch {
+        Vec3 pos;      // the plate's centre on the wall face
+        Vec3 normal;   // out of the face
+        float floor = 0;   // the floor of the cell it faces into
+        int gi = 0, gk = 0;   // its edge
+        bool west = false;
+        int ci = 0, ck = 0;   // the cell it faces into
+    };
+    // A switch that is off, and the fittings it turned off (on its storey).
+    struct SwitchOff {
+        uint64_t key = 0;   // switchKey
+        std::vector<World::FittingRef> fittings;
+    };
+    std::vector<SwitchOff> switchesOff;
+    unsigned switchEntry = ~0u;         // the levelEntries switchesOff was cleared for
+    bool switchNear = false;            // a switch is in reach of the use key
+    bool switchNearOff = false;         // ...and it is off
+    float switchNoiseT = 0, switchNoiseX = 0, switchNoiseZ = 0;
+    float switchHeardT = 0;             // s left of "a switch clicked" (the Smiler's)
+    struct SmilerSwitch {
+        bool active = false;   // walking to `sw`
+        LightSwitch sw;
+        float t = 0;           // s since it set out
+        float cd = 0;          // s until it may look again
+    } smilerSwitch;
     // Separate RNG for distant sounds, so they do not shift grng (blackouts,
     // spawns).
     double nextDistant = 0;
@@ -1405,6 +1465,18 @@ struct Sim {
     void readNote(const WallNote &n);
     void updateNotes(float dt);
     uint64_t noteKey(const WallNote &n) const { return cellKey(n.gi, n.gk) ^ (n.west ? 0xA24BAED4963EE407ULL : 0); }
+    bool levelHasSwitches() const;
+    static uint32_t switchOdds(int lv);
+    bool switchAt(int gi, int gk, bool west, LightSwitch &out);
+    void switchRoom(const LightSwitch &s, std::vector<World::FittingRef> &out);
+    uint64_t switchKey(const LightSwitch &s) const { return cellKey(s.gi, s.gk) ^ (s.west ? 0x5BD1E9955BD1E995ULL : 0x27D4EB2F165667C5ULL); }
+    bool switchIsOff(const LightSwitch &s) const;
+    void flipSwitch(const LightSwitch &s, bool bySmiler);
+    bool switchInReach(LightSwitch &out);
+    void updateSwitches(float dt);
+    // The Smiler's way round the light: replaces its target with a switch's
+    // standing point while it walks to one (hunters.cpp, lights.cpp).
+    bool smilerToSwitch(float &tx, float &tz, float dt, bool blocked, float bx, float bz);
     bool placePhantom();
     void updateRoomSound(bool blackout);
     bool shiftAWall();               // close one doorway the player cannot see

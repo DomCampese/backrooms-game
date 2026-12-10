@@ -66,6 +66,7 @@ void Sim::step(const InputFrame &given, float dt, double now) {
     updateCards(in, dt);
     updateAtm(dt);
     updateNotes(dt);
+    updateSwitches(dt);
     updateExits(now);
     updateTimers(dt);
 }
