@@ -248,7 +248,7 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
     bool los = world.lineOfSight(ent.x, ent.z, px, pz);
     // A house is not cover he can search: on Level 94 he never comes inside.
     // Breathing gives the cover away; a held breath does not.
-    if (hidden && !sheltered && !holdingBreath && entDist < FIND_REACH && los) {   // he has walked up to the player's cover
+    if (hidden && !sheltered && !vent.crawling && !holdingBreath && entDist < FIND_REACH && los) {   // he has walked up to the player's cover
         hidden = false;
         foundT = FOUND_TIME;
         play(Sfx::Scare).atPitch(0.7f).atVolume(0.8f);
@@ -393,6 +393,7 @@ float Sim::loudestNoise(float &x, float &z) const {
     else if (velx * velx + velz * velz > 1.0f) noise = 11.0f;
     if (crouchCur > 0.7f) noise *= 0.45f;
     if (holdingBreath && velx * velx + velz * velz <= 1.0f) noise = 0;   // standing still and silent
+    if (vent.crawling) noise = 0;   // in a duct: no footsteps (vents.cpp)
     if (level == LEVEL_FUN && music.playing) noise *= MUSIC_MASK;   // the music covers footsteps
     if (filmLevel >= FILM_LOUD) noise *= FILM_MASK;                     // a loud scene covers them too
     else if (filmLevel >= 0 && filmLevel <= FILM_DARK) noise *= FILM_HUSH;   // and a quiet one carries them
@@ -418,6 +419,7 @@ float Sim::loudestNoise(float &x, float &z) const {
     if (glassNoiseT > 0 && glassNoiseR > noise) { noise = glassNoiseR; x = glassNoiseX; z = glassNoiseZ; }   // a step on glass
     if (breakerNoiseT > 0 && BREAKER_NOISE > noise) { noise = BREAKER_NOISE; x = breakerNoiseX; z = breakerNoiseZ; }   // a breaker thrown
     if (atmNoiseT > 0 && ATM_NOISE > noise) { noise = ATM_NOISE; x = atmNoiseX; z = atmNoiseZ; }   // an ATM counting out
+    if (ventNoiseT > 0 && VENT_GRATE_NOISE > noise) { noise = VENT_GRATE_NOISE; x = ventNoiseX; z = ventNoiseZ; }   // a duct grille
     if (muzzleT > 0 || gunCd > SHOT_INTERVAL - 0.07f) { noise = 45.0f; x = px; z = pz; }   // a shot
     bool justStruck = false;   // a flare's strike, whichever flare
     for (const FlareProj &f : litFlares) if (f.active && f.burn > FLAREBURN - 0.6f) justStruck = true;

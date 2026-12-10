@@ -516,6 +516,16 @@ AGENTS.md has the module map file by file.
   dark for 3 s and you step out of another lift 40-100 m away. The hunter
   loses you and stays away for at least 20 s. If you walked
   off, the lift comes and goes without you.
+- **Vents.** Levels 0 and 1 have duct grilles at the foot of some walls,
+  about two a chunk. Crouch (CTRL, DUCK on touch) in front of one and press
+  E (USE) to crawl into it. The screen goes dark while you crawl, at 1.8 m/s,
+  to the nearest other grille 6-20 m away, and you come out in front of it.
+  In the duct the hunter cannot see or find you and your footsteps make no
+  noise, so it searches where you went in. Lifting a grille and pushing one
+  out can each be heard from 10 m. If no other grille is in range, the duct
+  is blocked.
+
+  <p align="center"><img src="docs/vent.png" width="420" alt="A duct grille at the foot of a Level 0 wall"></p>
 - **Terrain.** Level 0 has sunken areas, Level 1 has raised loading docks, and
   the pools have steps down into the water. You can jump onto most furniture
   and walk across it.
@@ -677,6 +687,7 @@ The Poolrooms and Manila Room remain safe.
 | 4 | tape player (click to play a tape; click again to set it down running) |
 | M | chalk a directional floor arrow |
 | 6 | take out a cigarette (once you have the casino's gold pack, in the casino); click lights it, then takes a drag; R flicks the ash off. On touch: ITEM, FIRE and LOAD |
+| CTRL + E | crawl into a vent (Levels 0 and 1); lock a door with a key; spring a mantrap; draw from an ATM; bet on black |
 | E | shut or open a door; unlock a locked door; buy from a vending machine; pull a slot machine's handle; sleep in a bed (Level 94, at night); pick up the tape player; read the Manila Room's notes; open a crate |
 | F11 | borderless fullscreen |
 | P | pause |

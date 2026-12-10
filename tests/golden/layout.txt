@@ -2,7 +2,7 @@
 # layout's order. Kinds are the enums' values (PropKind, FixtureKind, FittingGap,
 # OpeningKind). Fitting dead/output/faulty/stutter follow tubeHash, which calls sinf.
 
-chunk L0 v0 s0 (0,0) layout: 7 props, 87 fixtures, 64 fittings, 35 openings
+chunk L0 v0 s0 (0,0) layout: 7 props, 90 fixtures, 64 fittings, 35 openings
 prop kind 1 cell 1,3 global 1,3 at 3 7 floor 0 turn 0 yaw 0 against 0 hash 27ffcb1d 809917e8
 prop kind 1 cell 4,11 global 4,11 at 9 23 floor 0 turn 1 yaw 1.57079995 against 0 hash 8f80fef9 83e277aa
 prop kind 1 cell 5,11 global 5,11 at 11 23 floor 0 turn 2 yaw 3.14159989 against 0 hash e04d1f14 1f7456fa
@@ -76,6 +76,7 @@ fixture kind 5 cell 10,2 pos 21 3 5 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed
 fixture kind 0 cell 10,4 pos 20.6050014 0.319999993 8.10999966 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 10,4 pos 19.8899994 2.84500003 7.88999987 end 22.1100006 2.84500003 7.88999987 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 10,6 pos 21 3 13 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 11,8 pos 23 0.340000004 15.8900003 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 11,11 pos 23.0700016 0.319999993 22.1100006 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 2 cell 11,12 pos 22.1100006 1.22000003 25.2250004 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 11,13 pos 23 3 27 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -83,10 +84,12 @@ fixture kind 5 cell 11,15 pos 23 3 31 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 se
 fixture kind 0 cell 12,1 pos 25.5349998 0.319999993 2.1099999 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 12,1 pos 25 3 3 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 12,7 pos 23.8899994 2.84500003 13.8900003 end 26.1100006 2.84500003 13.8900003 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 12,7 pos 25 0.340000004 13.8900003 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 12,11 pos 24.6050014 0.319999993 21.8899994 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 12,14 pos 25.2250004 0.319999993 27.8899994 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 13,1 pos 27 3 3 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 13,7 pos 25.8899994 2.84500003 13.8900003 end 28.1100006 2.84500003 13.8900003 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 13,11 pos 27 0.340000004 21.8899994 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 13,14 pos 26.9150009 0.319999993 27.8899994 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 13,14 pos 27 3 29 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 14,5 pos 29 3 11 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -197,7 +200,7 @@ opening kind 0 cell 14,8 west 1 line 28 e0 16 a 16.3500004..17.6499996 wall 0..3
 opening kind 0 cell 14,11 west 1 line 28 e0 22 a 22.3500004..23.6499996 wall 0..3 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 opening kind 0 cell 14,13 west 1 line 28 e0 26 a 26.3500004..27.6499996 wall 0..3 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
-chunk L0 v0 s0 (40,-37) layout: 9 props, 81 fixtures, 64 fittings, 38 openings
+chunk L0 v0 s0 (40,-37) layout: 9 props, 83 fixtures, 64 fittings, 38 openings
 prop kind 1 cell 0,5 global 640,-587 at 1281 -1173 floor 0 turn 3 yaw 4.71239996 against 0 hash 30e2fdab c606ee5e
 prop kind 1 cell 1,0 global 641,-592 at 1283 -1183 floor 0 turn 0 yaw 0 against 0 hash 66de8fde 17c633f7
 prop kind 1 cell 2,0 global 642,-592 at 1285 -1183 floor 0 turn 1 yaw 1.57079995 against 0 hash 72033b4d 3c206d35
@@ -222,6 +225,7 @@ fixture kind 6 cell 2,12 pos 1285 3 -1159 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 
 fixture kind 6 cell 2,13 pos 1285 3 -1157 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 3,0 pos 1287 3 -1183 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 8 cell 3,5 pos 1287 1.27999997 -1174.10999 end 0 0 0 normal 0 0 -1 w 0.719970703 h 0.330000013 angle -0.0127500007 seed 00000000 variant 11 tone 3
+fixture kind 21 cell 3,10 pos 1287 0.340000004 -1163.89001 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 3 cell 3,11 pos 1286.91492 2.0999999 -1161.89001 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 8 cell 3,12 pos 1286.10999 1.51999998 -1159 end 0 0 0 normal 1 0 0 w 0.719970703 h 0.329999983 angle -0.00425000023 seed 00000000 variant 9 tone 2
 fixture kind 6 cell 3,14 pos 1287 3 -1155 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -285,6 +289,7 @@ fixture kind 6 cell 14,6 pos 1309 3 -1171 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 
 fixture kind 7 cell 14,8 pos 1307.89001 2.84500003 -1168.10999 end 1307.89001 2.84500003 -1165.89001 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 14,9 pos 1307.89001 2.84500003 -1166.10999 end 1307.89001 2.84500003 -1163.89001 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 14,10 pos 1307.89001 2.84500003 -1164.10999 end 1307.89001 2.84500003 -1161.89001 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 14,10 pos 1307.89001 0.340000004 -1163 end 0 0 0 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 2 cell 14,13 pos 1308.10999 1.22000003 -1157.23999 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 15,9 pos 1310.60498 0.319999993 -1165.89001 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 15,15 pos 1311 3 -1153 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -683,7 +688,7 @@ fitting grid 327,-290 pos 1310 2.88000011 -1158 ceiling 3 gap 0 turned 1 dead 0 
 fitting grid 327,-289 pos 1310 2.88000011 -1154 ceiling 3 gap 0 turned 0 dead 0 output 0.743242204 faulty 0 stutter 0.719333649
 opening kind 0 cell 3,12 west 0 line -1160 e0 1286 a 1286.34998..1287.65002 wall 0..4.32000017 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
-chunk L0 v1 s0 (-1,0) layout: 2 props, 95 fixtures, 64 fittings, 35 openings
+chunk L0 v1 s0 (-1,0) layout: 2 props, 98 fixtures, 64 fittings, 35 openings
 prop kind 1 cell 5,0 global -11,0 at -21 1 floor 0 turn 3 yaw 4.71239996 against 0 hash 537a5950 02d5b882
 prop kind 4 cell 10,10 global -6,10 at -11 21 floor 0 turn 2 yaw 3.14159989 against 0 hash 82567d8e 3486700d
 fixture kind 5 cell 0,4 pos -31 3 9 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -738,6 +743,7 @@ fixture kind 6 cell 7,7 pos -17 3 15 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 see
 fixture kind 2 cell 7,8 pos -17.8899994 1.22000003 17.0700016 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 3 cell 7,12 pos -18.1100006 2.0999999 25.2250004 end 0 0 0 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 7,13 pos -17 3 27 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 7,13 pos -17.8899994 0.340000004 27 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 8,1 pos -15 3 3 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 8,3 pos -16.1100006 2.84500003 6.11000013 end -13.8900003 2.84500003 6.11000013 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 8,8 pos -15 3 17 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -750,6 +756,7 @@ fixture kind 5 cell 9,14 pos -13 3 29 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 se
 fixture kind 7 cell 10,3 pos -12.1099997 2.84500003 6.11000013 end -9.89000034 2.84500003 6.11000013 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 10,8 pos -11 3 17 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 10,9 pos -11 3 19 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 10,14 pos -11 0.340000004 28.1100006 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 1 cell 11,1 pos -9.08500004 0.319999993 2.1099999 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 11,1 pos -9 3 3 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 11,3 pos -10.1099997 2.84500003 6.11000013 end -7.88999987 2.84500003 6.11000013 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -768,6 +775,7 @@ fixture kind 6 cell 13,4 pos -5 3 9 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed
 fixture kind 7 cell 13,6 pos -6.11000013 2.84500003 11.8900003 end -3.8900001 2.84500003 11.8900003 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 13,11 pos -5.39499998 0.319999993 22.1100006 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 2 cell 13,12 pos -4.7750001 1.22000003 23.8899994 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 13,14 pos -5 0.340000004 28.1100006 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 14,1 pos -3.8900001 0.319999993 3.38000011 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 14,3 pos -3 3 7 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 14,4 pos -3 3 9 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -881,7 +889,7 @@ opening kind 0 cell 14,4 west 1 line -4 e0 8 a 8.35000038..9.64999962 wall 0..3 
 opening kind 0 cell 14,8 west 1 line -4 e0 16 a 16.3500004..17.6499996 wall 0..3 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 opening kind 0 cell 14,13 west 1 line -4 e0 26 a 26.3500004..27.6499996 wall 0..3 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
-chunk L0 v1 s1 (-1,0) layout: 6 props, 73 fixtures, 64 fittings, 31 openings
+chunk L0 v1 s1 (-1,0) layout: 6 props, 75 fixtures, 64 fittings, 31 openings
 prop kind 4 cell 1,0 global -15,0 at -29 1 floor 0 turn 0 yaw 0 against 0 hash c6ce6760 26e45591
 prop kind 4 cell 5,3 global -11,3 at -21 7 floor 0 turn 3 yaw 4.71239996 against 0 hash 44dbe22f a77022e9
 prop kind 1 cell 9,13 global -7,13 at -13 27 floor 0 turn 1 yaw 1.57079995 against 0 hash aac1fb10 02a7d422
@@ -908,6 +916,7 @@ fixture kind 3 cell 3,14 pos -24.6199989 2.0999999 28.1100006 end 0 0 0 normal 0
 fixture kind 6 cell 3,14 pos -25 3 29 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 4,0 pos -23 3 1 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 4,2 pos -23 3 5 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 4,4 pos -23.8899994 0.340000004 9 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 4,6 pos -23 3 13 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 4,7 pos -23 3 15 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 4,8 pos -24.1100006 0.319999993 17.0700016 end 0 0 0 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -943,6 +952,7 @@ fixture kind 2 cell 9,8 pos -13.8900003 1.22000003 17.0700016 end 0 0 0 normal 1
 fixture kind 19 cell 9,12 pos -13.8900003 1.45000005 24.7000008 end 0 0 0 normal 1 0 0 w 0 h 1.28999996 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 10,1 pos -11 3 3 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 11,1 pos -9 3 3 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 11,7 pos -10.1099997 0.340000004 15 end 0 0 0 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 11,8 pos -9 3 17 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 4 cell 11,9 pos -9.89000034 2.44000006 19.3800011 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 11,10 pos -9.89000034 0.319999993 21.0700016 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -1285,7 +1295,7 @@ opening kind 0 cell 14,4 west 1 line 60 e0 -56 a -55.6500015..-54.3499985 wall 0
 opening kind 0 cell 14,7 west 1 line 60 e0 -50 a -49.6500015..-48.3499985 wall 0..3 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 opening kind 0 cell 14,10 west 1 line 60 e0 -44 a -43.6500015..-42.3499985 wall 0..3 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
-chunk L0 v1 s1 (1,-2) layout: 6 props, 87 fixtures, 64 fittings, 45 openings
+chunk L0 v1 s1 (1,-2) layout: 6 props, 89 fixtures, 64 fittings, 45 openings
 prop kind 1 cell 0,10 global 16,-22 at 33 -43 floor 0 turn 0 yaw 0 against 0 hash 0025fbf5 d755ee28
 prop kind 1 cell 2,1 global 18,-31 at 37 -61 floor 0 turn 0 yaw 0 against 0 hash e66b586c 54c2121e
 prop kind 1 cell 4,15 global 20,-17 at 41 -33 floor 0 turn 0 yaw 0 against 0 hash 18fe6b4b 5c36688b
@@ -1338,9 +1348,11 @@ fixture kind 3 cell 7,7 pos 45.8899994 2.0999999 -48.9300003 end 0 0 0 normal -1
 fixture kind 2 cell 7,9 pos 47.2250023 1.22000003 -46.1100006 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 2 cell 7,9 pos 46.1100006 1.22000003 -45.5499992 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 7,9 pos 47 3 -45 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 7,14 pos 45.8899994 0.340000004 -35 end 0 0 0 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 2 cell 7,15 pos 46.1100006 1.22000003 -33.3950005 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 7,15 pos 47 3 -33 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 8,5 pos 48.4500008 0.319999993 -53.8899994 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 8,6 pos 49 0.340000004 -51.8899994 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 9,4 pos 51 3 -55 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 9,4 pos 49.8899994 2.84500003 -56.1100006 end 52.1100006 2.84500003 -56.1100006 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 2 cell 9,8 pos 49.8899994 1.22000003 -47.5499992 end 0 0 0 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -1489,7 +1501,7 @@ opening kind 0 cell 14,6 west 1 line 60 e0 -52 a -51.6500015..-50.3499985 wall 0
 opening kind 0 cell 14,7 west 1 line 60 e0 -50 a -49.6500015..-48.3499985 wall 0..3 head 2.29999995 sill 0 floor 0 join 10 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 opening kind 0 cell 14,10 west 1 line 60 e0 -44 a -43.6500015..-42.3499985 wall 0..3 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
-chunk L0 v1 s0 (0,-1) layout: 6 props, 95 fixtures, 64 fittings, 43 openings
+chunk L0 v1 s0 (0,-1) layout: 6 props, 96 fixtures, 64 fittings, 43 openings
 prop kind 1 cell 7,9 global 7,-7 at 15 -13 floor 0 turn 0 yaw 0 against 0 hash 23b7700f 653a75cd
 prop kind 4 cell 11,1 global 11,-15 at 23 -29 floor 0 turn 1 yaw 1.57079995 against 0 hash b2305b32 11faf2eb
 prop kind 1 cell 13,4 global 13,-12 at 27 -23 floor 0 turn 2 yaw 3.14159989 against 0 hash 734353f6 446f5ee3
@@ -1540,6 +1552,7 @@ fixture kind 1 cell 6,13 pos 11.8900003 0.319999993 -4.7750001 end 0 0 0 normal 
 fixture kind 20 cell 6,15 pos 11.8900003 1.14999998 -0.700000048 end 0 0 0 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 7,1 pos 15 3 -29 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 7,7 pos 15 3 -17 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 7,8 pos 14.1099997 0.340000004 -15 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 7,9 pos 13.8900003 0.319999993 -13.085 end 0 0 0 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 2 cell 7,10 pos 14.915 1.22000003 -12.1099997 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 1 cell 7,12 pos 14.4499998 0.319999993 -8.10999966 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -1699,7 +1712,7 @@ opening kind 0 cell 14,9 west 1 line 28 e0 -14 a -13.6499996..-12.3500004 wall 0
 opening kind 0 cell 14,11 west 1 line 28 e0 -10 a -9.64999962..-8.35000038 wall 0..3 head 2.29999995 sill 0 floor 0 join 01 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 opening kind 0 cell 14,12 west 1 line 28 e0 -8 a -7.6500001..-6.3499999 wall 0..3 head 2.29999995 sill 0 floor 0 join 10 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
-chunk L0 v1 s1 (0,-1) layout: 7 props, 90 fixtures, 64 fittings, 54 openings
+chunk L0 v1 s1 (0,-1) layout: 7 props, 91 fixtures, 64 fittings, 54 openings
 prop kind 4 cell 4,11 global 4,-5 at 9 -9 floor 0 turn 2 yaw 3.14159989 against 0 hash cd9d8fb0 5608730e
 prop kind 1 cell 9,12 global 9,-4 at 19 -7 floor 0 turn 0 yaw 0 against 0 hash b9b0c08a 4020ad89
 prop kind 1 cell 11,6 global 11,-10 at 23 -19 floor 0 turn 3 yaw 4.71239996 against 0 hash 2d1ad7c5 6d43bcc7
@@ -1732,6 +1745,7 @@ fixture kind 8 cell 4,1 pos 9 1.63999999 -29.8899994 end 0 0 0 normal 0 0 1 w 0.
 fixture kind 2 cell 4,2 pos 8.60499954 1.22000003 -27.8899994 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 4,3 pos 9 3 -25 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 4 cell 4,11 pos 7.88999987 2.44000006 -9.23999977 end 0 0 0 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 4,13 pos 8.10999966 0.340000004 -5 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 4,15 pos 9 3 -1 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 5,0 pos 11 3 -31 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 5,4 pos 11 3 -23 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -2044,7 +2058,7 @@ opening kind 0 cell 14,6 west 1 line 28 e0 12 a 12.3500004..13.6499996 wall 0..4
 opening kind 0 cell 14,8 west 1 line 28 e0 16 a 16.3500004..17.6499996 wall 0..4.19999981 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 opening kind 0 cell 14,13 west 1 line 28 e0 26 a 26.3500004..27.6499996 wall 0..4.19999981 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
-chunk L1 v0 s0 (40,-37) layout: 17 props, 121 fixtures, 6 fittings, 42 openings
+chunk L1 v0 s0 (40,-37) layout: 17 props, 122 fixtures, 6 fittings, 42 openings
 prop kind 1 cell 0,8 global 640,-584 at 1281 -1167 floor 0 turn 2 yaw 3.14159989 against 0 hash 1db1cdf1 72da4e69
 prop kind 2 cell 2,0 global 642,-592 at 1285 -1183 floor 0 turn 1 yaw 1.57079995 against 0 hash 72033b4d 3c206d35
 prop kind 3 cell 7,3 global 647,-589 at 1295 -1177 floor 0 turn 0 yaw 0 against 0 hash b1c57df3 625ff7f6
@@ -2164,6 +2178,7 @@ fixture kind 12 cell 12,1 pos 1304 3.97999978 -1182.33997 end 1306 3.97999978 -1
 fixture kind 5 cell 12,4 pos 1305 4.19999981 -1175 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 12,9 pos 1305 4.19999981 -1165 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 12,12 pos 1304.44995 0.319999993 -1159.89001 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 12,13 pos 1305 0.340000004 -1158.10999 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 1
 fixture kind 0 cell 12,14 pos 1305.22498 0.319999993 -1155.89001 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 12 cell 13,1 pos 1306 3.97999978 -1182.33997 end 1308 3.97999978 -1182.33997 normal 0 0 0 w 0.100999996 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 18 cell 13,1 pos 1307 1.41999996 -1182.10999 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -2232,7 +2247,7 @@ opening kind 0 cell 14,8 west 1 line 1308 e0 -1168 a -1167.65002..-1166.34998 wa
 opening kind 0 cell 14,10 west 1 line 1308 e0 -1164 a -1163.65002..-1162.34998 wall 0..4.19999981 head 2.29999995 sill 0 floor 0 join 01 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 opening kind 0 cell 14,11 west 1 line 1308 e0 -1162 a -1161.65002..-1160.34998 wall 0..4.19999981 head 2.29999995 sill 0 floor 0 join 10 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
-chunk L1 v1 s0 (0,0) layout: 17 props, 95 fixtures, 9 fittings, 36 openings
+chunk L1 v1 s0 (0,0) layout: 17 props, 98 fixtures, 9 fittings, 36 openings
 prop kind 2 cell 0,5 global 0,5 at 1 11 floor 0 turn 3 yaw 4.71239996 against 0 hash 274bce3f c6fcedf9
 prop kind 1 cell 0,10 global 0,10 at 1 21 floor 0 turn 0 yaw 0 against 0 hash 8a3b4641 16baac83
 prop kind 2 cell 0,11 global 0,11 at 1 23 floor 0 turn 2 yaw 3.14159989 against 0 hash b3479969 da0855db
@@ -2280,6 +2295,7 @@ fixture kind 19 cell 4,3 pos 7.88999987 1.45000005 6.69999981 end 0 0 0 normal -
 fixture kind 1 cell 4,4 pos 8.10999966 0.319999993 8.76000023 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 4 cell 4,5 pos 8.10999966 2.44000006 11.5349998 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 4,5 pos 9 4.19999981 11 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 4,6 pos 9 0.340000004 11.8900003 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 1
 fixture kind 4 cell 4,8 pos 8.10999966 2.44000006 17.2250004 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 4,8 pos 9 4.19999981 17 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 12 cell 4,10 pos 8 3.7099998 20.3400002 end 10 3.7099998 20.3400002 normal 0 0 0 w 0.0649999976 h 0 angle 0 seed 00000000 variant 1 tone 0
@@ -2313,6 +2329,7 @@ fixture kind 6 cell 10,1 pos 21 4.19999981 3 end 0 0 0 normal 0 -1 0 w 0 h 0 ang
 fixture kind 5 cell 10,2 pos 21 4.19999981 5 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 10,6 pos 21 4.19999981 13 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 12 cell 11,10 pos 22 3.7099998 20.3400002 end 24 3.7099998 20.3400002 normal 0 0 0 w 0.0649999976 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 11,10 pos 23 0.340000004 19.8899994 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 1
 fixture kind 2 cell 11,12 pos 22.1100006 1.22000003 25.2250004 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 10 cell 11,13 pos 21.8899994 1.46000004 27.2000008 end 0 0 0 normal -1 0 0 w 0.300000012 h 0.340000004 angle 0 seed 3ff226a9 variant 0 tone 0
 fixture kind 6 cell 11,13 pos 23 4.19999981 27 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -2333,6 +2350,7 @@ fixture kind 10 cell 13,6 pos 27.0599995 1.46000004 12.1099997 end 0 0 0 normal 
 fixture kind 7 cell 13,7 pos 25.8899994 4.0449996 13.8900003 end 28.1100006 4.0449996 13.8900003 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 2 cell 13,10 pos 27.5349998 1.22000003 19.8899994 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 12 cell 13,10 pos 26 3.7099998 20.3400002 end 28 3.7099998 20.3400002 normal 0 0 0 w 0.0649999976 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 13,11 pos 27 0.340000004 21.8899994 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 1
 fixture kind 0 cell 13,14 pos 26.9150009 0.319999993 27.8899994 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 13,14 pos 27 4.19999981 29 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 6 cell 14,5 pos 29 4.19999981 11 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -4269,7 +4287,7 @@ opening kind 3 cell 12,1 west 0 line -1182 e0 1304 a 1304.44995..1305.55005 wall
 opening kind 3 cell 12,5 west 0 line -1174 e0 1304 a 1304.44995..1305.55005 wall 0..3 head 2.0999999 sill 1 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 opening kind 0 cell 15,3 west 1 line 1310 e0 -1178 a -1177.65002..-1176.34998 wall 0..3 head 2.29999995 sill 0 floor 0 join 00 leafRoom 0 glyph rail 0 0 overVoid 0 underside 0 voidSide 0
 
-chunk L0 v1 s0 (1,0) layout: 4 props, 68 fixtures, 64 fittings, 40 openings
+chunk L0 v1 s0 (1,0) layout: 4 props, 70 fixtures, 64 fittings, 40 openings
 prop kind 1 cell 7,0 global 23,0 at 47 1 floor 0 turn 1 yaw 1.57079995 against 0 hash c26fbbb5 deb87eaf
 prop kind 12 cell 7,7 global 23,7 at 47 15 floor 0 turn 0 yaw 0 against 0 hash 9d8075b0 fed15af2
 prop kind 1 cell 10,12 global 26,12 at 53 25 floor 0 turn 2 yaw 3.14159989 against 0 hash af7b268a 635493aa
@@ -4285,6 +4303,7 @@ fixture kind 7 cell 1,7 pos 33.8899994 2.84500003 13.8900003 end 33.8899994 2.84
 fixture kind 7 cell 1,9 pos 33.8899994 2.84500003 17.8899994 end 33.8899994 2.84500003 20.1100006 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 1,10 pos 33.8899994 2.84500003 19.8899994 end 33.8899994 2.84500003 22.1100006 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 1,11 pos 33.8899994 2.84500003 21.8899994 end 33.8899994 2.84500003 24.1100006 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 1,11 pos 34.1100006 0.340000004 23 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 2 cell 1,12 pos 34.1100006 1.22000003 24.4500008 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 1,12 pos 33.8899994 2.84500003 23.8899994 end 33.8899994 2.84500003 26.1100006 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 1,13 pos 35 3 27 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
@@ -4328,6 +4347,7 @@ fixture kind 0 cell 11,4 pos 55.5349998 0.319999993 7.88999987 end 0 0 0 normal 
 fixture kind 0 cell 11,13 pos 54.6049995 0.319999993 26.1100006 end 0 0 0 normal 0 0 1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 0 cell 12,9 pos 56.9150009 0.319999993 17.8899994 end 0 0 0 normal 0 0 -1 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 12,11 pos 57 3 23 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
+fixture kind 21 cell 13,7 pos 58.1100006 0.340000004 15 end 0 0 0 normal 1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 5 cell 13,9 pos 59 3 19 end 0 0 0 normal 0 -1 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 13,12 pos 57.8899994 2.84500003 23.8899994 end 57.8899994 2.84500003 26.1100006 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0
 fixture kind 7 cell 13,13 pos 57.8899994 2.84500003 25.8899994 end 57.8899994 2.84500003 28.1100006 normal -1 0 0 w 0 h 0 angle 0 seed 00000000 variant 0 tone 0

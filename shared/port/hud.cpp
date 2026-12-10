@@ -332,6 +332,25 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         if (sim.liftMissedT > 0)
             textC("the lift came and went", sw / 2, sh - hud(190), hud(18), fade({ 214, 200, 160, 220 }, clampf(sim.liftMissedT, 0, 1)));
     }
+    if (levelHasVents(sim.level) && sim.deathT <= 0 && sim.winT <= 0) {   // duct grilles (vents.cpp)
+        if (sim.vent.crawling) {   // dark for the crawl, fading in over 0.4 s and out over 0.5 s
+            const float t = sim.vent.total - sim.vent.t;
+            const float dark = clampf(fminf(t / 0.4f, sim.vent.t / 0.5f), 0, 1);
+            rect(0, 0, sw, sh, fade(BLACK_RGBA, dark));
+            const float a = clampf(fminf(t - 0.3f, sim.vent.t - 0.4f), 0, 1);
+            const float left = fmaxf(0.0f, sim.vent.len * fminf(1.0f, sim.vent.t / fmaxf(sim.vent.total - Sim::VENT_ENTER, 0.01f)));
+            textC(fmt("crawling through the duct · %.0f m", ceilf(left)), sw / 2, sh / 2, hud(20), fade({ 200, 196, 180, 255 }, a));
+            const int bw = (int)hud(220), bx = sw / 2 - bw / 2, by = sh / 2 + (int)hud(34), bh = (int)fmaxf(2.0f, (float)hud(3));
+            rect(bx, by, bw, bh, fade({ 90, 88, 80, 255 }, a * 0.6f));
+            rect(bx, by, (int)(bw * clampf(1.0f - sim.vent.t / sim.vent.total, 0, 1)), bh, fade({ 200, 196, 180, 255 }, a * 0.8f));
+        } else if (sim.ventNear) {
+            if (sim.crouchCur > Sim::VENT_CROUCH)
+                textC(fmt("%s · crawl into the vent", in.touch ? "USE" : "E"), sw / 2, sh / 2 + hud(68), hud(14), { 214, 200, 160, 170 });
+            else
+                textC(fmt("crouch (%s) to crawl into the vent", in.touch ? "DUCK" : "CTRL"), sw / 2, sh / 2 + hud(68), hud(14),
+                      { 190, 200, 210, 140 });
+        }
+    }
     if (sim.level == MOTION && sim.deathT <= 0 && sim.winT <= 0) {   // Level 94's night
         // Falling asleep fades out to black; waking fades back in.
         const float dark = sim.sleepT > 0 ? clampf(sim.sleepT / (Sim::SLEEP_FADE * 0.8f), 0, 1) : clampf(sim.wakeT / 2.0f, 0, 1);

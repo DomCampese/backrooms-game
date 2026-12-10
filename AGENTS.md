@@ -3042,6 +3042,64 @@ shared/sim/atm.cpp).
   `ox` and `oz` now. The check was run before the last edits to those
   lines; run it again after any edit to shared/.
 
+# Wall vents (December 2026)
+
+Levels 0 and 1 have duct grilles at the foot of walls. Crouched, the use key
+at one crawls through a duct to another grille, out of the hunter's sight
+(`Sim::enterVent`, `updateVents`, shared/sim/vents.cpp).
+
+- **Where a grille is, is core's `wallVent(world, gi, gk, west)`**
+  (core/layout.h), as for the phones, breakers and ATMs: one solid edge in
+  `VENT_RATE` (36), at the edge's middle, `VENT_Y` (0.34 m) over the floor
+  of the side bit 4 of the hash picks, with its own salt. The ATM's
+  exclusions plus an ATM's edge, and not in a raised or sunken cell. The
+  layout lists it as `FixtureKind::Vent` (tone 1 on Level 1); the sim finds
+  it through the same function. Over 64 chunks at seeds 1337, 7 and 99:
+  1.8-2.2 a chunk on Level 0, 1.5-1.8 on Level 1; 74-88% have another
+  within 6-20 m.
+- **The contract golden gained only vent lines** (`kind 21`) and their
+  chunks' fixture counts.
+- **The mesher builds it from boxes** (`addVent`, chunk_mesh.cpp): a black
+  plate for the duct, a frame, seven louvres and four screws, at 6, 8-22, 25
+  and 33 mm off the face. Its foot is 0.05 m over Level 0's 0.12 m
+  skirting. No collision box: it is inside the player's radius.
+- **The crawl**: crouched past `VENT_CROUCH` (0.5), the use key within
+  `VENT_REACH` (1.2 m) of a grille, in front of it and within a metre of its
+  floor, finds the nearest other grille `VENT_MIN`..`VENT_MAX` (6-20 m) in
+  a straight line (`findVentDest`; on Level 1 not one with a crate in
+  front). It is after the ATM in `useWhatIsNear`: standing, the press
+  falls through to the doors; crouched with a grille and a door both in
+  reach, it crawls rather than locks the door; at a mantrap it springs the
+  trap first. None: "the duct behind this grille is blocked". Otherwise the
+  player is held at the grille for `VENT_ENTER` (0.8 s) plus the distance
+  at `VENT_CRAWL` (1.8 m/s), with the screen dark (`hudDraws`), then put
+  `VENT_OUT` (0.5 m) in front of the other grille, facing out of it.
+- **In the duct**: `Sim::step` clears the movement, jump, sprint, fire,
+  aim, reload, throw, use, drink and chalk inputs; `updateHiding` sets
+  `hidden`; the hunter's find (`FIND_REACH`) is skipped; `loudestNoise`'s
+  footstep term is 0. `enterVent` sets `hidden` itself, because
+  `updateHiding` has run before the use key that tick, and a hunter 1.5 m
+  off lunged on it.
+- **Noise**: lifting a grille and pushing one out is `VENT_GRATE_NOISE`
+  (10 m) at it for `VENT_GRATE_TIME` (0.5 s). The thumps in the duct
+  (`Sfx::VentCrawl` every `VENT_THUMP_GAP`, 0.5 s) are sound only. As a
+  noise at their point along the duct (3.5, 6 and 9 m were tried), a hunter
+  that heard the first followed the duct and waited at the far grille: with
+  him 6 m off at the start, within 2.3 m of it in 5 of 18 crawls. Without,
+  1 in 18.
+- **Sounds, synthesized in port/sounds.cpp**: `Sfx::VentGrate` (a struck
+  steel panel, partials 412-2950 Hz, and a scrape) and `Sfx::VentCrawl` (2
+  variants: an 85/92 Hz thump, panel partials and a 9 ms comb). They sit
+  after `Squawk` in the enum, not at the end, so they do not touch the
+  lines the open PRs insert after `TrapSnap` and `CanSet`. Nothing after
+  `Squawk` plays in walk-l0-l2.trace.
+- **The parameter of `Sim::step` is `given`**: it copies it to `in` and
+  clears the crawl's inputs there, so every update below reads the cleared
+  frame.
+- State resets when `levelEntries` changes (checked in `updateVents`). No
+  rng, and the new fields are not in the trace digest; walk-l0-l2.trace
+  plays back unchanged.
+
 # The casino's cigarettes (November 2026)
 
 A gold pack of cigarettes is the casino's find, placed and drawn like the

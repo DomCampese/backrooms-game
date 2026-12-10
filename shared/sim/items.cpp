@@ -443,6 +443,10 @@ void Sim::useWhatIsNear() {
     float bx, bz;
     if (breakerInReach(bx, bz)) { throwBreaker(bx, bz); return; }   // a breaker panel
     if (atmInReach(bx, bz)) { useAtm(bx, bz, crouchCur > 0.5f); return; }   // an ATM; crouched, a withdrawal
+    {   // a duct grille, crouched (vents.cpp); standing, the press falls through to a door
+        WallPhone v;
+        if (crouchCur > VENT_CROUCH && ventInReach(v)) { enterVent(v); return; }
+    }
     if (bedInReach()) { trySleep(); return; }   // Level 94's beds
     int ta, tb;
     if (truckInReach(ta, tb)) { takeFromTruck(ta, tb); return; }   // and its almond water trucks
