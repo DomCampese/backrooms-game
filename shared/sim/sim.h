@@ -1086,6 +1086,43 @@ struct Sim {
     bool disarmTrap();
     void updateTraps(const InputFrame &in, float dt, double now);
     void trapHunter(float dt);
+    // Moth swarms on the Smiler's levels (moths.cpp). One working fitting in
+    // mothOdds() has a swarm under it (Sim::mothSwarmAt). It rests while the
+    // light is on. Within MOTH_DISTURB m, moving faster than MOTH_CALM m/s, or
+    // with the flashlight on within MOTH_LAMP_R m and pointed within
+    // MOTH_LAMP_COS of it, disturbs it (in a blackout, a lit flashlight within
+    // MOTH_LAMP_R does, whatever it points at, and nothing else). A disturbed
+    // swarm flies at the player's head at MOTH_SPEED m/s for up to
+    // MOTH_CHASE s, bites for MOTH_HIT within MOTH_BITE_R, and is a
+    // MOTH_NOISE m noise. It gives up after MOTH_LOSE s with no line of sight
+    // (a shut door, a corner), when the chase runs out, or for a burning flare
+    // within MOTH_FLARE_R, which it circles until it is out. Then it flies
+    // home and rests MOTH_REST s before it can be disturbed again. No rng.
+    static constexpr float MOTH_AREA = 600.0f;   // m2 of floor per swarm: mothOdds is this over ls^2
+    static constexpr float MOTH_DISTURB = 2.4f, MOTH_CALM = 2.2f, MOTH_LAMP_R = 6.0f, MOTH_LAMP_COS = 0.94f;
+    static constexpr float MOTH_SPEED = 4.6f, MOTH_CHASE = 7.0f, MOTH_LOSE = 1.5f, MOTH_FLARE_R = 12.0f;
+    static constexpr float MOTH_BITE_R = 1.0f, MOTH_HIT = 0.06f, MOTH_NOISE = 12.0f, MOTH_REST = 15.0f;
+    static constexpr float MOTH_HANG = 0.35f;        // m under the luminous plane a resting swarm hangs
+    static constexpr float MOTH_HEAR = 7.0f;         // m: a resting swarm's flutter carries this far
+    static constexpr float MOTH_BUZZ_GAP = 0.35f, MOTH_REST_BUZZ_GAP = 0.7f;
+    enum class MothMode : uint8_t { Off, Chase, Flare, Home };
+    struct MothFlight {
+        MothMode mode = MothMode::Off;
+        int gx = 0, gz = 0;            // the fitting it rests under
+        Vec3 pos{}, home{};
+        float t = 0, lostT = 0;        // chase time left; time without sight of the player
+        int flare = -1;                // litFlares slot it circles
+    };
+    MothFlight moths;                  // the one swarm off its light
+    std::vector<std::pair<uint64_t, float>> mothRestUntil;   // fittings whose swarm cannot be disturbed yet, and until when (mothClock)
+    float mothClock = 0, mothBuzzT = 0;
+    unsigned mothEntry = ~0u;
+    bool mothsOnPlayer = false;        // a chasing swarm within 3 m, for the HUD
+    bool mothsNear = false;            // a resting swarm the player is close to disturbing, for the HUD
+    uint32_t mothOdds() const;
+    bool mothSwarmAt(int gx, int gz, Vec3 &home);
+    bool mothRestingAt(int gx, int gz) const;
+    void updateMoths(float dt, double now);
 
     // ---- tallies and what the HUD shows
     int deathCount = 0, escapeCount = 0, killCount = 0, winCount = 0;

@@ -422,6 +422,9 @@ float Sim::loudestNoise(float &x, float &z) const {
     bool justStruck = false;   // a flare's strike, whichever flare
     for (const FlareProj &f : litFlares) if (f.active && f.burn > FLAREBURN - 0.6f) justStruck = true;
     if (justStruck) { noise = 30.0f; x = px; z = pz; }
+    if ((moths.mode == MothMode::Chase || moths.mode == MothMode::Flare) && MOTH_NOISE > noise) {   // a swarm off its light
+        noise = MOTH_NOISE; x = moths.pos.x; z = moths.pos.z;
+    }
     if (trapNoiseT > 0 && trapNoise > noise) { noise = trapNoise; x = trapNoiseX; z = trapNoiseZ; }   // a mantrap snapping shut
     return noise;
 }
