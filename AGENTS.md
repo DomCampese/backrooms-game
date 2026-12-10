@@ -38,10 +38,14 @@ build's shader.
 
 # Every session makes the game better to play (October 2026)
 
-Each session's main item is a change a player would notice in the first ten
-minutes: new gameplay, a new threat or mechanic, a level that plays
-differently, entity behaviour, real meshes in place of boxes, a visible
-rendering improvement, or a bug a player would hit. Moving code into shared/,
+Each session's main item is either a change a player would notice in the
+first ten minutes (new gameplay, a new threat or mechanic, a level that
+plays differently, entity behaviour, real meshes in place of boxes, a
+visible rendering improvement, or a bug a player would hit) or a slice of
+core rework (December 2026): the run structure first (docs/run-structure.md),
+then the hunter AI, level generation or the code's architecture. A core
+slice may change, merge or cut existing mechanics; its PR says which and
+why. Moving code into shared/,
 adding proof harnesses, doc edits and single new clips are not a session's
 main item; do them only alongside one.
 
@@ -1120,26 +1124,45 @@ Now the nearest exit within `EXIT_HEAR_M` (64 m) sounds a tone
   once the casino made six (`want[5]` read as `Sfx::Step`). It lists
   `FarJingle` now.
 
-# The escape is a choice at the door (November 2026)
+# A run is one descent (December 2026)
 
-With `ESCAPE_COST` (12) doubloons or more, walking through an exit used to end
-the run as an escape, so a player could not take 12 or more to the next
-level. Now walking through always goes on, and the use key at a green exit
-escapes (`Sim::exitInReach`, `exitNear`, shared/sim/place.cpp).
+The twelve-doubloon escape is gone (it was "The escape is a choice at the
+door", November 2026). A run goes through the levels in `EXIT_NEXT` order,
+and the last level's exits lead out. docs/run-structure.md has the plan and
+the slices still to come.
 
-- **`exitInReach`** is a `WALL_EXIT` doorway's point within
-  `EXIT_USE_REACH` (1.4 m), over the 3 x 3 cells round the player: the same
-  point and cells `updateExits` uses for walking through (0.72 m).
-- **The use key at one escapes first in `useWhatIsNear`**, after LEVEL
-  FUN's presents, only when `wayOpen()`. Below 12 the press falls through
-  to the rest of the chain.
-- **`exitNear`** (set in `updateExits` every tick) drives the HUD line
-  "E · leave the backrooms    walk through · go deeper", near white, since
-  the exit glows green behind it.
-- **There is no cap on doubloons.** Nothing ever limited `coins`; the forced
-  escape was the only limit.
-- No rng and no new `Sfx`. walk-l0-l2.trace never holds 12 doubloons and
-  plays back unchanged.
+- **`finalLevel()`** is `LEVEL_DEPTH[level] == NLEVELS - 1`: LEVEL FUN.
+  Walking through an exit there calls `winRun` instead of `applyLevel`
+  (`updateExits`). `wayOpen()` is `finalLevel()`, so the exits glow green and
+  the hunter guards one there (next section). The use key no longer escapes.
+- **Every level has a way on** (`Sim::updateWayOn`, shared/sim/wayon.cpp).
+  On each level entry a breadth-first search by `canStep` from the arrival
+  cell, on storey 0 (`StoreyScope`), `WAYON_CELLS_TICK` (160) cells a tick,
+  out to `WAYON_MAX` (60) cells of path. Among cells `WAYON_MIN` (40) to 60
+  cells of path away, the usable edge with the lowest hash of the edge and
+  `pickupSalt` becomes an exit through core's `World::placeExit`; failing
+  that, the farthest usable edge found. Usable (`wayOnEdge`) is the
+  generator's test for its exits: solid, solid either side along the wall,
+  not protected (`World::edgeProtected`), bare (`wallEdgeBare`), plain floor
+  at one height on both sides with no prop, pillar, pool, flight, hole,
+  Manila Room or auditorium.
+- **`World::placedExits`** is an overlay like `shutDoors`: `wallNVal` and
+  `wallWVal` return `WALL_EXIT` for it after the `shifted` test, so the
+  mesher, collision, sight, `scanExits` and the phone's search all see an
+  exit. `placeExit` rebakes both chunks; `unloadAll` clears it.
+- **Measured** (scratch test, 7 levels x seeds 1337, 7, 99, 5, 42): every
+  case placed in the 40-60 band, 38-98 m from arrival in a straight line,
+  in 26-45 ticks, the slowest tick 0.38 ms. Walking through each went on
+  to `EXIT_NEXT`, and on LEVEL FUN ended the run.
+- **The exit tone hears it across the level**: `exitCue` takes the louder
+  of the nearest exit within `EXIT_HEAR_M` and the way on within
+  `WAYON_HEAR_M` (200 m), the same curve, `EXIT_THROUGH` out of sight
+  (`wayOn.los` is tested in `scanExits` within 64 m only).
+- **The HUD**: the arrival card says "LEVEL n OF 7" (from `LEVEL_DEPTH`),
+  the death card the level number reached, and the last level says for 14 s
+  (`Sim::levelT`) that its exits lead out. The doubloon line has no "/ 12".
+- No rng (the hash is `ih`), no new `Sfx`, nothing in the trace digest.
+  walk-l0-l2.trace plays back unchanged.
 
 # Clark's flintlock (November 2026)
 
@@ -1178,8 +1201,9 @@ shared/sim/flintlock.cpp; `PISTOL_*` and `Sim::Flintlock` in sim.h).
 
 # The hunter guards the way out (November 2026)
 
-With `ESCAPE_COST` (12) doubloons carried (`wayOpen`), the hunter's next
-spawn waits beside the nearest exit the exit tone has found (`nearExit`),
+On the last level (`wayOpen`, which until December 2026 was 12 doubloons
+carried), the hunter's next spawn waits beside the way on (`wayOn`), or the
+nearest exit the exit tone has found (`nearExit`),
 and stays there instead of following the player (`Entity::guarding`,
 `Sim::hunterGuard`, the stalk block in `updateEntity`, shared/sim/hunters.cpp).
 

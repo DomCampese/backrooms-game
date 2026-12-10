@@ -435,6 +435,14 @@ occupancy byte on every level, as the GLSL does; DXC compiled it, the engine
 has not. On the Mac: Level 1, look at a switch beside a doorway, press E,
 and check the room's battens go dark and no rect light is left in it.
 
+The run as one descent (December 2026, AGENTS.md "A run is one descent")
+needs no Unreal code. The placed exit is a core overlay that the mesher and
+the sim read, and the HUD lines are `hudDraws`. A new shared file needs a
+wrapper, `SimWayOn.cpp`. On the Mac: on arrival, the exit tone is audible
+within a few seconds. Follow it to an exit 80-120 m away. Walking through
+it shows "LEVEL 2 OF 7". On LEVEL FUN (F3, then N, until it shows), the
+exits glow green, and walking through one shows the escape card.
+
 ## Not done yet
 
 What the seams leave for the port, or for the Web build before it.
