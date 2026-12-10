@@ -194,6 +194,53 @@ struct Sim {
     unsigned drainEntry = ~0u;
     float drainRun(int ci, int ck) const;   // how hard the drain in this cell runs now, 0..1
     void updateDrains(float dt);
+
+    // The Poolrooms' lurker (lurker.cpp): something that lives in the deep
+    // water. It wakes after LURK_WAKE s of swimming, LURK_SPAWN_NEAR..FAR m
+    // off in a deep cell (a pool whose floor is at LURK_DEEP or lower), and
+    // never leaves deep water. It swims at LURK_SPEED toward a player in the
+    // water; within LURK_GRAB_R it holds them for LURK_HOLD s, takes
+    // LURK_HIT and pulls them down at LURK_SINK m/s. Each jump press takes
+    // LURK_KICK s off the hold. After a hold it backs off for LURK_BACK s
+    // and is gone for LURK_AGAIN s, and the swimming count starts again.
+    // A player out of the water, or where the deep water does not reach, for
+    // LURK_PATIENCE s, or a shot, sends it
+    // away for LURK_REST (or LURK_SHOT_REST) s, and the swimming count
+    // starts again. A pulse sounds every 0.7-1.6 s within LURK_HEAR m.
+    static constexpr float LURK_WAKE = 5.0f;
+    static constexpr float LURK_SPAWN_NEAR = 9.0f;
+    static constexpr float LURK_SPAWN_FAR = 15.0f;
+    static constexpr float LURK_DEEP = -1.5f;
+    static constexpr float LURK_SPEED = 2.1f;        // a swimmer does 2.4, 3.5 sprinting
+    static constexpr float LURK_CIRCLE = 1.1f;       // m/s while it waits for a player out of the water
+    static constexpr float LURK_GRAB_R = 0.85f;
+    static constexpr float LURK_HOLD = 3.0f;
+    static constexpr float LURK_KICK = 0.6f;
+    static constexpr float LURK_HIT = 0.15f;
+    static constexpr float LURK_SINK = 2.2f;
+    static constexpr float LURK_BACK = 3.0f;
+    static constexpr float LURK_AGAIN = 15.0f;
+    static constexpr float LURK_PATIENCE = 10.0f;
+    static constexpr float LURK_REST = 30.0f;
+    static constexpr float LURK_SHOT_REST = 60.0f;
+    static constexpr float LURK_HEAR = 18.0f;
+    static constexpr float LURK_R = 0.3f;            // its body's radius against walls
+    static constexpr int LURK_ROUTE = 16;            // cells either side its route search covers
+    enum class LState : uint8_t { Gone, Hunt, Grab, Back, Wait };
+    struct Lurker {
+        LState st = LState::Gone;
+        float x = 0, z = 0, y = 0;   // y: the body's centre
+        float yaw = 0, t = 0, rest = 0, pulseT = 0, outT = 0, swim = 0;
+        float hold = 0;              // s left of a hold
+    };
+    Lurker lurk;
+    float lurkWet = 0;               // s the player has swum since it last went away
+    float lurkPull = 0;              // 1 while it holds the player: updateSwimming and updateMovement read it
+    Rng lurkRng{1};
+    unsigned lurkEntry = ~0u;
+    bool lurkDeep(int ci, int ck);   // a pool cell deep enough for it
+    void updateLurker(const InputFrame &in, float dt, double now);
+    void bulletHitsLurker();
     // One empty floor cell in this many holds the revolver: about one every
     // dozen chunks, so most runs find it on Level 0 or the theater.
     static constexpr uint32_t REVOLVER_ODDS = 2003;

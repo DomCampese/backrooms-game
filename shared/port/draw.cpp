@@ -681,6 +681,45 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
             break;
         }
     }
+    // The Poolrooms' lurker (Sim::updateLurker): five dark spheres along its
+    // yaw, 0.24 m down to 0.10 m, 0.22 m apart, each offset sideways by a
+    // sine of its swim phase so the body undulates. Within 6 m, or while it
+    // holds the player, two pale eyes 3 cm across at the head. While it
+    // hunts, 10 rings of particles on the surface over it. The body is under
+    // the water, so it is marked sunken.
+    if (sim.level == 2 && sim.lurk.st != Sim::LState::Gone) {
+        const Sim::Lurker &L = sim.lurk;
+        const Vec3 fwd{ cosf(L.yaw), 0, sinf(L.yaw) }, side{ -fwd.z, 0, fwd.x };
+        const float lum = propLum(L.x, L.y, L.z);
+        const Rgba skin = lit({ 18, 28, 30, 255 }, fmaxf(lum, 0.15f));
+        for (int i = 0; i < 5; i++) {
+            const float back = 0.22f * i, wave = 0.10f * (float)i / 4.0f * sinf(L.swim - i * 0.9f);
+            const Vec3 p = add(Vec3{ L.x, L.y, L.z }, add(scale(fwd, -back), scale(side, wave)));
+            put(out, sphere(p, 0.24f - 0.035f * i, skin));
+            out.back().sunken = true;
+        }
+        const float dx = L.x - sim.px, dz = L.z - sim.pz;
+        if (L.st == Sim::LState::Grab || dx * dx + dz * dz < 36.0f) {
+            for (int e = -1; e <= 1; e += 2) {
+                const Vec3 p = add(Vec3{ L.x, L.y + 0.08f, L.z }, add(scale(fwd, 0.21f), scale(side, 0.08f * e)));
+                Shape s = billboardWhole(ShapeTex::Particle, p, 0.05f, { 200, 215, 190, 255 });
+                s.additive = true;
+                s.depthWrite = false;
+                put(out, s);
+                out.back().sunken = true;
+            }
+        }
+        if (L.st == Sim::LState::Hunt || L.st == Sim::LState::Grab) {
+            for (int i = 0; i < 10; i++) {
+                const float ang = i * (TAU / 10) + now * 0.7f, r = 0.35f + 0.1f * sinf(now * 3.0f + i);
+                const Vec3 p{ L.x + r * cosf(ang), WATER_Y + 0.012f, L.z + r * sinf(ang) };
+                Shape s = billboardWhole(ShapeTex::Particle, p, 0.12f, lit({ 90, 105, 105, 255 }, lum));
+                s.additive = true;
+                s.depthWrite = false;
+                put(out, s);
+            }
+        }
+    }
     // A running drain (Sim::updateDrains): 28 bubbles, 6-10 cm, rising from the
     // grate to the surface at 0.8 m/s on a spiral that widens from 0.05 to 0.4 m, and a
     // ring of 14 flecks of foam turning on the surface over it, all additive and

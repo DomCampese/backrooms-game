@@ -510,6 +510,16 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     }
     if (sim.drainNear.grip > 0.08f && sim.deathT <= 0)   // a running drain has hold of the player (Sim::updateDrains)
         textC("[ a drain is pulling you down · swim away from it ]", sw / 2, sh - hud(100), hud(14), { 150, 215, 230, 200 });
+    if (sim.level == 2 && sim.deathT <= 0) {   // the lurker (Sim::updateLurker)
+        const Sim::Lurker &L = sim.lurk;
+        const float dx = L.x - sim.px, dz = L.z - sim.pz;
+        if (L.st == Sim::LState::Grab)
+            textC("it has you · tap SPACE (JUMP) to kick free", sw / 2, sh - hud(122), hud(15), { 230, 150, 130, 220 });
+        else if (L.st == Sim::LState::Hunt && dx * dx + dz * dz < 14.0f * 14.0f)
+            textC("[ something is in the deep water · get out ]", sw / 2, sh - hud(122), hud(14), { 150, 215, 230, 200 });
+        else if (L.st == Sim::LState::Wait && dx * dx + dz * dz < 14.0f * 14.0f)
+            textC("[ it cannot leave the deep water ]", sw / 2, sh - hud(122), hud(14), { 150, 215, 230, 160 });
+    }
     // The hiding hint, one per state. It used to say "hold still" even when
     // there was no cover.
     const char *coverLine = nullptr;

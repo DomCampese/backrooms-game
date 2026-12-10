@@ -363,7 +363,10 @@ port/draw.cpp).
   the weighted fixture and the check reads through a null pointer. main
   crashes the same way. Until the fixture check is ported to 6.2, run the
   regression from a scratch copy that skips that block when `animVertices`
-  is null, and say so in the PR.
+  is null, and say so in the PR. The revolver-pose check (about line 237,
+  `mesh.animVertices[v*3]`) reads the same null pointer; the scratch copy
+  falls back to `mesh.vertices` there (December 2026). With both, the
+  harness runs to the end.
 
 # Breath and sunken loot in the Poolrooms (November 2026)
 
@@ -451,6 +454,61 @@ Deep pools have drains that pull a swimmer down and toward them while they run
 - The HUD says "[ a drain is pulling you down · swim away from it ]" while
   `grip` is over 0.08.
 - walk-l0-l2.trace replays unchanged.
+
+# The lurker in the Poolrooms (December 2026)
+
+The Poolrooms had drowning and drains but nothing that hunts. Now something
+lives in the deep water (`Sim::updateLurker`, shared/sim/lurker.cpp; `LURK_*`
+and `Sim::Lurker` in sim.h). It is the game's own, not from the Backrooms
+wiki, so CREDITS.md has no row for it.
+
+- **Deep is `Sim::lurkDeep`**: a pool cell whose floor is at `LURK_DEEP`
+  (-1.5 m) or lower. It never leaves deep cells (`swimTo` refuses a step
+  out of one), so a shelf, a walkway or shallow water is safe.
+- **It wakes after `LURK_WAKE` (5 s) of `swimming`** (`lurkWet`), in a deep
+  cell 9-15 m off that a flood through deep water from the player's cell
+  reaches (`floodDeep`, `LURK_ROUTE` 16 cells either side). The first
+  version picked any deep cell at that range; it often woke in another pool
+  and never arrived. One draw from `lurkRng` picks among the cells in flood
+  order. None fits: it looks again in 1 s.
+- **It moves along the same flood**, run from the player's cell each tick:
+  the next cell is the parent of its own. Three 60 s swims, generation
+  included, took 0.12 s in the scratch test. No route (the player is out of deep water, or in a pool it
+  cannot reach) for `LURK_PATIENCE` (10 s) sends it away for `LURK_REST`
+  (30 s); meanwhile it circles where it is (`Wait`).
+- **A grab** within `LURK_GRAB_R` (0.85 m) of a player in the water:
+  `hurtPlayer(LURK_HIT)` (0.15, "THE DEEP WATER"), fear 1, and a hold of
+  `LURK_HOLD` (3 s), less `LURK_KICK` (0.6 s) per `jumpPressed`. While it
+  holds, `lurkPull` is 1: `updateSwimming` takes `LURK_SINK` (2.2 m/s) off
+  the rise and `updateMovement` damps the velocity at 6/s. Then it backs off
+  for `LURK_BACK` (3 s) and is gone for `LURK_AGAIN` (15 s), and the 5 s of
+  swimming starts again. Without that rest it grabbed every 4 s and killed a
+  swimmer in 20 s.
+- **`updateLurker` runs before `updateMovement`** in `Sim::step`, so the
+  hold is this tick's.
+- **A shot**: weapons.cpp tests a box round it as target 4.
+  `bulletHitsLurker` sends it away for `LURK_SHOT_REST` (60 s).
+- **The pulse** within `LURK_HEAR` (18 m): `Sfx::LurkPulse` every 0.7-1.6 s,
+  panned by bearing, at 0.25-1.0 by distance. `makeLurkPulse`
+  (port/sounds.cpp): two thumps 0.24 s apart, sines at 46, 92 and 138 Hz
+  with a 12 ms attack and exp(-7t) decay, low-passed noise and six rising
+  sine bubbles, through `roomTail`. It sits after `CanSet` in the enum, not
+  at the end; nothing after it plays in walk-l0-l2.trace.
+- **`lurkRng` is its own stream**, reseeded when `levelEntries` changes
+  (checked in `updateLurker`, so `applyLevel` is untouched). `grng` is not
+  moved. walk-l0-l2.trace spends about a second on Level 2 and plays back
+  unchanged.
+- **F3's E on Level 2 wakes it** (when the player is in deep water); the
+  Poolrooms have no hunter. `BACKROOMS_SPAWN=1` presses it on frame 100.
+- **Drawn by `sceneDraws`** (shared, so both builds): five dark spheres
+  along its heading, 0.24 m down to 0.10 m, swaying with `Lurker::swim`,
+  marked `sunken`; two pale additive eyes within 6 m or while it holds; a
+  ring of particles on the surface over it while it hunts.
+- The HUD (`hudDraws`, `sh - hud(122)`, above the drain's line) says
+  "[ something is in the deep water · get out ]" within 14 m, "it has you ·
+  tap SPACE (JUMP) to kick free" while it holds, and "[ it cannot leave the
+  deep water ]" while it waits.
+- No core change, so the contract goldens are unchanged.
 
 # LEVEL FUN's music stops (November 2026)
 

@@ -48,7 +48,7 @@ bool Sim::updateSwimming(float dt, bool rise) {
     swimming = world.poolAt(cellOf(px), cellOf(pz)) && bottom < WATER_Y - 1.4f && py < WATER_Y - 0.35f;
     if (!swimming) return false;
     grounded = false;
-    float desired = (rise ? clampf((FLOAT_PY - py) * 3.0f, -1.5f, 2.2f) : -1.2f) - DRAIN_SINK * drainNear.pull;
+    float desired = (rise ? clampf((FLOAT_PY - py) * 3.0f, -1.5f, 2.2f) : -1.2f) - DRAIN_SINK * drainNear.pull - LURK_SINK * lurkPull;
     vy += (desired - vy) * (1 - portableExp(-5.0f * dt));
     py += vy * dt;
     if (py < bottom) { py = bottom; vy = fmaxf(vy, 0); }
@@ -111,6 +111,10 @@ void Sim::updateMovement(const InputFrame &in, float dt, double now) {
     if (drainNear.pull > 0) {   // a running drain (updateDrains): the water's drag above holds it to a drift
         velx += drainNear.dirx * DRAIN_DRAG * drainNear.pull * dt;
         velz += drainNear.dirz * DRAIN_DRAG * drainNear.pull * dt;
+    }
+    if (lurkPull > 0) {   // the lurker has hold (updateLurker): no swimming away until it lets go
+        velx *= portableExp(-6.0f * dt);
+        velz *= portableExp(-6.0f * dt);
     }
     if (squeezing) { float v = portableHypot(velx, velz); if (v > speed) { velx *= speed / v; velz *= speed / v; } }
     float oldX = px, oldZ = pz;
