@@ -587,6 +587,10 @@ struct World {
     // Shut doorways the player has locked with a key: a WALL_SHUT edge in this
     // set reads as WALL_LOCKED. Cleared with the level (unloadAll).
     std::unordered_set<uint64_t> lockedDoors;
+    // Walls the sim has made the level's way on (Sim::updateWayOn,
+    // shared/sim/wayon.cpp): a WALL_SOLID edge in this set reads as WALL_EXIT
+    // in wallNVal/wallWVal. Cleared with the level (unloadAll).
+    std::unordered_set<uint64_t> placedExits;
     // Light fittings a wall switch has turned off (Sim::flipSwitch,
     // shared/sim/lights.cpp), by grid index and absolute storey. fittingFor
     // reports them FittingGap::SwitchedOff, so the mesher draws them unlit, the
@@ -616,6 +620,11 @@ struct World {
     // Lock or unlock a shut doorway's leaf (lockedDoors), and rebake both
     // chunks that draw it.
     void lockEdge(int ci, int ck, bool west, bool lock);
+    // Make a solid edge an exit (placedExits), and rebake both chunks that draw it.
+    void placeExit(int ci, int ck, bool west);
+    // Is this edge one of a feature's walls, rails or doors (ChunkData::prot),
+    // which no pass may turn into a doorway or an exit?
+    bool edgeProtected(int ci, int ck, bool west);
     bool playerLocked(int ci, int ck, bool west) const {
         return !lockedDoors.empty() && lockedDoors.count(edgeKey(ci, ck, west)) != 0;
     }

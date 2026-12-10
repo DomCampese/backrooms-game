@@ -552,20 +552,21 @@ AGENTS.md has the module map file by file.
 - **Pipes on Level 1.** Pipes run along the corridors under the
   ceiling, with collars every few metres. Each corridor either has a pipe
   along its whole length or none.
-- **Exits.** Exit doors are set into wall runs. Each takes you to the next
-  level.
-- **Escaping.** Hunters drop doubloons when you put them down. With 12
-  doubloons, exit doors turn green, and E (USE on touch) at one ends the
-  run as an escape, which is timed and recorded. Walking through a green
-  exit still takes you to the next level, so you can carry more than 12
-  deeper. Doubloons also buy almond
-  water from vending machines, so spending them delays escaping. In the
-  casino you can gamble them on the slot machines: a jackpot gets you most
-  of the way out, but the bells bring the hunter.
-- **The way out is guarded.** Once you carry 12 doubloons, the hunter comes
-  back within a few seconds and waits beside the nearest exit. It sees you
-  from 22 m and hears your steps. Toss a doubloon or set the tape player
-  down away from the door and it goes to look, which clears the way.
+- **A run is one descent.** The levels come in a fixed order: Level 0, the
+  theater, Level 94, the casino, Level 1, the Poolrooms and LEVEL FUN. Each
+  level has an exit 80-120 m of walking from where you arrive, and the exit
+  tone can be heard from up to 200 m: louder as you get closer, quieter
+  through walls. Walking through an exit takes you to the next level. The
+  arrival card says which level of seven it is. Other exits are set into
+  wall runs here and there, and take you on the same way.
+- **The way out is LEVEL FUN's exit.** Its exits glow green, and walking
+  through one ends the run as an escape, which is timed and recorded. Dying
+  sends you back to Level 0. Doubloons buy almond water, snacks, the Usher's
+  silence and bets in the casino.
+- **The way out is guarded.** On LEVEL FUN the Partygoer comes within a few
+  seconds of your arrival and waits beside the exit. It sees you from 22 m
+  and hears your steps. Toss a doubloon or set the tape player down away
+  from the door and it goes to look, which clears the way.
 - **Blackjack.** At a casino card table press E (USE) to play a hand for
   one doubloon: E takes a card, SPACE (JUMP) or stepping away stands, and
   the dealer draws to 17. A win pays two doubloons, a tie returns yours,

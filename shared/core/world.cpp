@@ -1277,6 +1277,7 @@ void World::generate(ChunkData &d, int cx, int cz) {
 // each other.
 uint8_t World::wallNVal(int ci, int ck) {
     if (!shifted.empty() && shifted.count(edgeKey(ci, ck, false))) return WALL_SOLID;
+    if (!placedExits.empty() && placedExits.count(edgeKey(ci, ck, false))) return WALL_EXIT;
     int cx = fdiv(ci, CCELLS), cz = fdiv(ck, CCELLS);
     uint8_t v = data(cx, cz).wallN[ci - cx * CCELLS][ck - cz * CCELLS];
     if (v == WALL_LOCKED && !unlockedDoors.empty() &&
@@ -1287,6 +1288,7 @@ uint8_t World::wallNVal(int ci, int ck) {
 }
 uint8_t World::wallWVal(int ci, int ck) {
     if (!shifted.empty() && shifted.count(edgeKey(ci, ck, true))) return WALL_SOLID;
+    if (!placedExits.empty() && placedExits.count(edgeKey(ci, ck, true))) return WALL_EXIT;
     int cx = fdiv(ci, CCELLS), cz = fdiv(ck, CCELLS);
     uint8_t v = data(cx, cz).wallW[ci - cx * CCELLS][ck - cz * CCELLS];
     if (v == WALL_LOCKED && !unlockedDoors.empty() &&
@@ -1636,6 +1638,19 @@ void World::shutEdge(int ci, int ck, bool west, bool shut) {
     rebuildChunk(cx, cz);
     int nx = fdiv(west ? ci - 1 : ci, CCELLS), nz = fdiv(west ? ck : ck - 1, CCELLS);
     if (nx != cx || nz != cz) rebuildChunk(nx, nz);
+}
+
+void World::placeExit(int ci, int ck, bool west) {
+    if (!placedExits.insert(edgeKey(ci, ck, west)).second) return;
+    int cx = fdiv(ci, CCELLS), cz = fdiv(ck, CCELLS);
+    rebuildChunk(cx, cz);
+    int nx = fdiv(west ? ci - 1 : ci, CCELLS), nz = fdiv(west ? ck : ck - 1, CCELLS);
+    if (nx != cx || nz != cz) rebuildChunk(nx, nz);
+}
+
+bool World::edgeProtected(int ci, int ck, bool west) {
+    int cx = fdiv(ci, CCELLS), cz = fdiv(ck, CCELLS);
+    return (data(cx, cz).prot[ci - cx * CCELLS][ck - cz * CCELLS] & (west ? 2 : 1)) != 0;
 }
 
 void World::lockEdge(int ci, int ck, bool west, bool lock) {
@@ -2206,6 +2221,7 @@ void World::unloadAll() {
     shifted.clear();   // a new level starts with no shifted walls and every door open
     shutDoors.clear();
     lockedDoors.clear();
+    placedExits.clear();
     lightsOff.clear();
     lightsOffKeys.clear();
     for (auto &kv : chunks) staleChunks.push_back({ storey, keyX(kv.first), keyZ(kv.first) });

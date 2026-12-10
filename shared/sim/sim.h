@@ -324,12 +324,36 @@ struct Sim {
     static constexpr float HIDE_GRACE = 0.35f;  // s above HIDE_BREAK before hiding ends
     static constexpr float TAPE_RUN = 26.0f;    // s: one side of a tape
     static constexpr float TAPE_NOISE = 32.0f;  // m a playing deck carries to the hunter
-    static constexpr int   ESCAPE_COST = 12;    // doubloons that buy the way out
-    // With ESCAPE_COST or more carried, the use key within EXIT_USE_REACH m of
-    // an exit's doorway ends the run as an escape (exitInReach). Walking
-    // through an exit always goes on to the next level, so a player can carry
-    // more than ESCAPE_COST deeper.
+    // A run is one descent through the levels in EXIT_NEXT order. Walking
+    // through an exit goes on to the next; on the last (finalLevel) it ends the
+    // run as an escape. exitNear is an exit within EXIT_USE_REACH on the last
+    // level, for the HUD.
     static constexpr float EXIT_USE_REACH = 1.4f;
+    // The way on (wayon.cpp): on each arrival, a breadth-first search by
+    // World::canStep from the arrival cell, WAYON_CELLS_TICK cells a tick,
+    // out to WAYON_MAX cells of path. The first usable wall edge in a hashed
+    // order among cells WAYON_MIN..WAYON_MAX cells of path away becomes an
+    // exit (World::placeExit). The exit tone hears it out to WAYON_HEAR_M.
+    static constexpr int   WAYON_MIN = 40, WAYON_MAX = 60;   // cells of path (2 m each)
+    static constexpr int   WAYON_CELLS_TICK = 160;
+    static constexpr float WAYON_HEAR_M = 200.0f;
+    struct WayOn {
+        unsigned entry = ~0u;          // levelEntries it was searched for
+        bool searching = false, placed = false;
+        int si = 0, sk = 0;            // the arrival cell, the search's origin
+        std::vector<int16_t> dist;     // cells of path, -1 unreached; (2 WAYON_MAX + 1)^2
+        std::vector<int> queue;
+        size_t head = 0;
+        uint32_t bestH = ~0u;          // the band's lowest hash so far
+        int bi = 0, bk = 0; bool bwest = false, haveBand = false;
+        int farD = -1, fi = 0, fk = 0; bool fwest = false;   // fallback: the farthest usable edge
+        float x = 0, z = 0;            // the placed exit's doorway point
+        bool los = false;              // in sight at the last scan
+    } wayOn;
+    void updateWayOn();
+    bool wayOnEdge(int ci, int ck, bool west);   // could this solid edge be made an exit?
+    bool finalLevel() const { return LEVEL_DEPTH[level] == NLEVELS - 1; }
+    float levelT = 0;                  // s on this level (updateWayOn)
     // The catch: the hunter starts a lunge from LUNGE_REACH, the lunge lasts
     // LUNGE_TIME with a warning, and only a lunge in progress can catch the
     // player, inside CATCH_REACH.
@@ -451,14 +475,15 @@ struct Sim {
     // Where the hunter spawns: the near band is inside fog range but out of
     // sight; the far band is beyond fog range.
     static constexpr float SPAWN_NEAR_MIN = 6.0f;
-    // With the way out paid for (wayOpen), the hunter guards the nearest exit
-    // (nearExit): a spawn goes beside it, out of the player's sight, when the
+    // On the last level (wayOpen), the hunter guards the way out (wayOn's
+    // exit, else nearExit): a spawn goes beside it, out of the player's sight, when the
     // player is GUARD_SPAWN_MIN m or more from it, and stays within
     // GUARD_LEASH m of that spot. It chases on sight inside GUARD_SIGHT m, or
     // when it hears the player (loudestNoise at the player reaches it). A
     // noise it hears that is not the player's (a tossed doubloon, the deck)
     // sends it to search there, which ends the guard. The way opening with the
-    // hunter away brings it back within GUARD_CALL s.
+    // hunter away (arriving on the last level) brings it back within
+    // GUARD_CALL s.
     static constexpr float GUARD_SPAWN_MIN = 14.0f, GUARD_LEASH = 3.5f, GUARD_SIGHT = 22.0f;
     static constexpr double GUARD_CALL = 6.0;
     bool wayWasOpen = false;   // wayOpen at the last tick, to call the guard once when it opens
@@ -1494,8 +1519,9 @@ struct Sim {
     const char *hunterName() const {
         return level == LEVEL_FUN ? "THE PARTYGOER" : level == 0 ? "PIRATE CLARK" : level == MOTION ? "AN ANIMATION" : "A SMILER";
     }
-    bool wayOpen() const { return coins >= ESCAPE_COST; }
-    bool exitNear = false;   // wayOpen and an exit in reach: the use key escapes
+    // On the last level the exits lead out, and the hunter guards one.
+    bool wayOpen() const { return finalLevel(); }
+    bool exitNear = false;   // on the last level, an exit in reach: walking through it escapes
     void spawnHunter();
     float lightAtPlayer();   // 0 dark .. 1 under a working fitting
     // The same at any point; `hunterDims` applies the hunter's dark area.

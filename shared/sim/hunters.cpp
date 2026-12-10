@@ -174,13 +174,16 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
 // round any corner, or out in the fog. The first two must be out of the
 // player's line of sight and inside fog range.
 void Sim::spawnHunter() {
-    // The way out paid for: wait beside the nearest exit, out of sight. No
-    // draw from grng here, so a run without 12 doubloons spawns as before.
-    if (wayOpen() && nearExit.found && portableHypot(nearExit.x - px, nearExit.z - pz) >= GUARD_SPAWN_MIN) {
+    // The last level: wait beside the way out (the placed exit, else the
+    // nearest the tone has found), out of sight. No draw from grng here, so
+    // every other level spawns as before.
+    const bool guardWay = wayOn.placed && world.storey == 0;
+    const float exitX = guardWay ? wayOn.x : nearExit.x, exitZ = guardWay ? wayOn.z : nearExit.z;
+    if (wayOpen() && (guardWay || nearExit.found) && portableHypot(exitX - px, exitZ - pz) >= GUARD_SPAWN_MIN) {
         const float off[5][2] = { { 0, 0 }, { 2.5f, 0 }, { -2.5f, 0 }, { 0, 2.5f }, { 0, -2.5f } };
         for (const auto &o : off) {
-            Vec2 s = world.findOpenSpot(nearExit.x + o[0], nearExit.z + o[1]);
-            if (portableHypot(s.x - nearExit.x, s.y - nearExit.z) > 4.0f) continue;
+            Vec2 s = world.findOpenSpot(exitX + o[0], exitZ + o[1]);
+            if (portableHypot(s.x - exitX, s.y - exitZ) > 4.0f) continue;
             if (world.lineOfSight(px, pz, s.x, s.y) || world.indoors(cellOf(s.x), cellOf(s.y))) continue;
             ent.x = s.x; ent.z = s.y;
             ent.st = EState::Stalk; ent.gaze = 0; ent.life = 0; ent.hp = 3; ent.stagger = 0; ent.gait = 0;

@@ -221,8 +221,9 @@ void Sim::updateExits(double now) {
         float doorZ = k * CELL + (west ? CELL * 0.5f : 0.0f);
         float ddx = px - doorX, ddz = pz - doorZ;
         if (ddx * ddx + ddz * ddz < 0.72f * 0.72f) {
-            // Walking through always goes on, whatever is carried. The escape
-            // is the use key at the door (exitInReach, useWhatIsNear).
+            // Walking through goes on to the next level; on the last one it is
+            // the way out (docs/run-structure.md).
+            if (finalLevel()) { escapeCount++; winRun(now); return; }
             play(Sfx::Win);
             escapeT = 6.0f; escapeCount++;
             bankRecords();
@@ -380,18 +381,26 @@ void Sim::scanExits() {
                 if (d < nearest) { nearest = d; nearExit.found = true; nearExit.x = x; nearExit.z = z; }
             }
     if (nearExit.found) nearExit.los = world.lineOfSight(px, pz, nearExit.x, nearExit.z);
+    if (wayOn.placed && world.storey == 0)
+        wayOn.los = portableHypot(wayOn.x - px, wayOn.z - pz) < EXIT_HEAR_M && world.lineOfSight(px, pz, wayOn.x, wayOn.z);
 }
 
 // Level from the distance now, bearing against the player's right vector now,
 // so turning pans it at once between scans.
+// The way on is heard out to WAYON_HEAR_M with the same curve, so a level
+// always has a direction; the louder of the two is the cue.
 void Sim::exitCue(float &lvl, float &pan) {
     lvl = 0; pan = 0;
-    if (!nearExit.found) return;
-    float d = portableHypot(nearExit.x - px, nearExit.z - pz);
-    if (d >= EXIT_HEAR_M) return;
-    float near = 1.0f - d / EXIT_HEAR_M;
-    lvl = near * near * (nearExit.los ? 1.0f : EXIT_THROUGH);
-    if (d > 0.01f) pan = clampf(((nearExit.x - px) * r2x + (nearExit.z - pz) * r2z) / d, -1.0f, 1.0f);
+    auto cue = [&](float x, float z, float reach, bool los) {
+        float d = portableHypot(x - px, z - pz);
+        if (d >= reach) return;
+        float near = 1.0f - d / reach, l = near * near * (los ? 1.0f : EXIT_THROUGH);
+        if (l <= lvl) return;
+        lvl = l;
+        pan = d > 0.01f ? clampf(((x - px) * r2x + (z - pz) * r2z) / d, -1.0f, 1.0f) : 0.0f;
+    };
+    if (nearExit.found) cue(nearExit.x, nearExit.z, EXIT_HEAR_M, nearExit.los);
+    if (wayOn.placed && world.storey == 0) cue(wayOn.x, wayOn.z, WAYON_HEAR_M, wayOn.los);
 }
 
 // A phantom of the level's hunter, at low sanity (PHANTOM_*). Placed only

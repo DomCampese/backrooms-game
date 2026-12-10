@@ -100,7 +100,8 @@ void Hud::deathCard(float timeF) {
         if (sim.deathT < 1.0f) rect(0, 0, sw, sh, fade(BLACK_RGBA, 1.0f - sim.deathT));
     } else rect(0, 0, sw, sh, fade({ 10, 3, 3, 255 }, 0.88f));
     textC(sim.deathTitle, sw / 2, sh / 3, hud(54), fade({ 178, 34, 24, 255 }, a));
-    textC(fmt("%s took you on %s", sim.deathBy, LEVELS[sim.deathLevel].name), sw / 2, sh / 3 + hud(74), hud(20),
+    textC(fmt("%s took you on %s   ·   level %d of %d", sim.deathBy, LEVELS[sim.deathLevel].name,
+              LEVEL_DEPTH[sim.deathLevel] + 1, NLEVELS), sw / 2, sh / 3 + hud(74), hud(20),
           fade({ 176, 132, 122, 255 }, a * 0.95f));
     textC(fmt("%02d:%02d   ·   %d m wandered   ·   %d hunter%s put down", (int)sim.deathTime / 60,
               (int)sim.deathTime % 60, sim.deathM, sim.deathKills, sim.deathKills == 1 ? "" : "s"),
@@ -172,7 +173,7 @@ void Hud::titleCard(float timeF) {
                       : "WASD move   /   SHIFT run   /   C squeeze   /   F flashlight",
              sh - hud(76), 16, muted);
     }
-    line(fmt("Bank %d doubloons to escape.", Sim::ESCAPE_COST), sh - hud(narrow ? 36 : 49), 16, muted);
+    line(fmt("Find the way on through %d levels. The last one leads out.", NLEVELS), sh - hud(narrow ? 36 : 49), 16, muted);
 }
 
 void Hud::play(double now, double elapsed, bool &everFlashed) {
@@ -215,7 +216,7 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
                       b.kills == 1 ? "" : "s", b.metres);
             textC(tb, sw / 2, sh / 3 + hud(98), hud(16), fade({ 150, 140, 105, 255 }, ta * 0.8f));
         }
-        textC(fmt("bank %d doubloons · fight what hunts you for them · then take a door out", Sim::ESCAPE_COST),
+        textC(fmt("follow the exit tone to the way on · %d levels down · the last exit leads out", NLEVELS),
               sw / 2, sh / 3 + hud(128), hud(16), fade({ 120, 200, 140, 255 }, ta * 0.75f));
     }
     if (sim.winT > 0) {   // escaped
@@ -241,10 +242,12 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         float a = clampf(sim.escapeT > 5.4f ? (6.0f - sim.escapeT) / 0.6f : sim.escapeT / 5.4f, 0, 1);
         rect(0, 0, sw, sh, fade(RGBA_WHITE, a * (sim.escapeT > 5.4f ? 0.9f : 0.12f)));
         textC("YOU FOUND AN EXIT", sw / 2, sh / 2 - hud(60), hud(48), fade({ 235, 228, 200, 255 }, a));
-        textC(fmt("...it leads to %s.  %d m wandered  ·  %d escape%s  ·  %s", LEVELS[sim.level].name,
-                  (int)sim.distWalked, sim.escapeCount, sim.escapeCount == 1 ? "" : "s",
-                  fmt("%02d:%02d", (int)elapsed / 60, (int)elapsed % 60).c_str()),
+        textC(fmt("...it leads to %s.  %d m wandered  ·  %s", LEVELS[sim.level].name,
+                  (int)sim.distWalked, fmt("%02d:%02d", (int)elapsed / 60, (int)elapsed % 60).c_str()),
               sw / 2, sh / 2 + hud(4), hud(18), fade({ 180, 170, 140, 255 }, a));
+        textC(sim.finalLevel() ? fmt("LEVEL %d OF %d  ·  THE LAST  ·  ITS EXIT LEADS OUT", NLEVELS, NLEVELS)
+                               : fmt("LEVEL %d OF %d", LEVEL_DEPTH[sim.level] + 1, NLEVELS),
+              sw / 2, sh / 2 + hud(36), hud(20), fade(sim.finalLevel() ? Rgba{ 120, 235, 145, 255 } : Rgba{ 235, 228, 200, 255 }, a));
     }
     if (sim.killT > 0) {
         float a = clampf(sim.killT / 3.0f, 0, 1);
@@ -297,7 +300,7 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         if (c.voiceT > 0 || c.searching)
             textC("a voice on the line, too faint to make out", sw / 2, sh - hud(190), hud(18), { 200, 196, 170, 220 });
         else if (sim.phoneWay(dist, eighth))
-            textC(fmt("the way out · %.0f m · %s", dist, WAY[eighth]), sw / 2, sh - hud(190), hud(18),
+            textC(fmt("%s · %.0f m · %s", sim.finalLevel() ? "the way out" : "the way on", dist, WAY[eighth]), sw / 2, sh - hud(190), hud(18),
                   fade({ 214, 222, 190, 230 }, fminf(1.0f, c.hintT / 3.0f)));
         else if (c.dead && c.hintT > Sim::PHONE_HINT_TIME - 4.0f)
             textC("the line went dead", sw / 2, sh - hud(190), hud(18), { 190, 180, 160, 210 });
@@ -477,14 +480,14 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         if (sim.keys > 0) text(fmt("keys  ×%d", sim.keys), hud(16), sh - hud(160), hud(16), { 214, 186, 110, 190 });
         // These four lines are placed in unscaled pixels, as the Web build
         // always placed them.
-        if (sim.coins > 0 || sim.wayOpen() || sim.bank > 0)   // doubloons pay for the exit (ESCAPE_COST)
+        if (sim.coins > 0 || sim.bank > 0)
             // With empty hands (1) the fire button tosses one (Sim::tossCoin).
             // Banked doubloons (an ATM's balance) do not count until drawn out.
-            raw(fmt("doubloons  ×%d / %d%s%s", sim.coins, Sim::ESCAPE_COST,
+            raw(fmt("doubloons  ×%d%s%s", sim.coins,
                     sim.weapon == WEAPON_HANDS && sim.coins > 0 ? (in.touch ? "  · FIRE tosses one" : "  · click tosses one") : "",
                     sim.bank > 0 ? fmt("  · %d banked", sim.bank).c_str() : ""),
                 16, sh - 116, 16,
-                sim.wayOpen() ? Rgba{ 120, 230, 140, 210 } : Rgba{ 214, 178, 92, 170 });
+                Rgba{ 214, 178, 92, 170 });
         raw(fmt("3  almond water  ×%d", sim.almond), 16, sh - 94, 16,
             sim.almond > 0 ? Rgba{ 150, 190, 235, 170 } : dimc);
         if (sim.hasRevolver)   // not listed until found
@@ -521,11 +524,10 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
             hud(16), sh - hud(28), hud(16),
             sim.weapon == WEAPON_DECK ? (sim.deck.playing ? Rgba{ 205, 150, 235, 220 } : selc) : dimc);
     }
-    if (sim.wayOpen() && sim.winT <= 0 && sim.deathT <= 0 && sim.escapeT <= 0) {   // enough doubloons: find an exit
-        const char *t = sim.level == 0 ? "the walls know you now  ·  find one to leave by"
-                                       : "the doors know you now  ·  find one to leave by";
-        float pl = 0.55f + 0.45f * sinf((float)now * 2.5f);
-        textC(t, sw / 2, hud(70), hud(20), fade({ 120, 235, 145, 255 }, pl));
+    // The last level: for its first 14 s, say that its exits lead out.
+    if (sim.wayOpen() && sim.levelT < 14.0f && sim.winT <= 0 && sim.deathT <= 0 && sim.escapeT <= 0) {
+        float pl = (0.55f + 0.45f * sinf((float)now * 2.5f)) * clampf((14.0f - sim.levelT) / 2.0f, 0, 1);
+        textC("the last level  ·  its exits lead out", sw / 2, hud(70), hud(20), fade({ 120, 235, 145, 255 }, pl));
     }
     // No health bar. A hit flashes the screen edges red, and they stay red while
     // the player is wounded. When the red is gone, a hit is survivable again.
@@ -638,9 +640,8 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     // Above the breath bar when it shows, or the two overlap.
     const bool breathBar = (sim.headUnder || sim.breath < 0.995f) && sim.deathT <= 0;
     if (coverLine) textC(coverLine, sw / 2, sh - hud(breathBar ? 82 : 62), hud(14), coverCol);
-    if (sim.exitNear) {   // enough doubloons at an exit: the use key escapes (before the phone in useWhatIsNear too)
-        textC(fmt("%s · leave the backrooms    walk through · go deeper", in.touch ? "USE" : "E"),
-              sw / 2, sh / 2 + hud(46), hud(14), { 236, 248, 236, 235 });   // near white: the exit glows green behind it
+    if (sim.exitNear) {   // an exit on the last level: walking through it escapes
+        textC("walk through · leave the backrooms", sw / 2, sh / 2 + hud(46), hud(14), { 236, 248, 236, 235 });   // near white: the exit glows green behind it
     } else if (sim.phoneNear) {   // a ringing phone the use key would answer; it comes first in useWhatIsNear too
         textC(fmt("%s · answer the phone", in.touch ? "USE" : "E"), sw / 2, sh / 2 + hud(46), hud(14), { 214, 200, 160, 170 });
     } else if (sim.breakerNear != Sim::BreakerUse::None) {   // a breaker panel; second in useWhatIsNear too
