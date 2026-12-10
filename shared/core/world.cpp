@@ -1661,6 +1661,23 @@ void World::rebuildChunk(int cx, int cz) {
     staleChunks.push_back({ qs, cx, cz });
 }
 
+void World::setLightsOff(const std::vector<FittingRef> &off) {
+    std::unordered_set<uint64_t> keys;
+    for (const FittingRef &f : off) keys.insert(fittingKey(f.gx, f.gz, f.storey));
+    // A fitting is drawn by the chunk its centre falls in (layout.cpp, fittings).
+    const float ls = LEVEL_RULES[level].ls;
+    auto rebake = [&](const FittingRef &f) {
+        if (f.storey != qs) return;
+        rebuildChunk((int)floorf((f.gx * ls + ls * 0.5f) / CHUNK), (int)floorf((f.gz * ls + ls * 0.5f) / CHUNK));
+    };
+    for (const FittingRef &f : off)
+        if (!lightsOffKeys.count(fittingKey(f.gx, f.gz, f.storey))) rebake(f);
+    for (const FittingRef &f : lightsOff)
+        if (!keys.count(fittingKey(f.gx, f.gz, f.storey))) rebake(f);
+    lightsOff = off;
+    lightsOffKeys.swap(keys);
+}
+
 void World::shiftEdge(int ci, int ck, bool west) {
     if (!shifted.insert(edgeKey(ci, ck, west)).second) return;   // already shifted
     // Rebake both chunks that draw the edge, or the wall exists from one side
@@ -1992,10 +2009,27 @@ void World::buildOccupancy(int originI, int originK, int n, unsigned char *out) 
             o[0] = v; o[1] = o[2] = o[3] = 0;
         }
     memset(out + (size_t)n * n * 4, 0, (size_t)n * n * 4);   // the fitting masks, below
-    if (storeyH <= 0.0f) return;
+    // A fitting a wall switch has turned off is missing like one over an
+    // opening, on any level: the shader then leaves it out of the sum.
+    bool switchedOff = false;
+    {
+        const float lsw = LEVEL_RULES[level].ls;
+        for (const FittingRef &f : lightsOff) {
+            if (f.storey != storey) continue;
+            int x = (int)floorf((f.gx * lsw + lsw * 0.5f) / CELL + 0.5f) - originI;
+            int z = (int)floorf((f.gz * lsw + lsw * 0.5f) / CELL + 0.5f) - originK;
+            if (x < 0 || z < 0 || x >= n || z >= n) continue;
+            out[(z * n + x) * 4] |= OCC_NO_FITTING;
+            switchedOff = true;
+        }
+    }
+    // Without storeys or switched-off fittings the masks stay zero and bit 6
+    // clear: the shader sums all nine everywhere.
+    if (storeyH <= 0.0f && !switchedOff) return;
     // The storeys below (byte 1) and above (byte 2): read what is loaded and
     // generate nothing. Their overlays are left out; only your storey changes.
     for (int rel = -1; rel <= 1; rel += 2) {
+        if (storeyH <= 0.0f) break;
         auto &m = layer(storey + rel);
         const int ch = rel < 0 ? 1 : 2;
         auto peek = [&](int ci, int ck) -> const ChunkData * {
@@ -2172,6 +2206,8 @@ void World::unloadAll() {
     shifted.clear();   // a new level starts with no shifted walls and every door open
     shutDoors.clear();
     lockedDoors.clear();
+    lightsOff.clear();
+    lightsOffKeys.clear();
     for (auto &kv : chunks) staleChunks.push_back({ storey, keyX(kv.first), keyZ(kv.first) });
     chunks.clear();
     for (auto &lv : layers)

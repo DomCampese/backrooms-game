@@ -850,6 +850,38 @@ Pcm makeNotePaper()
     return toPcm(d, 0.6f);
 }
 
+// LightSwitch: a wall rocker switch, 0.12 s. Two clicks: the press at 5 ms
+// (a 1.2 ms noise burst into two-pole resonators at 3.4 kHz, pole radius
+// 0.985, and 1.6 kHz, 0.97) and the snap over centre at 23 ms (a 0.8 ms burst
+// into 4.6 kHz, 0.985, and 2.2 kHz, 0.975, 1.3 times as loud), each with the
+// same burst one-pole low-passed at 700 Hz at 0.4 for the plate against the
+// wall. Both start after toPcm's 4 ms fade-in. Peak 0.7.
+Pcm makeLightSwitch()
+{
+    Rng r(0x5A17CULL);
+    const int n = (int)(0.12f * SAMPLE_RATE);
+    std::vector<float> d(n, 0.0f);
+    struct Click { float at, burst, amp, f1, r1, f2, r2; };
+    const Click clicks[2] = { { 0.005f, 0.0012f, 1.0f, 3400.0f, 0.985f, 1600.0f, 0.97f },
+                              { 0.023f, 0.0008f, 1.3f, 4600.0f, 0.985f, 2200.0f, 0.975f } };
+    for (const Click &c : clicks) {
+        const int i0 = (int)(c.at * SAMPLE_RATE), burst = (int)(c.burst * SAMPLE_RATE) + 1;
+        const float w1 = TAU * c.f1 / SAMPLE_RATE, w2 = TAU * c.f2 / SAMPLE_RATE;
+        const float lpk = 1.0f - expf(-TAU * 700.0f / SAMPLE_RATE);
+        float a1 = 0, a2 = 0, b1 = 0, b2 = 0, lp = 0;
+        for (int i = i0; i < n; i++) {
+            const float x = i - i0 < burst ? (r.f01() * 2.0f - 1.0f) : 0.0f;
+            const float ya = x * (1.0f - c.r1) + 2.0f * c.r1 * cosf(w1) * a1 - c.r1 * c.r1 * a2;
+            a2 = a1; a1 = ya;
+            const float yb = x * (1.0f - c.r2) + 2.0f * c.r2 * cosf(w2) * b1 - c.r2 * c.r2 * b2;
+            b2 = b1; b1 = yb;
+            lp += (x - lp) * lpk;
+            d[i] += c.amp * (ya * 6.0f + yb * 3.0f + lp * 0.4f);
+        }
+    }
+    return toPcm(d, 0.7f);
+}
+
 // GlassStep: a shoe on broken tube glass, 0.3 s. A low-passed noise thud
 // (one-pole at 300 Hz, decay 40 per second) for the heel, then 9-14 cracks
 // between 5 and 160 ms, each a 1.5 ms noise burst into two resonators at
@@ -2235,6 +2267,7 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::Exhale:    return { 1, 1.0f, 0.5f };
     case Sfx::HoldBreath: return { 1, 1.0f, 0.6f };
     case Sfx::NotePaper:  return { 1, 1.0f, 0.7f };
+    case Sfx::LightSwitch: return { 1, 1.0f, 0.75f };
     case Sfx::DrainRun:   return { 2, 1.0f, 0.6f };
     case Sfx::DrainStart: return { 1, 1.0f, 0.7f };
     case Sfx::TrapSnap:   return { 1, 1.0f, 0.85f };
@@ -2317,6 +2350,7 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::GlassBreak:     return makeGlassBreak();
     case Sfx::HoldBreath:     return makeHoldBreath();
     case Sfx::NotePaper:      return makeNotePaper();
+    case Sfx::LightSwitch:    return makeLightSwitch();
     case Sfx::DrainRun:       return makeDrainRun(variant);
     case Sfx::DrainStart:     return makeDrainStart();
     case Sfx::TrapSnap:       return makeTrapSnap();

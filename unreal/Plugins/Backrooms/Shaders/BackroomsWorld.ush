@@ -286,7 +286,9 @@ float3 BRRoomLight(FBRUniforms U, inout FBRFrag F, Texture2D Occ, float3 P, floa
 	float Shin = lerp(20.0, 210.0, F.Gloss);
 	float3 R = reflect(-V, N);
 	float2 ShP = P.xz + normalize(F.FragN).xz * 0.16;
-	int Own = U.StoreyH > 0.0 ? BROccAt(U, F, Occ, int2(floor(ShP * 0.5))) : 0;
+	// Every level: a fitting a wall switch has turned off sets bit 6 near it
+	// (World::buildOccupancy), as an opening does on the storeyed levels.
+	int Own = BROccAt(U, F, Occ, int2(floor(ShP * 0.5)));
 	int OwnMask = 511, UpMask = 0;
 	if ((Own & BR_OCC_NEAR_OPENING) != 0)
 	{

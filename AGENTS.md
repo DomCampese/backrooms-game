@@ -684,6 +684,9 @@ Clark, the Partygoer and the Animation are unchanged.
   `Hidden` and is due back `SMILER_RETURN` (8 s) later (`Entity::litT`).
 - `inSmilerLight` (set in `updateEntity` while the hunter is out) drives the
   HUD's cover line "[ in the light · it will not come in ]".
+- **It turns lights off at the wall switches** to get at a player in light
+  (December 2026; "Light switches", `smilerToSwitch`).
+
 - walk-l0-l2.trace plays back unchanged: its Level 1 stretch has no hunter
   near a lit edge.
 
@@ -3050,6 +3053,91 @@ a player learns them.
 - No rng, and the new fields are not in the trace digest; walk-l0-l2.trace
   plays back unchanged. `wallEdgeBare` only reads, so the contract goldens
   are unchanged.
+
+# Light switches (December 2026)
+
+Levels 0 and 1, LEVEL FUN, the theater and the casino have light switches
+beside their doorways. The use key turns the room's lights off or on, and on
+the Smiler's levels the Smiler walks to a switch and turns off a light that
+keeps it out (`Sim::switchAt`, `switchRoom`, `flipSwitch`,
+`smilerToSwitch`, shared/sim/lights.cpp).
+
+- **Where a switch is, is a hash in the sim**, of the edge with `pickupSalt`:
+  a bare solid edge (core's `wallEdgeBare`, from the notes) whose neighbour
+  along the same wall line is a doorway (`WALL_DOOR`, `WALL_SHUT` or
+  `WALL_LOCKED`), one in `switchOdds(level)` (12, 5, -, 9, 1, 6 for Levels
+  0-5), on the side bit 5 picks, `SWITCH_FROM_JAMB` (0.16 m) from the shared
+  corner and `SWITCH_Y` (1.2 m) over the floor. The side cell must have floor
+  and no prop, pillar or pool, and not be an auditorium. 2.2-3.8 a chunk on
+  every level at seeds 1337, 7 and 99 over 64 chunks. A switch whose room has
+  no working fitting is not placed.
+- **Its room** (`switchRoom`) is a flood from the cell it faces into, through
+  `WALL_NONE` edges only, at most `SWITCH_ROOM_CELLS` (64), each cell centre
+  within max(`SWITCH_ROOM_M` (8 m), the grid pitch) of the switch. A fitting is
+  in it when two of the four cells round its centre are; fittings missing for
+  another reason (an opening, the Manila Room, an auditorium) are left out.
+  4.4 fittings a switch on Level 0, 1.3-1.9 elsewhere. The list is taken when
+  the switch goes off and kept (`SwitchOff`), so a wall that shifts later does
+  not change what turns back on.
+- **Which fittings are off is core's `World::lightsOff`** (grid index and
+  absolute storey), set from every switch that is off by `setLightsOff`, which
+  rebakes the chunk of each fitting that changed; the sim sets
+  `shadowsStale`. `unloadAll` clears it, so a new level starts with every light
+  on. `fittingFor` reports such a fitting as `FittingGap::SwitchedOff`, so:
+  - the mesher builds it with its luminous faces as a plain opal diffuser in
+    the props slot (vertex alpha 254), which neither the shader's panel path
+    nor Unreal's glow lights;
+  - the sim's `lightAt` skips it, so `inShadow`, `smilerBarred` and the
+    Smiler's burn follow;
+  - Unreal's `ABackroomsLightsActor` skips it (the rebake drops its cached
+    fittings through `DropChunk`), so the Unreal look needs no platform code;
+  - `buildOccupancy` sets `OCC_NO_FITTING` at its corner on the player's
+    storey, and computes bit 6 and the fitting masks whenever one is off, on
+    any level. With nothing off on a level without storeys it returns as
+    before, so the contract golden's occupancy hashes are unchanged.
+- **The shader reads the occupancy byte on every level** (`own` in
+  `roomLight`, web/src/shaders.cpp, and `Own` in `BRRoomLight`,
+  BackroomsWorld.ush). It was read only when `uStoreyH > 0`, so a switched-off
+  fitting on Level 1 still lit the room. It costs one texel fetch per fragment
+  on the levels without storeys. `lightAtCPU` checks `OCC_NO_FITTING` on every
+  level for the same reason. The specular lobe does not check the masks (as
+  for openings), but every level with switches has floor gloss under the
+  0.10 cut.
+- **The use key** within `SWITCH_REACH` (1.4 m), in front of it, within a
+  metre of its floor and aimed within `SWITCH_AIM_COS` (0.9, 26 degrees) of
+  it flips it. The aim keeps the doorway beside it from losing the use key: a
+  player looking at the door is about 40 degrees off the switch. It is after
+  the Usher and before the notes and `useDoor` in `useWhatIsNear`, and the HUD
+  line ("E · turn the lights off" or "on") is before the note's. A flip is
+  `SWITCH_NOISE` (6 m) for `SWITCH_NOISE_TIME` (0.3 s) in `loudestNoise`.
+- **The Smiler and the switches** (`smilerToSwitch`, called from
+  `hunterChase` and `hunterStalk`). When its waypoint or the player is barred
+  by light it looks, every `SMILER_SWITCH_SCAN` (0.5 s), for the nearest switch
+  that is on within `SMILER_SWITCH_R` (16 m) that controls a working fitting
+  within `lightAt`'s reach of the barred point, and walks to the point
+  `SWITCH_STAND` (0.55 m) out from it. A switch is inside its lit room, so on
+  the way it does not stop at the edge of the light, and it is sent away after
+  `SMILER_SWITCH_BURN` (2 s) in light instead of `SMILER_BURN` (0.6 s).
+  Requiring a dark standing point first, it reached a switch in 10 of 49
+  scratch trials; now 37 of 52. Within `SMILER_SWITCH_REACH` (0.9 m) it turns
+  the switch off, plays `Sfx::LightSwitch` panned and scaled by distance, and
+  the HUD says "a switch clicked · the lights went out" for
+  `SWITCH_HEARD_TIME` (3 s). Then `SMILER_SWITCH_GAP` (6 s) before the next,
+  and it gives up on one after `SMILER_SWITCH_GIVEUP` (15 s). No rng.
+- **Drawn by `sceneDraws` within 9 cells**: a cream plate 80 x 120 mm, a dark
+  slot and a rocker shifted up when on and down when off, lit by `propLum`.
+  Both builds draw it with no platform code.
+- **`Sfx::LightSwitch`** (`makeLightSwitch`, port/sounds.cpp): two noise
+  bursts 18 ms apart into pairs of resonators (3.4/1.6 kHz, then 4.6/2.2 kHz),
+  0.12 s. It sits after `NotePaper` in the enum, not at the end; nothing after
+  `HoldBreath` plays in walk-l0-l2.trace. **`toPcm` fades the first and last
+  4 ms of every clip**, so a transient there is lost: with the press at 0 ms
+  the clip peaked at 0.24 of full scale instead of 0.7. The press starts at
+  5 ms.
+- None of it draws from `grng` and the new fields are not in the trace digest;
+  walk-l0-l2.trace presses no use key at a switch and plays back unchanged.
+  `lightsOff` is empty unless a switch is off, so the contract goldens are
+  unchanged.
 
 # Level 94 (November 2026)
 

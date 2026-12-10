@@ -53,6 +53,7 @@ enum class Sfx : uint8_t {
     // insert elsewhere do not touch the same line. Nothing after HoldBreath
     // plays in walk-l0-l2.trace.
     NotePaper,        // a note pinned to a wall taken in hand and unfolded (Sim::readNote)
+    LightSwitch,      // a wall light switch flipped (Sim::flipSwitch)
     // The tiles sit here, not at the end, so this branch and the open ones that
     // append do not touch the same line. Nothing after them plays in
     // walk-l0-l2.trace.

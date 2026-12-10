@@ -574,6 +574,17 @@ AGENTS.md has the module map file by file.
   The notes move with the visit, like the loose items.
 
   <p align="center"><img src="docs/note.png" width="420" alt="A note pinned to a Level 0 wall, open on screen"></p>
+- **Light switches.** Levels 0 and 1, LEVEL FUN, the theater and the casino
+  have light switches on the wall beside their doorways, two or three a
+  chunk. Look at one within 1.4 m and press E (USE on touch) to turn that
+  room's lights off or on. A dark room puts you in shadow, where a chasing
+  hunter sees you only within 9 m. The Smiler will not enter light, so on
+  its levels a lit room keeps it out, but it can walk to a switch and turn
+  the lights off: you hear the click, the HUD says "a switch clicked · the
+  lights went out", and the room goes dark. Turning them back on while it
+  is in the room sends it away. Every light is on again on a new level.
+
+  <p align="center"><img src="docs/light_switch.png" width="720" alt="A Level 0 room with its lights on, and the same room after its switch is turned off"></p>
 - **Three card poker and roulette.** The casino's card tables hold one of
   three games. At a poker table E antes one doubloon and deals three
   cards; E again plays one more doubloon and shows the dealer's hand, and

@@ -448,6 +448,10 @@ void Sim::useWhatIsNear() {
     if (truckInReach(ta, tb)) { takeFromTruck(ta, tb); return; }   // and its almond water trucks
     if (usherInReach() && usher.paidT <= 0) { tipUsher(stepNow); return; }   // the theater's Usher
     {
+        LightSwitch sw;   // a light switch beside a doorway (lights.cpp), aimed at
+        if (switchInReach(sw)) { flipSwitch(sw, false); return; }
+    }
+    {
         WallNote n;   // a note pinned to a wall (notes.cpp); before the door it is beside
         if (noteInReach(n)) { readNote(n); return; }
     }

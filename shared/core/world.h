@@ -587,6 +587,23 @@ struct World {
     // Shut doorways the player has locked with a key: a WALL_SHUT edge in this
     // set reads as WALL_LOCKED. Cleared with the level (unloadAll).
     std::unordered_set<uint64_t> lockedDoors;
+    // Light fittings a wall switch has turned off (Sim::flipSwitch,
+    // shared/sim/lights.cpp), by grid index and absolute storey. fittingFor
+    // reports them FittingGap::SwitchedOff, so the mesher draws them unlit, the
+    // sim's lightAt and Unreal's lights skip them, and buildOccupancy marks them
+    // OCC_NO_FITTING for the shader. Cleared with the level (unloadAll).
+    struct FittingRef { int gx, gz, storey; };
+    std::vector<FittingRef> lightsOff;
+    std::unordered_set<uint64_t> lightsOffKeys;
+    static uint64_t fittingKey(int gx, int gz, int st) {
+        return key(gx, gz) ^ ((uint64_t)(uint32_t)st * 0x9E3779B97F4A7C15ULL);
+    }
+    bool fittingOff(int gx, int gz) const {
+        return !lightsOffKeys.empty() && lightsOffKeys.count(fittingKey(gx, gz, qs)) != 0;
+    }
+    // Replace the set, and rebake the chunk of every fitting on this storey
+    // that turned on or off.
+    void setLightsOff(const std::vector<FittingRef> &off);
     // Edges are per storey: the edge directly above is a different edge. Storey
     // 0 keys as a one-storey world did.
     uint64_t edgeKey(int ci, int ck, bool west) const {

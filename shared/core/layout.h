@@ -112,6 +112,7 @@ enum class FittingGap : uint8_t {
     ManilaRoom,     // inside the Manila Room, which the chandelier lights (uRoomMask)
     Auditorium,     // over an auditorium, which its screen lights (uRoomMask)
     Unlit,          // a level with no fittings at all (Level 94): every tube is dead
+    SwitchedOff,    // a wall switch has turned it off (World::lightsOff): drawn unlit
 };
 
 // A light fitting on the level's grid (LevelRules::ls). The static state comes

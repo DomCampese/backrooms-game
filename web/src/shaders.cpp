@@ -363,9 +363,11 @@ vec3 roomLight(vec3 P, vec3 N){
     // World::buildOccupancy): a byte per storey, and the ninth bits in alpha.
     // A fitting a storey up shines down the hole exactly where it exists up
     // there and is missing here, because a hole above is an opening below.
-    // Only near an opening (bit 6). Everywhere else, nearly every fragment,
-    // is the plain nine-panel sum, for one extra fetch.
-    int own = uStoreyH > 0.0 ? occAt(ivec2(floor(shP * 0.5))) : 0;
+    // Only near an opening or a fitting a wall switch has turned off (bit 6).
+    // Everywhere else, nearly every fragment, is the plain nine-panel sum, for
+    // one extra fetch. Read on every level: switches are not only on storeyed
+    // ones.
+    int own = occAt(ivec2(floor(shP * 0.5)));
     int ownMask = 511, upMask = 0;
     if ((own & @OCC_NEAR_OPENING@) != 0){
         int n = int(uOccN);

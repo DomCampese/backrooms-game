@@ -439,6 +439,7 @@ LightFitting fittingFor(World &w, const ChunkData &d, int cx, int cz, int gx, in
             & VF_OPENUP)
             f.gap = FittingGap::UnderOpening;
     }
+    if (f.gap == FittingGap::None && w.fittingOff(gx, gz)) f.gap = FittingGap::SwitchedOff;
     f.ceilingY = w.ceilY((int)floorf(lx / CELL), (int)floorf(lz / CELL));
     f.pos = { lx, f.ceilingY - LIGHT_DROP, lz };
     f.turned = (ih((int)floorf(lx / ls), (int)floorf(lz / ls), w.sseed() ^ 0xBA77u) & 1) != 0;

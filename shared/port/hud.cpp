@@ -313,6 +313,9 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         if (sim.canAlarmWay(dist, eighth))
             textC(fmt("a can fell over · %.0f m · %s", dist, WAY[eighth]), sw / 2, sh - hud(214), hud(18),
                   fade({ 236, 190, 150, 230 }, fminf(1.0f, sim.canAlarmT / 2.0f)));
+        if (sim.switchHeardT > 0)   // the Smiler put a light out (lights.cpp)
+            textC("a switch clicked · the lights went out", sw / 2, sh - hud(262), hud(18),
+                  fade({ 214, 206, 180, 220 }, fminf(1.0f, sim.switchHeardT / 1.0f)));
         if (sim.canNear && sim.crouchCur <= Sim::CAN_PICK_CROUCH && sim.emptyCans < Sim::CAN_CARRY)
             textC(fmt("crouch (%s) over the can to pick it up · walking into it knocks it over", in.touch ? "DUCK" : "CTRL"),
                   sw / 2, sh / 2 + hud(86), hud(13), { 190, 200, 210, 140 });
@@ -629,6 +632,9 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
                   { 214, 196, 150, 170 });
     } else if (sim.truckNear) {   // an almond water truck with a can on its counter (Level 94)
         textC(fmt("%s · take the almond water", in.touch ? "USE" : "E"), sw / 2, sh / 2 + hud(46), hud(14), { 200, 214, 220, 160 });
+    } else if (sim.switchNear) {   // a light switch beside a doorway (lights.cpp), aimed at; before the door
+        textC(fmt("%s · turn the lights %s", in.touch ? "USE" : "E", sim.switchNearOff ? "on" : "off"), sw / 2,
+              sh / 2 + hud(46), hud(14), { 214, 206, 180, 170 });
     } else if (sim.noteNear && sim.reading.t <= 0) {   // a note pinned to a wall (notes.cpp); before the door
         textC(fmt("%s · read the note%s", in.touch ? "USE" : "E", sim.noteNearRead ? " again" : ""), sw / 2,
               sh / 2 + hud(46), hud(14), { 214, 206, 180, 170 });
