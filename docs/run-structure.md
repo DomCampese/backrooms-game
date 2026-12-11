@@ -62,8 +62,8 @@ last level's exit is the way out. Death ends the run.
 
 | slice | what changes | status |
 |---|---|---|
-| 1 | The placed exit on every level; the exit tone hears it across the level; the last level's exit wins; the toll removed; the depth on the HUD and the cards; the hunter guards the final exit | this PR |
-| 2 | A level clock: hunter spawn gaps shrink with time on the level and with depth | planned |
+| 1 | The placed exit on every level; the exit tone hears it across the level; the last level's exit wins; the toll removed; the depth on the HUD and the cards; the hunter guards the final exit | done (#254) |
+| 2 | A level clock: hunter spawn gaps shrink with time on the level and with depth | this PR |
 | 3 | Resources: what doubloons buy along the way; tapes, keys, cans and the bank merged or cut | planned |
 | 4 | Between runs: what a death keeps | planned |
 
@@ -90,3 +90,36 @@ last level's exit is the way out. Death ends the run.
 - **The end**: `updateExits` calls `winRun` instead of `applyLevel` on the
   last level (`finalLevel()`). `wayOpen()` is `finalLevel()`, so the hunter's
   guard of the way out now happens on the last level.
+
+## Slice 2 in detail
+
+- **Pressure** (`Sim::pressure()`, sim.h): exactly 1 for `PRESSURE_GRACE`
+  (45 s) after arriving on a level (`levelT`, reset by `updateWayOn`), then
+  1 + (`PRESSURE_RATE` + `PRESSURE_DEPTH` x depth) x minutes past the grace,
+  capped at `PRESSURE_MAX` (4). `PRESSURE_RATE` is 0.25, `PRESSURE_DEPTH`
+  0.10, so the rate is 0.25 per minute on Level 0 and 0.85 on LEVEL FUN. It
+  reaches 4 at 12 min past the grace on Level 0, 4.6 min on Level 1 and
+  3.5 min on LEVEL FUN.
+- **What it scales**: `Sim::hunterGap(secs)` divides the wait the hunter
+  sets when it goes `Hidden` after a stalk times out, a search is lost, a
+  flee ends, it dies, it gives up on a braced door, or it does not follow
+  the player to another storey. The draws from `grng` are the same; only
+  the result is divided, so the random stream is unchanged.
+- **What it does not scale**: the arrival timers (`now + 30` and so on on a
+  level entry), the special calls that already pull the spawn forward
+  (blackouts ending, the guard call, the audience, shots, flares), the
+  minimums that push it back (`LIFT_LOSE`), `SMILER_RETURN` and Level 94's
+  `NIGHT_RETURN`. The Usher, the Mannequin and the lurker are not hunters
+  and are not scaled.
+- **Telling the player**: the note line says "it comes back sooner the
+  longer you stay. find the way on." when pressure reaches 1.5, and "it is
+  hardly ever gone now. find the way on." at 2.5 (`pressureWarned`, once
+  each per level). Level 0 has a wall note stating the rule.
+- **Measured** (scratch test: the player moved 300 m every 30 s, so the
+  hunter loses them; mean seconds it stayed away, seeds 1337, 7 and 99):
+  on Level 0 seed 99, 56 s, 67 s, 58 s and 55 s in successive 5-minute
+  windows on main, 37 s, 36 s, 24 s and 14 s with the clock. In the casino
+  (depth 3), 14-34 s on main, 8-10 s after the first five minutes with the
+  clock.
+- The golden trace spends under 20 s on each level, inside the grace, so
+  it replays unchanged.

@@ -355,7 +355,7 @@ void Sim::changeStorey(int dir, double now) {
             ent.wpx = ent.x; ent.wpz = ent.z; ent.repathT = 0;
         } else {
             ent.st = EState::Hidden;
-            ent.nextSpawn = now + 25 + grng.f01() * 25;
+            ent.nextSpawn = now + hunterGap(25 + grng.f01() * 25);
         }
     }
     shadowsStale = true;

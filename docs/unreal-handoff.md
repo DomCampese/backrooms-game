@@ -443,6 +443,11 @@ within a few seconds. Follow it to an exit 80-120 m away. Walking through
 it shows "LEVEL 2 OF 7". On LEVEL FUN (F3, then N, until it shows), the
 exits glow green, and walking through one shows the escape card.
 
+The level clock (December 2026, AGENTS.md "The level clock") is sim only:
+no Unreal code and no new file. On the Mac: stay on Level 0 past about
+3 min; the note line says "it comes back sooner the longer you stay", and
+Clark's absences after he loses you get shorter.
+
 ## Not done yet
 
 What the seams leave for the port, or for the Web build before it.

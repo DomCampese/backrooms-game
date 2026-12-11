@@ -342,6 +342,11 @@ AGENTS.md has the module map file by file.
   walks to the last place it saw or heard you, then checks each piece of
   cover within 8 m of it, nearest first, stopping 1 s at each. It gives up
   after 10 s without seeing or hearing you.
+- **The level clock.** For the first 45 s on a level the hunter's timings
+  are as above. After that, each time it goes away it comes back sooner: the
+  wait is divided by a factor that grows by 0.25 a minute on Level 0 and 0.1
+  a minute more for each level deeper (0.85 a minute on LEVEL FUN), up to 4.
+  The note line says so at 1.5 and at 2.5. Leaving the level resets it.
 - **Shadow.** In a chase the hunter sees you from 30 m in a lit spot, but only
   from 9 m where no working ceiling light reaches you, unless your flashlight
   is on. The HUD says "[ in shadow ]" while a hunter is out and you are in
