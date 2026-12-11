@@ -354,6 +354,21 @@ struct Sim {
     bool wayOnEdge(int ci, int ck, bool west);   // could this solid edge be made an exit?
     bool finalLevel() const { return LEVEL_DEPTH[level] == NLEVELS - 1; }
     float levelT = 0;                  // s on this level (updateWayOn)
+    // The level clock (docs/run-structure.md, slice 2). For PRESSURE_GRACE s
+    // after arriving, pressure is exactly 1. After that it rises linearly by
+    // PRESSURE_RATE + PRESSURE_DEPTH x depth per minute, to at most
+    // PRESSURE_MAX. Each gap the hunter waits before coming back
+    // (hunterGap) is divided by it. Arrival timers are not scaled.
+    static constexpr float PRESSURE_GRACE = 45.0f;    // s
+    static constexpr float PRESSURE_RATE  = 0.25f;    // per minute, at depth 0
+    static constexpr float PRESSURE_DEPTH = 0.10f;    // per minute, per level of depth
+    static constexpr float PRESSURE_MAX   = 4.0f;
+    float pressure() const {
+        float over = fmaxf(0.0f, levelT - PRESSURE_GRACE) / 60.0f;
+        return fminf(PRESSURE_MAX, 1.0f + (PRESSURE_RATE + PRESSURE_DEPTH * (float)LEVEL_DEPTH[level]) * over);
+    }
+    double hunterGap(double secs) const { return secs / (double)pressure(); }
+    int pressureWarned = 0;            // pressure steps announced this level (updateEntity)
     // The catch: the hunter starts a lunge from LUNGE_REACH, the lunge lasts
     // LUNGE_TIME with a warning, and only a lunge in progress can catch the
     // player, inside CATCH_REACH.

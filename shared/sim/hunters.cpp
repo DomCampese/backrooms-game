@@ -35,6 +35,16 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
         deckNoteT = 3.0f; deckNote = "something has gone to wait by the way out.";
     }
     wayWasOpen = wayOpen();
+    // The level clock's two steps are announced once each per level.
+    {
+        const float step = pressureWarned == 0 ? 1.5f : 2.5f;
+        if (pressureWarned < 2 && pressure() >= step && !inMenu && deathT <= 0) {
+            pressureWarned++;
+            deckNoteT = 3.5f;
+            deckNote = pressureWarned == 1 ? "it comes back sooner the longer you stay. find the way on."
+                                           : "it is hardly ever gone now. find the way on.";
+        }
+    }
     ent.stagger = fmaxf(0.0f, ent.stagger - dt);
     entDist = 1e9f;
     if (ent.st == EState::Hidden) {
@@ -101,7 +111,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
                 hunterNotice(px, pz);
                 if (level == MOTION) play(Sfx::Cackle).atVolume(clampf(1.4f / (1.0f + 0.02f * entDist * entDist), 0.25f, 0.9f));
             }
-            else if (!ent.guarding && ent.life > STALK_TIME && !entVisible) ent.st = EState::Hidden, ent.nextSpawn = now + 18 + grng.f01() * 35;
+            else if (!ent.guarding && ent.life > STALK_TIME && !entVisible) ent.st = EState::Hidden, ent.nextSpawn = now + hunterGap(18 + grng.f01() * 35);
         }
         if (ent.st == EState::Chase && hunterChase(dt, now, fearT)) return;
         if (ent.st == EState::Flee) {   // runs from the nearest flare, or from the player once none are lit
@@ -112,7 +122,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
             float rl = sqrtf(rx * rx + rz * rz);
             if (rl > 0.01f) { ent.x += rx / rl * 6.5f * dt; ent.z += rz / rl * 6.5f * dt; }
             world.collideCircle(ent.x, ent.z, 0.38f, ent.dispY);
-            if (ent.life > 3.0f) { ent.st = EState::Hidden; ent.nextSpawn = now + 25 + grng.f01() * 35; }
+            if (ent.life > 3.0f) { ent.st = EState::Hidden; ent.nextSpawn = now + hunterGap(25 + grng.f01() * 35); }
         }
         updateFlintlock(dt, now);   // before the gait, so he stands still while he aims
         trapHunter(dt);             // and while a mantrap holds him
@@ -138,7 +148,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
         if (ent.st == EState::Die) {
             fearT = 0.10f;
             ent.life += dt;
-            if (ent.life > 1.2f) { ent.st = EState::Hidden; ent.nextSpawn = now + 90 + grng.f01() * 60; }
+            if (ent.life > 1.2f) { ent.st = EState::Hidden; ent.nextSpawn = now + hunterGap(90 + grng.f01() * 60); }
         }
     }
     // Measured from his position, because three states move him in different places.
@@ -330,7 +340,7 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
     world.collideCircle(ent.x, ent.z, 0.38f, ent.dispY);
     if (ent.lostT > SEARCH_TIME) {
         ent.st = EState::Hidden;
-        ent.nextSpawn = now + 25 + grng.f01() * 40;
+        ent.nextSpawn = now + hunterGap(25 + grng.f01() * 40);
     }
     if (hidden && entDist < 2.2f && closeCallT <= 0) {   // close by, but he has not seen the hidden player
         closeCallT = 3.0f;
@@ -527,7 +537,7 @@ bool Sim::hunterOpensDoor(float dt) {
             play(Sfx::DoorShut, 2).atPan(pan).atPitch(0.62f).atVolume(1.0f);
             if (ent.shoves >= ent.shovesToQuit) {   // he gives up and goes
                 ent.st = EState::Hidden;
-                ent.nextSpawn = now + 30 + grng.f01() * 30;
+                ent.nextSpawn = now + hunterGap(30 + grng.f01() * 30);
                 ent.doorT = 0;
                 deckNoteT = 2.4f; deckNote = "it stops pushing.";
             }
