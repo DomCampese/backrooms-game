@@ -24,6 +24,28 @@ std::string fmt(const char *f, ...) {
     return buf;
 }
 
+// What the escape card says about the level ahead, and the line shown on
+// arriving. Null for a plain arrival.
+const char *arrivalCard(Sim::Arrival a) {
+    switch (a) {
+    case Sim::Arrival::PowerOut: return "THE POWER IS OUT HERE";
+    case Sim::Arrival::Followed: return "SOMETHING FOLLOWED YOU THROUGH";
+    case Sim::Arrival::Dusk: return "NIGHT IS COMING";
+    case Sim::Arrival::Stirring: return "SOMETHING IN THE WATER IS AWAKE";
+    default: return nullptr;
+    }
+}
+
+const char *arrivalHint(Sim::Arrival a) {
+    switch (a) {
+    case Sim::Arrival::PowerOut: return "the power is out  ·  find a breaker panel to turn it back on";
+    case Sim::Arrival::Followed: return "something came through after you  ·  keep moving";
+    case Sim::Arrival::Dusk: return "the sun is going down  ·  find a house before dark";
+    case Sim::Arrival::Stirring: return "something in the deep water is awake  ·  stay in the shallows";
+    default: return nullptr;
+    }
+}
+
 struct Hud {
     const Sim &sim;
     const HudInput &in;
@@ -248,6 +270,8 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         textC(sim.finalLevel() ? fmt("LEVEL %d OF %d  ·  THE LAST  ·  ITS EXIT LEADS OUT", NLEVELS, NLEVELS)
                                : fmt("LEVEL %d OF %d", LEVEL_DEPTH[sim.level] + 1, NLEVELS),
               sw / 2, sh / 2 + hud(36), hud(20), fade(sim.finalLevel() ? Rgba{ 120, 235, 145, 255 } : Rgba{ 235, 228, 200, 255 }, a));
+        if (const char *st = arrivalCard(sim.arrival))
+            textC(st, sw / 2, sh / 2 + hud(68), hud(20), fade({ 225, 120, 90, 255 }, a));
     }
     if (sim.killT > 0) {
         float a = clampf(sim.killT / 3.0f, 0, 1);
@@ -528,6 +552,12 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     if (sim.wayOpen() && sim.levelT < 14.0f && sim.winT <= 0 && sim.deathT <= 0 && sim.escapeT <= 0) {
         float pl = (0.55f + 0.45f * sinf((float)now * 2.5f)) * clampf((14.0f - sim.levelT) / 2.0f, 0, 1);
         textC("the last level  ·  its exits lead out", sw / 2, hud(70), hud(20), fade({ 120, 235, 145, 255 }, pl));
+    }
+    // The state the level was in on arrival, for its first ARRIVE_SHOW s.
+    if (const char *st = arrivalHint(sim.arrival);
+        st && sim.arrivalT < Sim::ARRIVE_SHOW && sim.winT <= 0 && sim.deathT <= 0 && sim.escapeT <= 0) {
+        float pl = (0.55f + 0.45f * sinf((float)now * 2.5f)) * clampf((Sim::ARRIVE_SHOW - sim.arrivalT) / 2.0f, 0, 1);
+        textC(st, sw / 2, hud(96), hud(18), fade({ 225, 120, 90, 255 }, pl));
     }
     // No health bar. A hit flashes the screen edges red, and they stay red while
     // the player is wounded. When the red is gone, a hit is survivable again.

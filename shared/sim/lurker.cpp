@@ -77,7 +77,7 @@ void Sim::updateLurker(const InputFrame &in, float dt, double now) {
     if (L.st == LState::Gone) {
         L.rest = fmaxf(0.0f, L.rest - dt);
         if (swimming && L.rest <= 0) lurkWet += dt;
-        if (lurkWet < LURK_WAKE) return;
+        if (lurkWet < lurkWake()) return;
         // Wake in a deep cell joined to the player's through deep water,
         // LURK_SPAWN_NEAR..FAR m off: one draw picks among those cells in the
         // order the flood reached them. None: it waits a second and looks again.
@@ -100,7 +100,7 @@ void Sim::updateLurker(const InputFrame &in, float dt, double now) {
             L.yaw = portableAtan2(pz - L.z, px - L.x);
             placed = true;
         }
-        if (!placed) { lurkWet = LURK_WAKE - 1.0f; return; }   // try again in a second
+        if (!placed) { lurkWet = lurkWake() - 1.0f; return; }   // try again in a second
         deckNoteT = 2.6f; deckNote = "something moved in the deep water.";
         L.pulseT = 0;
     }

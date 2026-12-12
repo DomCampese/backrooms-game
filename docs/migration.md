@@ -334,6 +334,7 @@ input, assets, audio and rendering.
 | casino.cpp | the casino's slot machines (the pull, the prize, the reels' noise and the jackpot's bells) and its gold pack of cigarettes (lighting, drags, coughs) |
 | lights.cpp | light switches beside doorways: where they are, which fittings each turns off (core's `World::lightsOff`), and the Smiler walking to one to put a light out |
 | wayon.cpp | the way on: the exit placed on each level at a set walking distance from arrival (core's `World::placedExits`) |
+| arrival.cpp | the state a level is in on arrival (power out, hunter following, dusk, lurker awake), rolled per level entry |
 | motion.cpp | Level 94's day and night, the Animation's stop-motion pose and shutter clicks, the houses that shelter the player, sleeping in their beds, and the almond water trucks |
 | place.cpp | blackouts, whispers, sanity and the slide, shifting walls, exits, the Manila Room |
 
