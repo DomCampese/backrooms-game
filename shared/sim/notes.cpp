@@ -52,6 +52,8 @@ const NoteText NOTES_L1[] = {
     { { "when it's searching close by, hold your breath.", "let it out too late and you gasp.", "", "" } },
     { { "glass under the dead lights. crouch to cross it quietly.", "", "", "" } },
     { { "the cash machines keep what you put in,", "even if you die.", "", "" } },
+    { { "sometimes the power is already out when you come in.", "it stays out a long time.",
+        "find a breaker panel and turn it back on.", "" } },
 };
 
 const NoteText NOTES_L2[] = {

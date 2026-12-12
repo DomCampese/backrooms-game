@@ -351,6 +351,27 @@ struct Sim {
         bool los = false;              // in sight at the last scan
     } wayOn;
     void updateWayOn();
+    // The state a level is in when the player arrives (shared/sim/arrival.cpp).
+    // Rolled once per level entry from the run's seed, the level and the
+    // visit, so each run differs. The first level of a run is always Plain.
+    enum class Arrival : uint8_t {
+        Plain,
+        PowerOut,   // a blackout from arrival for up to ARRIVE_DARK s; a breaker ends it
+        Followed,   // the hunter's first spawn is ARRIVE_FOLLOW s after arrival
+        Dusk,       // Level 94: dusk begins ARRIVE_DUSK s after arrival
+        Stirring,   // the Poolrooms: the lurker wakes after ARRIVE_STIR s of swimming
+    };
+    static constexpr double ARRIVE_DARK   = 120.0;   // s
+    static constexpr double ARRIVE_FOLLOW = 6.0;     // s
+    static constexpr float  ARRIVE_DUSK   = 10.0f;   // s
+    static constexpr float  ARRIVE_STIR   = 1.0f;    // s
+    static constexpr float  ARRIVE_SHOW   = 14.0f;   // s the HUD line shows
+    Arrival arrival = Arrival::Plain;
+    unsigned arrivalEntry = ~0u;       // levelEntries it was rolled for
+    float arrivalT = 0;                // s since it was rolled
+    static Arrival rollArrival(int lv, uint32_t h);
+    void updateArrival(float dt, double now);
+    float lurkWake() const { return arrival == Arrival::Stirring ? ARRIVE_STIR : LURK_WAKE; }
     bool wayOnEdge(int ci, int ck, bool west);   // could this solid edge be made an exit?
     bool finalLevel() const { return LEVEL_DEPTH[level] == NLEVELS - 1; }
     float levelT = 0;                  // s on this level (updateWayOn)

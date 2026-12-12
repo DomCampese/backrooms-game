@@ -40,6 +40,7 @@ void Sim::step(const InputFrame &given, float dt, double now) {
     updateInteraction(in);
     updateDrink(dt);
     updateSmoking(in, dt);
+    updateArrival(dt, now);   // before the blackout and the hunter it may change
     updateAmbience(dt, now);
     updateManila(dt, now);
     updateLift(dt, now);
