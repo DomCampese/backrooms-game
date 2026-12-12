@@ -1124,6 +1124,38 @@ Now the nearest exit within `EXIT_HEAR_M` (64 m) sounds a tone
   once the casino made six (`want[5]` read as `Sfx::Step`). It lists
   `FarJingle` now.
 
+# Arrival states (December 2026)
+
+Each level entry after the first level of a run rolls the state the level is
+in when the player arrives (`Sim::rollArrival`, `updateArrival`,
+shared/sim/arrival.cpp). The same level plays differently from run to run.
+
+- **The roll is `ih(level, visit, world.seed ^ 0x51A7E00D)`**, `(h >> 8) % 10`:
+  0-3 is `Arrival::Plain`, the rest a state the level supports. Levels with
+  blackouts and a hunter (0, 1, LEVEL FUN, the theater, the casino) split
+  4-6 `PowerOut` and 7-9 `Followed`; Level 94 is `Dusk`; the Poolrooms
+  `Stirring`. The first level of a run (`LEVEL_DEPTH` 0) is always Plain.
+  Over 2,000 seeds: 38-42% plain on each level. No rng stream is drawn.
+- **It is applied the tick after `applyLevel`**, when `levelEntries` differs
+  from `arrivalEntry`, before `updateAmbience` and `updateEntity`. On the
+  title screen nothing is rolled.
+  - `PowerOut`: `blackoutEnd` is `now + ARRIVE_DARK` (120 s), `powerCut`
+    false, and `nextBlackout` at least 45 s after it. The use key at a
+    breaker panel ends it, as for any blackout. Under `noBlackout`
+    (captures) it is Plain.
+  - `Followed`: a hidden hunter's `nextSpawn` is pulled to `ARRIVE_FOLLOW`
+    (6 s) at most. `updateExits` sets it to 30 s, and the roll runs after.
+  - `Dusk`: `sky.t` is `DAY_TIME - ARRIVE_DUSK`, so dusk starts 10 s in.
+  - `Stirring`: `lurkWake()` is `ARRIVE_STIR` (1 s) instead of `LURK_WAKE`.
+- **The HUD** (`arrivalCard`, `arrivalHint` in port/hud.cpp): the escape card
+  adds a line in red under "LEVEL n OF 7" ("THE POWER IS OUT HERE",
+  "SOMETHING FOLLOWED YOU THROUGH", "NIGHT IS COMING", "SOMETHING IN THE
+  WATER IS AWAKE"), and after the card a pulsing line at `hud(96)` says what
+  to do, until `arrivalT` reaches `ARRIVE_SHOW` (14 s).
+- walk-l0-l2.trace plays back unchanged. A recording whose run rolls a
+  state on a level it reaches would record it like any other change.
+  No core change, so the contract goldens are unchanged.
+
 # A run is one descent (December 2026)
 
 The twelve-doubloon escape is gone (it was "The escape is a choice at the
@@ -3211,7 +3243,7 @@ a player learns them.
   Over 64 chunks at seeds 1337, 7 and 99: 0.33-0.70 a chunk on every level.
   The Poolrooms have few walls, hence 14.
 - **The text is `(h >> 16) % wallNoteCount(level)`** into that level's list
-  in notes.cpp (16 on Level 0, 4-9 elsewhere), four lines each, read by
+  in notes.cpp (16 on Level 0, 4-10 elsewhere), four lines each, read by
   `wallNoteLine`. Every line states a rule the sim has; a rule that changes
   changes its note.
 - **The use key reads one** within `NOTE_REACH` (1.3 m), in front of it,

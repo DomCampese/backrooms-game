@@ -440,6 +440,14 @@ AGENTS.md has the module map file by file.
   2.2 times as fast, and throwing the switch is heard from 18 m. Press E at a
   panel during any blackout to turn the power back on at once. For 40 s
   after the lights come back a breaker will not cut them again.
+- **Arriving.** Past the first level, a level is not always as you left it
+  last run. Four times in ten it is as usual. Otherwise: on Level 1, LEVEL
+  FUN, the theater and the casino the power may be out for two minutes (a
+  breaker panel turns it back on), or the hunter may have come through after
+  you and be out within 6 s; on Level 94 dusk starts 10 s after you arrive;
+  in the Poolrooms the thing in the deep water wakes after one second of
+  swimming instead of five. The exit card says which, and a line at the top
+  of the screen says what to do for the first 14 s.
 - **Falling ceiling tiles.** On Level 0 a ceiling board comes down every
   minute or so, sometimes right over you. It creaks and sheds dust for about
   a second and a half first: step aside, or it hits you (a small wound).
