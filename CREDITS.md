@@ -15,9 +15,7 @@ CC BY-SA wherever it appears (below).
 
 Versions before September 28, 2026 were released under the GNU General Public
 License, version 3 only (GPL-3.0-only). Copies obtained under those terms keep
-them. The change was made so the game can be built on Unreal Engine, whose
-EULA does not allow engine code to be combined with a copyleft license; the
-MIT License has no such condition.
+them.
 
 ## Backrooms lore and acknowledgments
 
@@ -67,14 +65,13 @@ The game's software is the project's own work and is under the MIT License.
 ShareAlike applies to adaptations of the licensed material, not to independent
 works distributed beside it, and ideas and game mechanics are not themselves
 covered by copyright. So the code does not take on CC BY-SA, and the adapted
-lore does not take on MIT. Two things follow for any distributed build,
-raylib or Unreal:
+lore does not take on MIT. Two things follow for any distributed build:
 
 - Credit the wiki authors and link the CC BY-SA licenses (this file, shipped with
   the build, does both).
 - Do not put CC BY-SA material behind a technical measure that stops recipients
-  exercising the license. An Unreal build must not encrypt the files that carry
-  the adapted lore or the CC BY-SA water sounds.
+  exercising the license. A build must not encrypt the files that carry the
+  adapted lore or the CC BY-SA water sounds.
 
 This reading has not been checked against the wiki's own guidance, which could
 not be reached from the development environment; confirm it there before a
@@ -135,12 +132,6 @@ above and in their README.
   The web build ships Emscripten's generated JavaScript runtime alongside the
   `.wasm`, so that notice is distributed too.
   [License](LICENSES/emscripten.txt).
-
-- **Unreal Engine 5**, by **Epic Games**, under the
-  [Unreal Engine EULA](https://www.unrealengine.com/eula) (not an open-source
-  license). Only the port in `unreal/` uses it, and no Unreal build has been
-  distributed. The EULA governs the engine and its redistribution, including its
-  royalty terms for a commercial release; the game's own code stays under MIT.
 
 The raylib notice above names the version the **desktop** release is built
 against. The web build pins its own raylib in `tools/web-build.sh`; keep that

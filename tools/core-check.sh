@@ -1,5 +1,5 @@
 #!/bin/bash
-# Compile the engine-independent layers alone, the way an Unreal module would:
+# Compile the layers with no raylib in them alone:
 # C++17, no exceptions, no RTTI, and nothing on the include path but shared/.
 # Fails if a file does not compile that way, or if it includes anything outside
 # its allowed layers (docs/migration.md): core may include core; sim may include
@@ -64,6 +64,21 @@ for f in shared/core/*.cpp shared/sim/*.cpp; do
     "$CXX" "${FLAGS[@]/-fsyntax-only/-O2}" -c "$f" -o "$o"
     calls=$(nm -u "$o" | awk '{print $NF}' | grep -E "$LIBM" | tr '\n' ' ' || true)
     [ -z "$calls" ] || { echo "FAIL $f: calls libm $calls(use core/portable_math.h)"; fail=1; }
+done
+
+# A local that shadows a member (a `best` in a Sim method hides Sim::best, the
+# records) reads the wrong value and compiles silently. clang's -Wshadow
+# catches it; gcc's also flags lambda parameters that shadow a local, which
+# port's meshers do on purpose, so without clang only core and sim are checked.
+if command -v clang++ >/dev/null; then
+    SHADOW_CXX=clang++; SHADOW_SRC=(shared/core/*.cpp shared/sim/*.cpp shared/port/*.cpp)
+else
+    SHADOW_CXX=$CXX; SHADOW_SRC=(shared/core/*.cpp shared/sim/*.cpp)
+fi
+for f in "${SHADOW_SRC[@]}"; do
+    if ! out=$("$SHADOW_CXX" "${FLAGS[@]}" -Wshadow -Werror=shadow "$f" 2>&1); then
+        echo "FAIL $f: shadows a name"; echo "$out" | grep -m3 'shadow'; fail=1
+    fi
 done
 
 [ $fail = 0 ] && echo "core-check: passed" || { echo "core-check: FAILED"; exit 1; }

@@ -3,10 +3,8 @@
 // crates, the set-down tape deck, spilled doubloons, burning flares, chalk,
 // balloons and confetti, bullet impacts, the hunter. For each,
 // where it is and which way it faces, decided by the same calls the rules make
-// (pickupAt, crateAt, balloonAt, ...), so what a port draws is what the sim
-// tests. How each looks, and any bob or flicker, is the renderer's.
-// render.cpp draws these from here too, so the reaches below are what the
-// Web build has always drawn.
+// (pickupAt, crateAt, balloonAt, ...), so what is drawn is what the sim
+// tests. How each looks, and any bob or flicker, is render.cpp's.
 //
 // Metres in the sim's frame: the storey the player is on, y = 0 its floor.
 #include "../sim/sim.h"

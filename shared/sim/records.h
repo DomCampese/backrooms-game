@@ -1,7 +1,6 @@
 #pragma once
-// The player's records on disk: one small text file both builds read and
-// write the same way (the Web build in $HOME, the Mac build in the project's
-// Saved folder).
+// The player's records on disk: one small text file in $HOME (IndexedDB in a
+// browser, see web/shell.html).
 #include "sim.h"
 
 // The records in `path`, or none if it cannot be read. Fields were appended

@@ -3,7 +3,8 @@
 // the title card, the death card, the intro and level name, the cards that
 // come and go (an exit, a kill, the Manila Room, a note, the escape), the
 // meters, the inventory and the hints, as a list of draws in window pixels.
-// render.cpp draws from it, so the Unreal port's HUD lays out the same.
+// render.cpp draws from it; keeping the layout free of raylib lets a harness
+// check it without a window.
 //
 // Sizes come from the Web build's 850-pixel-high window, scaled to the one in
 // hand. Text is measured by the caller's font, so a line is centred on the

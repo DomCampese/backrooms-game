@@ -1,5 +1,5 @@
 #pragma once
-// Colours both builds draw with: LEVEL FUN's party palette, which balloons,
+// Colours the game draws with: LEVEL FUN's party palette, which balloons,
 // confetti, wrapped cartons, table cloths and the wallpaper's bunting share, and
 // the byte clamp the painters and the mesher tint with.
 #include "mesh_builder.h"

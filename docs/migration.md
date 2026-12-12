@@ -1,9 +1,9 @@
 # Engine seams
 
-The game runs on raylib today. These seams separate what the game *is* (the
-building, the rules) from how it is drawn and heard, so that a port to another
-engine keeps the first and replaces the second. The Unreal Engine 5 port plan is
-in docs/unreal-handoff.md.
+The game runs on raylib. These seams separate what the game *is* (the
+building, the rules) from how it is drawn and heard. Keeping the first free of
+raylib lets the contract tests, the traces and mapdump check it with no window,
+and lets the same code run natively and in the browser.
 
 ## Layers
 
@@ -11,7 +11,7 @@ in docs/unreal-handoff.md.
 |---|---|---|---|
 | core | `shared/core/` | the C++17 standard library only | math types, hashes and noise, per-level rules, chunk generation, storeys and features, collision, line of sight, pathfinding, the light-occlusion grid, the layout description |
 | sim | `shared/sim/` | core | game state and rules: player, hunter, health, pickups, exits, blackouts, storey changes. Takes an input frame and a clock, emits events |
-| port | `shared/port/` | core, sim | engine-neutral code a port shares with the Web build: the view the camera shows (`simView`, `windowFovY`), the greybox mesher (docs/unreal-handoff.md, M2), the synthesized sound clips and ambience bed (`sounds.h`, `ambience.h`), and a software mixer for a port (`mixer.h`) |
+| port | `shared/port/` | core, sim | presentation with no raylib in it: the view the camera shows (`simView`, `windowFovY`), the chunk mesher, what is drawn round the chunks (`frameLight`, `sceneDraws`), the HUD (`hudDraws`), and the synthesized sound clips and ambience bed (`sounds.h`, `ambience.h`) |
 | platform (Web) | `web/src/` | everything | the raylib backend: window, input, mesher, textures, shaders, rendering, audio, the revolver model |
 
 Rules:
@@ -23,8 +23,8 @@ Rules:
 - Nothing in core or sim knows about textures, atlases, UVs or meshes. Where the
   platform needs to know what to build, core describes it (`ChunkLayout`) and
   the platform decides how it looks.
-- core and sim avoid exceptions and RTTI, so they compile under Unreal's default
-  module settings.
+- core and sim avoid exceptions and RTTI (`tools/core-check.sh` compiles them
+  with `-fno-exceptions -fno-rtti`).
 
 ## Proving a seam change
 
@@ -49,10 +49,9 @@ done; done
 ## Contract tests
 
 `tools/contract_lib.cpp` generates core's answers and compares them with the
-text files in `tests/golden`; `tools/contract.cpp` is its command line, and the
-Unreal automation test (unreal/, docs/unreal-handoff.md) runs the same library.
-Both link shared/core alone. A port running the same core must reproduce every
-line. It runs in under a second.
+text files in `tests/golden`; `tools/contract.cpp` is its command line. It
+links shared/core alone. Any build of the same core, on any compiler, must
+reproduce every line. It runs in under a second.
 
 ```bash
 tools/sandbox-build.sh contract    # or: make contract-check
@@ -100,9 +99,8 @@ alone. Without either, clang changed one contract answer (`stairY`'s ramp,
 Not covered by the pragmas: clang's `-ffast-math` and `-ffp-contract=fast`
 override them (7 answers change, including `stairY` returning a number where it
 returns NaN off a flight), and `/fp:fast` on MSVC reassociates as well. The MSVC
-pragmas are untested: there is no MSVC here. An
-Unreal module compiling core must not use fast math; check the toolchain's
-defaults and run the contract tests under it.
+pragmas are untested: there is no MSVC here. A new toolchain compiling core
+must not use fast math; check its defaults and run the contract tests under it.
 
 libm: generation uses no transcendental function. `sqrtf` (collision, sight)
 is correctly rounded by IEEE 754 on every platform, and `floorf`, `ceilf` and
@@ -194,12 +192,12 @@ The platform side of the seam:
 | file | holds |
 |---|---|
 | `shared/port/chunk_mesh.{h,cpp}` | `bakeChunkGeometry` (the mesher, engine-neutral), `ChunkMesh` slots |
-| `shared/port/stream.{h,cpp}` | `streamChunks`: which chunks a view streams, nearest first, on its storey and through the openings to others; `Game::streamChunks` and Unreal's `StreamAround` walk it |
+| `shared/port/stream.{h,cpp}` | `streamChunks`: which chunks a view streams, nearest first, on its storey and through the openings to others; `Game::streamChunks` walks it |
 | `shared/port/mesh_builder.{h,cpp}`, `atlas.{h,cpp}`, `palette.h` | `MB`, `addPropBox`, `addSolidBox`, `PLAIN_UV`; `FIXTURES`, `vendUV`, tile sizes; `cl8`, `PARTY_RGBA` |
 | `shared/port/hud.{h,cpp}` | `hudDraws`: the HUD render.cpp draws over the world, as draws in window pixels, measured by the caller's font |
 | `shared/port/camcorder.{h,cpp}` | `Camcorder`: the tape's frames and sounds, the playback's clock, its clips, the REC mark and the playback's OSD; the platform keeps the reel and draws `CamPicture` through its tape look |
 | `web/src/world_mesh.{h,cpp}`, `mesh_upload.h` | `bakeChunk` (uploads the mesher's parts), `ChunkMeshCache` |
-| `shared/port/visible.{h,cpp}` | `visibleChunks`: which streamed chunks a view sees, nearest first, other storeys only through the openings in view; render.cpp draws the list and Unreal hides the rest |
+| `shared/port/visible.{h,cpp}` | `visibleChunks`: which streamed chunks a view sees, nearest first, other storeys only through the openings in view; render.cpp draws the list |
 | `web/src/object_meshes.{h,cpp}` | can, deck, reels, lamp, flare, crate and lid |
 | `web/src/vec_rl.h` | `toRl` / `fromRl` |
 | `web/src/levels.{h,cpp}` | `LevelCfg : LevelRules` (the look), `lightAtCPU` and the other CPU lighting mirrors |
@@ -298,7 +296,7 @@ chunk with both and `memcmp`s the arrays. It lived in scratch space.
 
 `chunkFloorplan(world, cx, cz)` (`shared/core/floorplan.{h,cpp}`) describes what
 a chunk of storey `qs` is made of, in world metres in that storey's frame, so
-`bakeChunkGeometry` and the greybox decide nothing about where a floor, wall or
+`bakeChunkGeometry` decides nothing about where a floor, wall or
 ceiling goes. `./mapdump --floorplan CX CZ` prints it.
 
 | part | holds |
@@ -396,12 +394,6 @@ order by `GameAudio::play` after each tick:
 | `LOOPS` | ease and feed the underwater loop and LEVEL FUN's music for `dt`, by `LoopCue` |
 | `AMBIENCE` | give the synth `mix` (an `AmbienceMix`) and let it fill its buffers (`Ambience::render`, shared/port/ambience.h) |
 
-`SoundMixer` (shared/port/mixer.h) does all of this in software into one stereo
-stream, with raylib's pan law (`MixAudioFrames` in raudio.c) and linear resampling
-for pitch, and hands the recordings' PLAYs
-and loop levels back to the engine to play. The Unreal build streams it
-(`UBackroomsSound`).
-
 **Traces** (shared/sim/trace.h). `BACKROOMS_RECORD=path` records every call the
 platform makes on the sim (start, level entries, pauses, each frame's input,
 `dt`, clock and `clockSeed`, each `SolidTracer` answer) and a digest of the
@@ -440,7 +432,7 @@ with `toRl`/`fromRl` (web/src/vec_rl.h), including `Ray3` and `Box3` for
 
 | coupling | why | goes when |
 |---|---|---|
-| HUD strings are `const char *` in sim state | text is content the rules choose | a port maps them to its own text type |
+| HUD strings are `const char *` in sim state | text is content the rules choose | the platform draws them |
 
 **Behaviour that changed, knowingly.** Schedules set during a tick (applyLevel's
 blackout, pack and howl; the soft floor's groan; the landing and storey
@@ -463,9 +455,9 @@ instead of inside `beginDescent`. The dead `noclipped` flag, its HUD branch and
 | rayBox against raylib | bit-identical over 4 million random rays, and 200k in the harness |
 | sim_math.h against raymath (the swap off raylib types) | 4 million inputs per function, floats of every shape including NaN, infinities and denormals: every non-NaN result bit-identical; a NaN result can carry the other input's payload when both inputs are NaN (x86 keeps the first operand's, and the compiler may swap a commutative operation's operands). `rayBox` bit-identical to the old raylib-typed one on 4 million rays. Against the library's compiled `GetRayCollisionBox`, the old and new versions both differ only in the sign of a zero distance, on boxes and rays with zero coordinates; none on actor-shaped boxes and shots |
 
-**For the Unreal port.** Mirror `Sim` as a plain C++ module the game mode owns;
-tick it from one place with the frame's input, clamped `dt` and a game clock,
-then play `audio`, clear the flags and draw. What a port must supply: an
+**What the platform does.** `Game` owns the `Sim`, ticks it from one place
+with the frame's input, clamped `dt` and a game clock, then plays `audio`,
+clears the flags and draws. What it supplies: an
 `InputFrame` per tick, a `SolidTracer` (a line trace against level geometry),
 a way to play the `Sfx` ids with persistent per-clip pitch, volume and pan,
 the tape voice and the two loops, and the ambience synth fed from

@@ -11,16 +11,10 @@ in C++ and running natively and on WebAssembly. The levels and sounds are
 generated in code; an animated CC0 revolver and a few CC0 textures are
 embedded at build time.
 
-The game comes in two builds from one repository:
-
-| build | what it is | where it runs |
-|---|---|---|
-| **Web** (`web/`) | the game on raylib; small, quick to load, playable from a link | any browser, phones (touch controls), and natively on desktop |
-| **Unreal** (`unreal/`) | the same game in Unreal Engine 5, drawing the Web build's world with the same lighting | desktop (Mac first); see [unreal/README.md](unreal/README.md) |
-
-Both compile the same game from `shared/`: the generator (`core`), the rules
-(`sim`) and what a renderer needs from them (`port`). A seed is the same maze,
-the same pickups and the same hunter in both.
+The game is on raylib, in `web/`. It runs in any browser, on phones (touch
+controls) and natively on desktop. The game itself is in `shared/`, with no
+raylib in it: the generator (`core`), the rules (`sim`) and what the renderer
+needs from them (`port`).
 
 ## License and credits
 
@@ -236,12 +230,11 @@ make run
 |---|---|
 | `shared/core/` | the infinite maze: generation, storeys, collision, line of sight, pathfinding, chunk layout. No engine |
 | `shared/sim/` | the rules (`Sim`): the player, weapons, pickups, the hunter, levels, blackouts. No engine |
-| `shared/port/` | what any renderer needs from the sim: the camera, the greybox, items held and loose, sprite poses, the sound mix |
+| `shared/port/` | what the renderer needs from the sim: the camera, items held and loose, sprite poses, the sound clips and ambience. No raylib |
 | `web/src/` | the Web build: window, input, mesher, textures, shaders, rendering and audio on raylib |
 | `web/shell.html` | the browser page around the WebAssembly build, with the touch controls |
-| `unreal/` | the Unreal build: a project and one plugin that compiles `shared/` |
 | `tools/` | build scripts, the contract and replay checks, mapdump, texdump, captures |
-| `tests/` | the goldens and recorded traces both builds are checked against |
+| `tests/` | the goldens and recorded traces the game is checked against |
 
 AGENTS.md has the module map file by file.
 

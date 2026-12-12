@@ -19,7 +19,7 @@ ifeq ($(UNAME_S),Linux)
 endif
 
 # web/src is the raylib platform (the Web build); shared/ holds core, sim and
-# port, the engine-independent layers both builds compile (docs/migration.md).
+# port, the layers with no raylib in them (docs/migration.md).
 # No fused multiply-adds: core's results must not depend on the compiler
 # (shared/core/fp_strict.h). Every command here compiles core with the rest.
 CXX_FLAGS := -std=c++17 -O2 -Wall -Wno-missing-field-initializers -ffp-contract=off -Ishared
@@ -84,28 +84,10 @@ replay-check: replay
 
 .PHONY: replay-check
 
-# Every texture generator without a window (tools/texdump.cpp); `--unreal DIR`
-# writes what the Unreal editor imports.
-TEXDUMP_SRCS := tools/texdump.cpp web/src/textures.cpp web/src/surfaces.cpp shared/port/levels.cpp shared/port/model.cpp web/src/util.cpp shared/port/atlas.cpp $(CORE_SRCS)
+# Every texture generator without a window (tools/texdump.cpp).
+TEXDUMP_SRCS := tools/texdump.cpp web/src/textures.cpp web/src/surfaces.cpp shared/port/levels.cpp web/src/util.cpp shared/port/atlas.cpp $(CORE_SRCS)
 texdump: $(TEXDUMP_SRCS) $(HDRS) $(GENERATED)
 	c++ $(CXX_FLAGS) $(CFLAGS_RL) $(TEXDUMP_SRCS) -o texdump $(LIBS_RL)
-
-# The Unreal project (unreal/), on a Mac with Unreal Engine 5.8: tools/unreal.sh.
-# Build after every pull; opening the .uproject does not recompile.
-unreal:
-	tools/unreal.sh build
-unreal-open:
-	tools/unreal.sh open
-unreal-play:
-	tools/unreal.sh play
-unreal-test:
-	tools/unreal.sh test
-unreal-surfaces:
-	tools/unreal.sh surfaces
-# The sounds and the world's materials, without opening the editor.
-unreal-materials:
-	tools/unreal.sh import
-.PHONY: unreal unreal-open unreal-play unreal-test unreal-surfaces unreal-materials
 
 mannequin-check: tools/mannequin-check.cpp $(SIM_SRCS) $(CORE_SRCS) $(wildcard shared/sim/*.h shared/core/*.h)
 	c++ $(CXX_FLAGS) tools/mannequin-check.cpp $(SIM_SRCS) $(CORE_SRCS) -o /tmp/backrooms-mannequin-check

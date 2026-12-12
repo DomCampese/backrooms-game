@@ -4,8 +4,7 @@
 // soffits where ceilings do, the ceiling as merged rectangles, the flights, and
 // the Poolrooms' arches. chunkLayout says what stands in a chunk; this says
 // what the chunk is. The mesher (shared/port/chunk_mesh.cpp) builds from it and
-// decides nothing about where a floor, wall or ceiling goes; a port dresses the
-// same pieces with its own meshes.
+// decides nothing about where a floor, wall or ceiling goes.
 //
 // Positions are world metres in the storey's own frame (y = 0 is its floor).
 // Edge values follow Opening (layout.h): a north edge is the line z = line from

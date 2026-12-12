@@ -1,7 +1,7 @@
 #pragma once
 // Mesh builder shared by the chunk mesher and the object meshes: accumulate
-// textured quads and triangles as plain arrays, which a renderer uploads (the
-// Web build: web/src/mesh_upload.h; Unreal: a procedural mesh section).
+// textured quads and triangles as plain arrays, which web/src/mesh_upload.h
+// uploads.
 #include "../core/vec.h"
 #include <cstdint>
 #include <vector>

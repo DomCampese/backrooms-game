@@ -594,7 +594,7 @@ struct World {
     // Light fittings a wall switch has turned off (Sim::flipSwitch,
     // shared/sim/lights.cpp), by grid index and absolute storey. fittingFor
     // reports them FittingGap::SwitchedOff, so the mesher draws them unlit, the
-    // sim's lightAt and Unreal's lights skip them, and buildOccupancy marks them
+    // sim's lightAt skips them, and buildOccupancy marks them
     // OCC_NO_FITTING for the shader. Cleared with the level (unloadAll).
     struct FittingRef { int gx, gz, storey; };
     std::vector<FittingRef> lightsOff;

@@ -2,8 +2,8 @@
 // A trace is a recording of a platform driving the sim: the start, every call
 // it made after that with its input and clock, what the SolidTracer answered,
 // and a digest of the state after each frame. Replaying it through another
-// build of the sim (tools/replay, the Unreal port) must reproduce every
-// digest; the first that differs names the frame and the field.
+// build of the sim (tools/replay, another compiler or machine) must reproduce
+// every digest; the first that differs names the frame and the field.
 //
 // One record per line, `kind name=value ...`. Floats are printed with %.9g and
 // doubles with %.17g, which round-trip, so a replay is exact.

@@ -361,7 +361,7 @@ void Sim::dealPoker(int a, int b) {
     poker = PokerHand{};
     poker.active = true;
     poker.a = a; poker.b = b;
-    uint8_t shoe[52];   // not `deck`, which is Sim's tape deck (-Wshadow in the Unreal build)
+    uint8_t shoe[52];   // not `deck`, which is Sim's tape deck (-Wshadow)
     for (int i = 0; i < 52; i++) shoe[i] = (uint8_t)i;
     for (int i = 0; i < 6; i++) {   // six cards off a shuffled deck: you, the dealer, in turn
         const int j = i + (int)(cardRng.next() % (uint64_t)(52 - i));

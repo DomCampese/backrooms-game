@@ -269,14 +269,12 @@ ObjMat objMat(ObjMesh m) {
 
 float objGloss(ObjMesh m) { return m == ObjMesh::Flare ? FLARE_GLOSS : -1.0f; }
 
-// The lit span is dawn, day and dusk, DAWN_TIME + DAY_TIME + DUSK_TIME s,
-// starting at dawn (sky.t = DAY + DUSK + NIGHT). The sun's height is a sine
-// over it; its strength fades in over its first 12 degrees, and below 20
-// degrees its colour warms toward (1, 0.62, 0.38).
-// Where the sun (or, by night, the moon) is: lit is true from dawn to the end
-// of dusk, and p runs 0 (rising) to 1 (set) over that span or over the night.
-// sunLight and skyDraws both read it, so the painted disc is where the light
-// comes from.
+// Level 94's sun rises at the start of dawn, crosses from +x to -x, peaks at
+// SUN_PEAK_DEG in the middle of the lit span (dawn, day and dusk, starting at
+// sky.t = DAY + DUSK + NIGHT) and sets at the end of dusk; the moon takes the
+// same path over the night. lit is true from dawn to the end of dusk, and p
+// runs 0 (rising) to 1 (set) over that span or over the night.
+static constexpr float SUN_PEAK_DEG = 55.0f;
 struct SkyPos { bool lit; float p; };
 static SkyPos skyPos(const Sim &sim) {
     const float dawnAt = Sim::DAY_TIME + Sim::DUSK_TIME + Sim::NIGHT_TIME;
@@ -299,26 +297,8 @@ static Vec3 skyDir(float p, float &elev) {
     return { hx / hl * cosf(elev), sinf(elev), hz / hl * cosf(elev) };
 }
 
-SunLight sunLight(const Sim &sim) {
-    SunLight s{ { 0, 1, 0 }, { 1, 1, 1 }, 0 };
-    if (sim.level != MOTION) return s;
-    const SkyPos at = skyPos(sim);
-    if (!at.lit) return s;   // night
-    float elev = 0;
-    s.dir = skyDir(at.p, elev);
-    const float deg = elev / 0.01745329f;
-    s.strength = clampf(deg / 12.0f, 0.0f, 1.0f);
-    const float warm = clampf(1.0f - deg / 20.0f, 0.0f, 1.0f);
-    s.col = { 1.0f, 1.0f - 0.38f * warm, 1.0f - 0.62f * warm };
-    return s;
-}
-
 FrameLight frameLight(Sim &sim, float now) {
     FrameLight l{};
-    {
-        const SunLight sun = sunLight(sim);
-        l.sunDir = sun.dir; l.sunCol = sun.col; l.sun = sun.strength;
-    }
     l.time = now;
     l.blackout = sim.blackoutCur * (sim.whisperT > 0 ? 0.86f : 1.0f);   // lights dim during a whisper
     l.flash = sim.flashCur;
@@ -419,7 +399,7 @@ FrameLight frameLight(Sim &sim, float now) {
 
 // Level 94's sun by day and moon by night ("the sun is replaced by the moon"),
 // painted discs SKY_DISC_M away from the eye so they never get nearer, on
-// sunLight's path: rising at +x and setting at -x. Drawn unlit and unfogged;
+// skyPos's path: rising at +x and setting at -x. Drawn unlit and unfogged;
 // anything nearer hides them.
 static void skyDraws(const Sim &sim, std::vector<SceneDraw> &out) {
     if (sim.level != MOTION) return;
@@ -1354,7 +1334,7 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
         // and is at its pocket's angle when it drops, from 5.2 s, bouncing in
         // to 0.23 m by 6.3 s, as Sfx::RouletteSpin times its rattle.
         // wci, ox and the like: pci, dx and dz are this function's already
-        // (-Wshadow in the Unreal build).
+        // (-Wshadow).
         const int wci = cellOf(sim.px), wck = cellOf(sim.pz);
         const Sim::RouletteSpin &w = sim.wheel;
         const float T = Sim::ROULETTE_SPIN;

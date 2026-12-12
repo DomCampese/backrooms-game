@@ -1,8 +1,7 @@
 #pragma once
 // The hunter as a billboard: which sheet, which two walk frames
 // and how far between them, which row, where and how big. Decided from the
-// sim, so both builds draw the same pose; render.cpp and the Unreal scene read
-// these. Lighting and fog are each renderer's own.
+// sim; port/draw.cpp reads these, and lights and fogs them.
 //
 // Metres in the sim's frame: the storey the player is on, y = 0 its floor.
 #include "../sim/sim.h"
