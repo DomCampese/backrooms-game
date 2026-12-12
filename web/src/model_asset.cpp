@@ -1,5 +1,4 @@
 #include "model_asset.h"
-#include "port/model.h"
 #include "raymath.h"
 #include "rlgl.h"
 #include <algorithm>
@@ -7,9 +6,28 @@
 #include <cstdio>
 #include <cstring>
 #include <climits>
+#include <cstdint>
 #include <unordered_set>
 
 namespace {
+// The detail map an object carries (see Rendering notes, AGENTS.md): RG the
+// tangent-space slopes from the glTF normal map, B a gloss from the
+// metallic-roughness map's roughness (G) and metalness (B), and alpha 128-188
+// marking an object map and carrying metalness. `out` may be `normal`.
+void glbDetailMap(const uint8_t *normal, const uint8_t *metalRough, int pixels, uint8_t *out) {
+    auto byte = [](float v) { return (uint8_t)(v < 0.0f ? 0.0f : v > 255.0f ? 255.0f : v); };
+    for (int i = 0; i < pixels; ++i) {
+        // read before writing: `out` may be `normal`
+        const int nr = normal[i * 4], ng = normal[i * 4 + 1], nb = normal[i * 4 + 2];
+        const int rg = metalRough[i * 4 + 1], rb = metalRough[i * 4 + 2];
+        float z = fmaxf(nb / 127.5f - 1, .25f);
+        out[i * 4] = byte(128 - 127 * (nr / 127.5f - 1) / z);
+        out[i * 4 + 1] = byte(128 - 127 * (ng / 127.5f - 1) / z);
+        out[i * 4 + 2] = byte((1 - rg / 255.0f) * (.18f + .72f * rb / 255.0f) * 255);
+        out[i * 4 + 3] = byte(128 + 60 * rb / 255.0f);
+    }
+}
+
 // raylib 6.0 moved the skeleton off Model and renamed ModelAnimation's frame
 // fields. The sandbox links 6.0 and Homebrew gives 5.5, so these accessors are
 // the one place that handles both.
@@ -85,8 +103,7 @@ Texture2D detailMap(Material material) {
     // Alpha flags an object map (below 0.75: absolute gloss in B) and also
     // carries metalness: the shader reflects the room off metal (see the
     // world shader's object reflection); without it the stainless revolver
-    // shaded as grey plastic. The packing is port/model.h's, which the Unreal
-    // import uses too.
+    // shaded as grey plastic.
     glbDetailMap((const uint8_t *)nc,(const uint8_t *)rc,width*height,(uint8_t *)nc);
     Image packed{nc,width,height,1,PIXELFORMAT_UNCOMPRESSED_R8G8B8A8};
     Texture2D result=LoadTextureFromImage(packed);GenTextureMipmaps(&result);SetTextureFilter(result,result.mipmaps>1?TEXTURE_FILTER_TRILINEAR:TEXTURE_FILTER_BILINEAR);

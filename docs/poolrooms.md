@@ -50,8 +50,7 @@ tools/shot.sh pool-hall.png BACKROOMS_SEED=1337 BACKROOMS_LEVEL=2 \
 ## The lurker
 
 `Sim::updateLurker` (shared/sim/lurker.cpp) runs the thing in the deep water;
-port/draw.cpp draws it and port/hud.cpp prints its lines, so both builds have
-it. Deep is a pool cell whose floor is at `LURK_DEEP` (-1.5 m) or lower. It
+port/draw.cpp draws it and port/hud.cpp prints its lines. Deep is a pool cell whose floor is at `LURK_DEEP` (-1.5 m) or lower. It
 wakes after `LURK_WAKE` (5 s) of swimming, in a deep cell 9-15 m off that a
 flood through deep water from the player's cell reaches, and moves along that
 flood (`LURK_ROUTE`, 16 cells either side) at `LURK_SPEED` (2.1 m/s). To see

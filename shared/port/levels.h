@@ -1,7 +1,6 @@
 #pragma once
-// How each level looks: light colour and output, fog, gloss, damp. Both
-// builds read this table and lightAtCPU (the Web build's world shader and the
-// Unreal port's world material are given the same numbers). The numbers
+// How each level looks: light colour and output, fog, gloss, damp. The world
+// shader and lightAtCPU are given the same numbers. The numbers
 // the generator and the rules read (wall height, light pitch, storey pitch,
 // name, exits, which tubes work) are core's LEVEL_RULES; LevelCfg extends that
 // table, so LEVELS[lv].wallH and LEVEL_RULES[lv].wallH are one definition.
@@ -70,7 +69,7 @@ enum SurfSlot { SURF_CARPET, SURF_BOARDS, SURF_PAPER, SURF_SLAB, SURF_SOFFIT, SU
                 SURF_POOLFLOOR, SURF_POOLWALL, SURF_BANQUET, SURF_PARTYCEIL,
                 SURF_PARTYWALL, SURF_CINEMACARPET, SURF_CINEMACEIL, SURF_CINEMAWALL, SURF_CASINOCARPET, SURF_CASINOWALL,
                 SURF_CLAYGRASS, SURF_CLAYWALL, SURF_COUNT };
-// texdump's file names, and the Unreal import's.
+// texdump's file names.
 extern const char *const SURF_NAMES[SURF_COUNT];
 // What each level puts on its floors, ceilings and walls.
 struct LevelSurfaces { SurfSlot floor, ceiling, walls; };

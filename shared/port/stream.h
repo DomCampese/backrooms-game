@@ -2,9 +2,9 @@
 // Which chunks a view streams in, nearest first: the storey you are on in
 // rings, then on the storeys above and below only the chunks round an opening
 // that links to them, then up or down a tall court one chunk a storey. Every
-// other chunk of another storey is behind a closed slab. Both builds walk this
-// order and decide for themselves what building a chunk is and when a frame
-// has built enough.
+// other chunk of another storey is behind a closed slab. Game::streamChunks
+// walks this order and decides what building a chunk is and when a frame has
+// built enough.
 #include "../core/world.h"
 #include <functional>
 

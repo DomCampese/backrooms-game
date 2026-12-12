@@ -1,7 +1,6 @@
 // Contract tests for shared/core: the fixed set of chunks and questions, and the
-// comparison with tests/golden. Links shared/core alone, so any engine that
-// compiles core can run it (tools/contract.cpp natively, the Unreal
-// automation test in unreal/). See tools/contract_lib.h.
+// comparison with tests/golden. Links shared/core alone (tools/contract.cpp).
+// See tools/contract_lib.h.
 #include "../shared/core/world.h"
 #include "../shared/core/hash.h"
 #include "../shared/core/level_rules.h"

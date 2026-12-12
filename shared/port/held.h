@@ -1,7 +1,7 @@
 #pragma once
 // What the player holds and where: the revolver, a flare, the tape deck or the
 // can in the corner of the view, and the revolver's pose. render.cpp draws
-// from this, and so does a port, so each sits in the same place in both.
+// from this.
 // Metres, the sim's storey frame.
 #include "../sim/sim.h"
 #include "view.h"

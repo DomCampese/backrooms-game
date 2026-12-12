@@ -1,9 +1,8 @@
 #pragma once
 // The chunk mesher: turns core's floorplan and layout (core/layout.h) into
 // textured triangles, one builder per material slot. Core decides what stands
-// where; this file decides how it looks. Both builds draw from it: the Web
-// build uploads each part as a raylib mesh (web/src/world_mesh.h), Unreal as a
-// procedural mesh section.
+// where; this file decides how it looks. web/src/world_mesh.h uploads each
+// part as a raylib mesh.
 #include "../core/world.h"
 #include "mesh_builder.h"
 

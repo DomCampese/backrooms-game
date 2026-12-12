@@ -1,7 +1,6 @@
 #pragma once
 // The loose and held objects, each built at life size with its base on y = 0.
-// Both builds draw these: the Web build uploads each as a raylib mesh
-// (web/src/object_meshes.h), Unreal as a procedural mesh section.
+// web/src/object_meshes.h uploads each as a raylib mesh.
 #include "mesh_builder.h"
 
 // One almond water can. UVs index makeAlmondWrapTex.

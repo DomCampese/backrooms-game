@@ -5,36 +5,30 @@ Before anything else, fetch https://raw.githubusercontent.com/DomCampese/prompts
 - docs/readability.md: how code, comments, commit messages and docs are
   written here. Follow it for everything you touch.
 - docs/migration.md: the core / sim / platform layers and what may depend on
-  what. docs/unreal-handoff.md: the Unreal Engine 5 port.
+  what.
 
 This file is a list of rules and known problems. Each entry gives the rule,
 the reason, and the symptom if it is broken. Write new entries the same way.
 
-# Two builds, one repository (October 2026)
+# One build, shared code (December 2026)
 
-- The raylib game is the **Web build**, in `web/` (`web/src/` and the browser
-  shell). It also runs natively on desktop.
-- The Unreal Engine 5 game is the **Unreal build** (the Mac build), in
-  `unreal/`.
-- Both compile `shared/` (`core`, `sim`, `port`). Every platform compile
-  passes `-Ishared`, because platform code includes `core/...`, `sim/...` and
-  `port/...` by those paths.
+- The game is the raylib build in `web/` (`web/src/` and the browser shell).
+  It runs in browsers, on phones and natively on desktop.
+- The game's world and rules are in `shared/` (`core`, `sim`, `port`), with
+  no raylib in them. Every platform compile passes `-Ishared`, because
+  platform code includes `core/...`, `sim/...` and `port/...` by those paths.
+- **The Unreal Engine 5 port was removed in December 2026.** What it left is
+  kept on purpose: the three layers, `tools/core-check.sh`, the contract
+  goldens, traces and `./replay`, `portable_math.h` and `fp_strict.h`, and
+  the drawing lists render.cpp draws from (`frameLight`, `sceneDraws`,
+  `hudDraws`). They are how the game is checked with no window, and why a
+  trace replays the same on any compiler. Do not fold them back into
+  web/src.
+- **A new feature's rules go in shared/sim (or core), and its drawing in
+  shared/port where it can be** (`sceneDraws`, `hudDraws`). web/src loads and
+  plays it.
 - The move from `src/` to `web/src/` and `shared/` was checked by compiling
   all 44 sources before and after: identical assembly.
-
-Both builds ship, so **a new feature lands in both in the same change**: its
-rules in shared/, each build's code only drawing and playing it. What the Mac
-build still lacks is in docs/unreal-handoff.md, "Parity".
-
-**The builds play the same game; they do not have to look the same.**
-Generation, collision, the rules, the hunters and the sounds are shared and
-must match (the goldens and traces check it). How the world is lit is each
-build's own. The Unreal build exists to look better than the Web build, so
-it lights the world with Unreal (unreal/README.md, "How the world is lit").
-Do not copy the Web build's lighting into it to make the pictures match.
-A new surface or effect still lands in both: in the Unreal look as material
-properties in `BackroomsSurface.ush` or as an Unreal light, and in the Web
-build's shader.
 
 # Every session makes the game better to play (October 2026)
 
@@ -190,8 +184,8 @@ shared/sim/items.cpp). A shut door is `WALL_SHUT`, which no chunk stores: the
 
 - **`WALL_SHUT` blocks bodies, light and sight** (`blocksEdge`,
   `blocksLight`, and the full-height box `gatherCellAABBs` gives any blocking
-  edge). The layout calls it `OpeningKind::ShutDoor`, and the mesher and the
-  greybox build it as a locked door.
+  edge). The layout calls it `OpeningKind::ShutDoor`, and the mesher builds it
+  as a locked door.
 - **`World::shutEdge` rebakes both chunks that draw the edge**, and the sim
   sets `shadowsStale`, as for an unlocked door. `unloadAll` clears the set, so
   a new level starts with every door open.
@@ -212,7 +206,7 @@ shared/sim/items.cpp). A shut door is `WALL_SHUT`, which no chunk stores: the
   would move Level 1's crates.
 - The HUD shows "E · shut the door" or "open the door" while one is in reach.
 - **The use key held holds a shut door** (`Sim::bracing`, `updateBracing`;
-  `InputFrame::useHeld`, which both builds fill from the use key's held
+  `InputFrame::useHeld`, which `readInput` fills from the use key's held
   state and touch from USE's held bit). Held within `BRACE_REACH` (1.2 m)
   of a shut door in reach, each time the hunter would open it
   (`DOOR_OPEN_TIME`) he shoves instead (`hunterOpensDoor`): `BRACE_COST`
@@ -340,8 +334,8 @@ port/draw.cpp).
   head row from where the torch points (the face row when it points at the
   camera), and `usherTorch` places the lens and the beam, a translucent cone
   as long as three quarters of `USHER_BEAM_M` and as wide as
-  `USHER_BEAM_HALF`. The sheet is `makeUsherTex` (`usher` in texdump's
-  Unreal export and `SheetNames`). The torch lights nothing; the beam cone is
+  `USHER_BEAM_HALF`. The sheet is `makeUsherTex` (`usher` in
+  `SheetNames`). The torch lights nothing; the beam cone is
   the only sign of it.
 - F3's E spawns the Usher 9 m ahead in the theater instead of the hunter.
   `BACKROOMS_SPAWN=1` presses it on frame 100 for captures.
@@ -385,7 +379,7 @@ and the deep floors hold loot (`Sim::updateBreath`, shared/sim/player.cpp;
   no push, and `dieRun` names "THE WATER". `beginDescent` refills it.
 - **Surfacing below `GASP_BELOW` plays `Sfx::Gasp`**; each drowning tick plays
   `Sfx::Choke` (3 variants). Both are synthesized in port/sounds.cpp and are
-  the last two `Sfx` values, so both builds load them with no platform code.
+  the last two `Sfx` values, so the game loads them with no platform code.
 - **`sunkenAt` is the last test in `pickupAt`** and returns nothing off
   Level 2, so the other levels' pickups are unchanged. A deep cell is a pool
   whose floor is at `SUNKEN_DEPTH` (-2.4 m) or lower: a doubloon in
@@ -399,9 +393,7 @@ and the deep floors hold loot (`Sim::updateBreath`, shared/sim/player.cpp;
   marks every draw of an item on a pool floor `SceneDraw::sunken`; render.cpp
   draws those after the opaque chunks and before the translucent pass, then
   calls `rlDrawRenderBatchActive()`. Without the flush the coin's cylinder
-  stayed in raylib's batch until after the water and was still hidden.
-  Unreal's water is a translucent section that writes no depth, so it needs
-  neither. A sunken doubloon is drawn 1.6x larger at a pulsing brightness
+  stayed in raylib's batch until after the water and was still hidden. A sunken doubloon is drawn 1.6x larger at a pulsing brightness
   (1.3-1.7): lit by the room it was a dark 5 px dot at 10 m.
 - walk-l0-l2.trace never puts the eye under water and plays back unchanged.
 
@@ -442,7 +434,7 @@ Deep pools have drains that pull a swimmer down and toward them while they run
   pull is this tick's.
 - **The Sim member is `drainNear`, not `drain`.** place.cpp has a local
   `float drain = sanityDrain(level)`, and a member of that name failed
-  `tools/unreal-check.sh` (`-Wshadow -Werror`).
+  `tools/core-check.sh` (`-Wshadow -Werror`).
 - **Sounds, synthesized in port/sounds.cpp**: `Sfx::DrainStart` (the valve
   opening, played when the nearest drain starts) and `Sfx::DrainRun` (2
   variants, alternated every `DRAIN_GURGLE_GAP`, 1.4 s, while it runs), panned
@@ -504,7 +496,7 @@ wiki, so CREDITS.md has no row for it.
   unchanged.
 - **F3's E on Level 2 wakes it** (when the player is in deep water); the
   Poolrooms have no hunter. `BACKROOMS_SPAWN=1` presses it on frame 100.
-- **Drawn by `sceneDraws`** (shared, so both builds): five dark spheres
+- **Drawn by `sceneDraws`** (shared/port): five dark spheres
   along its heading, 0.24 m down to 0.10 m, swaying with `Lurker::swim`,
   marked `sunken`; two pale additive eyes within 6 m or while it holds; a
   ring of particles on the surface over it while it hunts.
@@ -537,9 +529,8 @@ at intervals and the player has to stand still until it starts again
   winds the recording down: `partyStop` rises over 0.7 s, the pitch falls to
   0.35 of its own and the level to zero, and it comes back over 0.4 s.
   `party` is `partyBase * (1 - partyStop)`; scaling the smoothed `party`
-  itself compounded every frame. Both builds read `party` and `partyPitch`
-  (`GameAudio::feedLoops`, `UBackroomsSound::FeedLoop`), and both stop the
-  stream at silence, so the record restarts from its beginning.
+  itself compounded every frame. `GameAudio::feedLoops` reads `party` and
+  `partyPitch` and stops the stream at silence, so the record restarts from its beginning.
 - `partyStopped` is not in the trace's `audioHash`: adding a byte there
   changes every digest of the golden trace, which never reaches LEVEL FUN.
 - The HUD line "the music stopped · stand still" is in `hudDraws`.
@@ -577,9 +568,8 @@ loot, or a jack-in-the-box that brings the Partygoer (`Sim::presentAt`,
   untouched). A new visit has new presents, since `pickupSalt` has the visit.
 - **The scene lists them** (`SceneKind::Present`, `presents` in
   port/scene.cpp; `index` 0 wrapped, 1 opened, 2 a sprung jack) and
-  `sceneDraws` draws them from shapes, so both builds show them with no
-  platform code: a box in a party colour with a ribbon of the next colour 3
-  mm proud of it both ways and a bow; opened, four walls cut to 55% of the
+  `sceneDraws` draws them from shapes: a box in a party colour with a ribbon
+  of the next colour 3 mm proud of it both ways and a bow; opened, four walls cut to 55% of the
   height round white tissue, and the lid on the floor beside it along the
   table's side; a jack adds a zig-zag spring and a head with a hat. At full
   height an opened box looked closed from eye height, because the far wall
@@ -599,7 +589,7 @@ LEVEL FUN's floor is a children's city play rug, and its music is an original
 toy-band tune.
 
 - **The rug is `makePartyCarpetSurface`** (web/src/surfaces.cpp, slot
-  `partycarpet`, so Unreal imports it under the same name). Roads run along
+  `partycarpet`). Roads run along
   every whole metre, so the 2 m tile makes one road grid with four different
   1 m blocks: houses, a park, shops with a car park, and a hospital beside a
   fire station, with a roundabout at (1, 1). Every shape is a distance in
@@ -627,8 +617,8 @@ Level 1 (`StepConcrete`), tile on Level 2 (`StepTile`), wood inside the Manila R
   floor surface `LEVEL_SURFACES` (shared/port/levels.cpp) draws. If a level
   gets a new floor, change both.
 - **New `Sfx` values go at the end of the enum**, and `SFX_COUNT` follows the
-  last. Both builds load every clip up to it (`GameAudio::load`,
-  `SoundMixer::load`), so a new clip needs no Unreal code.
+  last. `GameAudio::load` loads every clip up to it, so a new
+  clip needs no platform code.
 - **Compare loudness A-weighted, not RMS.** Without gain the hard-floor clips
   measured 10-12 dB(A) over carpet; each clip's level puts it about 5 dB over.
   Carpet's energy is mostly below 200 Hz, so RMS overstates it.
@@ -662,9 +652,7 @@ before he does.
   `frameLight`), in (1.0, 0.64, 0.30) at 0.6 with a 9.1 Hz and 3.7 Hz waver.
   It takes the light from a landing tube or the Manila Room's chandelier
   only when it is nearer to the player, and only within 26 m. It is oil, so
-  a blackout does not put it out. The Unreal look turns the same `lamp` into
-  its point light (`ABackroomsLightsActor`), so both builds light the room
-  with it, and `lightAtCPU` lights sprites with it.
+  a blackout does not put it out. `lightAtCPU` lights sprites with it.
 - **The rule**: `lightAtPlayer` takes the larger of the tubes' light and
   `LANTERN_LIGHT` (0.9) x (1 - d / `LANTERN_REACH`, 5 m) when the player is
   in line of sight of it, so a player beside his lantern is not in shadow and
@@ -698,7 +686,7 @@ knows (`Sim::hunterChase`, shared/sim/hunters.cpp).
   chase ended.
 - **The search draws from `grng`.** walk-l0-l2.trace has no chase, so it still
   plays back the same; a recording with a chase out of sight would not.
-- No platform code changed, so both builds get it.
+- No platform code changed.
 
 # The stalking hunter follows the player (November 2026)
 
@@ -735,7 +723,7 @@ Clark, the Partygoer and the Animation are unchanged.
   Faulty tubes count as on; a blackout scales everything by `blackoutCur`, so
   in a blackout nothing is barred. The flashlight does not count.
 - **It does not dim the lights near it**: `darkT` is 0 on these levels, so
-  `entDarkCur`, the shader's `uEntDark` and Unreal's lights see no dark area.
+  `entDarkCur` and the shader's `uEntDark` see no dark area.
   With it, the tubes went out as it came and nothing would have stayed lit.
 - **In a chase it stops when its next waypoint is barred** (`chaseSpd` 0,
   lunge cancelled), so it waits at the edge of the light. On Level 1 a
@@ -769,11 +757,9 @@ the random spots it used to try.
   (`FOUND_TIME`, 2 s), during which `updateHiding` will not hide the player
   again. Without it the player re-hid on the next frame and the find did
   nothing.
-- **A local named `best` shadows `Sim::best`** (the records). The Unreal
-  module builds with `-Wshadow -Werror` and refuses it; the sandbox build
-  does not. It happened twice (`findDoor`, `nextCover`); `tools/unreal-check.sh`
+- **A local named `best` shadows `Sim::best`** (the records). `tools/core-check.sh` (clang's `-Wshadow`) refuses it. It happened twice (`findDoor`, `nextCover`); `tools/core-check.sh`
   catches it. Call such locals `nearest`.
-- No new `Sfx` and no platform code, so both builds get it. walk-l0-l2.trace
+- No new `Sfx` and no platform code. walk-l0-l2.trace
   has no chase and plays back unchanged.
 
 # Holding the breath in cover (November 2026)
@@ -798,7 +784,7 @@ shared/sim/player.cpp; the find in `hunterChase`).
   Letting go earlier is a quiet `Exhale`.
 - While held a heartbeat plays, 0.95 s apart at full breath and 0.45 s empty.
   The start is `Sfx::HoldBreath`, appended to `Sfx` and synthesized in
-  port/sounds.cpp, so both builds load it with no platform code.
+  port/sounds.cpp, so the game loads it with no platform code.
 - The HUD's cover line says "hold SPACE (JUMP) to hold your breath" while a
   hunter is out, and sits above the breath bar when the bar shows; they
   overlapped at `sh - 62`.
@@ -851,7 +837,7 @@ hunters.cpp).
   there. `trailT` stops him going back to a drop he has followed.
 - **Drawn by `simScene` and `sceneDraws`** as `SceneKind::Blood`: a flat
   drop and two or three spatters, red when fresh, brown with age, fading over
-  the last fifth of its life. Both builds draw it with no platform code.
+  the last fifth of its life. It needs no platform code.
 - The HUD's cover line says "[ bleeding · it can follow the blood ]" while a
   hunter is out, or "[ bleeding · almond water stops it ]".
 - None of it draws from `grng`, and walk-l0-l2.trace never takes damage, so
@@ -874,13 +860,13 @@ noise where it lands, so a searching hunter goes there.
 - **At rest it joins `coinsWorld`**, the spilled doubloons
   `collectPickups` gives back. Coins in flight are `coinsFlying`;
   `changeStorey` shifts them, `applyLevel` clears them, and `simScene` draws
-  them as `SceneKind::Coin` at their height, so both builds draw them.
+  them as `SceneKind::Coin` at their height.
 - **`Sfx::CoinDrop` is not the last value of the enum.** It sits before
   `Shutter`, because the open PR #214 appends `HoldBreath` after `Cackle`;
   two appends at the same line conflict whichever merges second. Shutter and
   Cackle play only on Level 94, which walk-l0-l2.trace never reaches, so the
-  renumbering does not change its `audioHash`. Both builds load clips by
-  enum up to `SFX_COUNT`, which is unchanged.
+  renumbering does not change its `audioHash`. `GameAudio::load` loads clips
+  by enum up to `SFX_COUNT`, which is unchanged.
 - The HUD's doubloon line adds "click tosses one" (touch: "FIRE tosses
   one") while hands are out.
 - walk-l0-l2.trace never fires with empty hands and a doubloon, and plays
@@ -924,8 +910,7 @@ over (`Sim::updateCans`, `setCan`, `knockCan`, shared/sim/cans.cpp).
   the enum, not at the end; nothing after them plays in walk-l0-l2.trace.
 - **Drawn by `simScene`/`sceneDraws`** as `SceneKind::EmptyCan` with the
   almond water can's mesh (`ObjMesh::Can`), standing or on its side
-  (variant 1), on its own storey only. Both builds draw it with no platform
-  code.
+  (variant 1), on its own storey only.
 - `applyLevel` clears the standing cans. None of it draws from `grng` and the
   new fields are not in the trace digest. walk-l0-l2.trace presses R only
   with the revolver out, and plays back unchanged.
@@ -965,7 +950,7 @@ it shows the way to the nearest exit (`Sim::updatePhone`, shared/sim/place.cpp).
   (not the player's) goes 0.7 m out from the phone, and `phoneWay` gives the
   distance and the direction in eighths of a turn for `PHONE_HINT_TIME` (60 s).
 - Both sounds are synthesized in port/sounds.cpp and are the last two `Sfx`
-  values, so both builds load them with no platform code. The HUD lines are in
+  values, so the game loads them with no platform code. The HUD lines are in
   `hudDraws`. No platform code changed.
 - The contract golden gained only phone lines (and their chunks' fixture
   counts).
@@ -999,12 +984,11 @@ has it.
   hit; one who moves a step is not.
 - **Kept**: the last `TILE_KEEP` (16) boards of the visit, on their storey.
   `sceneDraws` draws each fallen board's bay as a dark hole (a 6 mm slab
-  under the ceiling) and the board on the floor in two pieces. Both builds
-  draw them with no platform code.
+  under the ceiling) and the board on the floor in two pieces.
 - Over 3 seeds and 600 s each standing still: 31 boards, the first at
   34.8 s, 3 over the player, 3 hits.
 - **A local named `taken` shadows `Sim::taken`** (the collected pickups);
-  `tools/unreal-check.sh` refused it. `dropTile`'s is `down`.
+  `tools/core-check.sh` refused it. `dropTile`'s is `down`.
 - **`TileCreak` and `TileCrash` sit after `HoldBreath` in the enum.** Put
   after `MannequinStep` first, they renumbered a sound walk-l0-l2.trace
   plays, and its `audioHash` failed at frame 190. Nothing after `HoldBreath`
@@ -1050,7 +1034,7 @@ back on (`Sim::throwBreaker`, shared/sim/place.cpp).
   power back on", "the breaker will not hold yet") is second in the same
   chain.
 - `Sfx::Breaker` (`makeBreaker`, port/sounds.cpp) is the last `Sfx` value,
-  so both builds load it with no platform code. Restoring plays it at 1.12.
+  so the game loads it with no platform code. Restoring plays it at 1.12.
 - The new fields are not in the trace digest, and walk-l0-l2.trace presses
   no use key by a panel, so it plays back unchanged. The contract golden
   gained only breaker lines (`kind 19`) and their chunks' fixture counts.
@@ -1114,8 +1098,8 @@ Now the nearest exit within `EXIT_HEAR_M` (64 m) sounds a tone
 - **It travels in `LoopCue` (`exit`, `exitPan`), not `AmbienceMix`.** The mix
   is sent only from `updateEntity`, which returns early on Level 2, so a cue
   there would stick at the level of the exit just walked through. The LOOPS
-  event goes out every tick. Both builds pass it on in one line
-  (`GameAudio::play`, `SoundMixer`): `Ambience::exitCue`. The two fields are
+  event goes out every tick. `GameAudio::play` passes it on in one line:
+  `Ambience::exitCue`. The two fields are
   not in the trace's `audioHash`, so walk-l0-l2.trace plays back unchanged.
 - **The tone is in the ambience bed** (port/ambience.cpp): sines at 311 and
   314.2 Hz plus 155.5 Hz at a third, 0.08 each, dry and panned equal-power. At full level it is about as loud as Level 0's hum; at 32 m (level 0.25) about 12 dB under it.
@@ -1217,7 +1201,7 @@ docs/run-structure.md, which has the numbers).
   each level. `entNextSpawn` is in the digest, so a grace under that would
   change it.
 - The note line announces pressure 1.5 and 2.5 once each per level
-  (`pressureWarned`). Both builds draw it with no platform code.
+  (`pressureWarned`). It needs no platform code.
 
 # Clark's flintlock (November 2026)
 
@@ -1247,7 +1231,7 @@ shared/sim/flintlock.cpp; `PISTOL_*` and `Sim::Flintlock` in sim.h).
   glint, the flash (`PISTOL_FLASH`, 0.1 s) and four smoke puffs
   (`PISTOL_SMOKE`, 1.6 s). The flash lights the room through the flare light
   in `frameLight` when no flare burns and the player's own muzzle flash is
-  out. Both builds draw it with no platform code.
+  out. It needs no platform code.
 - **It resets per level entry** in `updateFlintlock` (`pistolEntry`), not in
   `applyLevel`, so a chase's first tick on a new level starts with
   `PISTOL_FIRST`.
@@ -1312,8 +1296,7 @@ nothing hears, routes or catches through it.
   checks the state is unchanged across a placement.
 - **Drawn by `sceneDraws`** (`phantomSprite`, port/sprites.cpp): the
   hunter's sheet for the level, face row, frame 0, faded in over 0.5 s and
-  out over 0.3 s, lit by `lightAtCPU` without the hunter's dark area, so
-  both builds draw it with no platform code. It is not in `actorSprites`, so
+  out over 0.3 s, lit by `lightAtCPU` without the hunter's dark area. It is not in `actorSprites`, so
   it casts no shadow.
 - walk-l0-l2.trace never drops below 0.6 sanity and plays back unchanged.
 
@@ -1362,13 +1345,13 @@ attacks.
   19 s of sim time on Levels 0 and 1, so it never meets the parrot and
   plays back unchanged.
 - **`parrotSquawk` takes `rate`, not `pitch`**: a parameter named `pitch`
-  shadows `Sim::pitch`, which `tools/unreal-check.sh` refuses.
+  shadows `Sim::pitch`, which `tools/core-check.sh` refuses.
 - **Drawn by `sceneDraws` from shapes** (port/draw.cpp, after the Usher): a
   red body and head, a white face, eyes, a dark beak (a cone), a red tail
   tipped blue, and wings of a yellow inner and blue outer segment that beat
   with `Parrot::flap` (11 rad/s flying, 7 hovering, folded on the floor),
   lit by `propLum`. The feathers are small cubes fading over their last
-  0.8 s. Both builds draw it with no platform code and no new texture.
+  0.8 s. It needs no platform code and no new texture.
 - **`Sfx::Squawk`** (3 variants, port/sounds.cpp): eight harmonics on a
   rising and falling fundamental, amplitude-modulated at 70-85 Hz, with
   resonated noise, clipped by `tanh`. It sits after `PhoneVoice` in the enum,
@@ -1381,7 +1364,6 @@ attacks.
 
 Levels 0, 1, 3 and 4 play a muffled one-shot at intervals from a random
 bearing: `Sfx::FarDoor`, `FarClang`, `FarKnock`, `FarPop`. Level 2 has none.
-Both builds play them with no platform code.
 
 - **`LevelRules::distant`** (core/level_rules.h) says which sound a level
   plays. `Sim::updateDistant` (place.cpp) picks the time, variant, bearing,
@@ -1393,15 +1375,14 @@ Both builds play them with no platform code.
   with them. `distantRng` is seeded per level and visit in `applyLevel`. It
   draws its five numbers whether or not the sound is skipped, so a skipped
   sound does not change the next one. The regression checks both.
-- **The filtering is baked into the clip.** Neither raylib nor the mixer can
+- **The filtering is baked into the clip.** raylib cannot
   filter a one-shot, so `farAway` (port/sounds.cpp) applies a two-pole
   low-pass, a 30 Hz DC block and a Schroeder reverb when the clip is made.
   Each clip's loudest 100 ms sits 0-6 dB(A) over a carpet footstep, before the
   play volume of 0.32-0.54. Without the DC block the door clip had a 3%
   offset.
-- **A local named `pitch` in the sim shadows `Sim::pitch`.** The Unreal
-  module builds with `-Wshadow -Werror` and refuses it; the sandbox build does
-  not. `tools/unreal-check.sh` catches it. The playback rate is `rate`.
+- **A local named `pitch` in the sim shadows `Sim::pitch`.**
+  `tools/core-check.sh` (clang's `-Wshadow`) catches it. The playback rate is `rate`.
 - walk-l0-l2.trace was re-recorded. The previous code's replay of the new one
   first differs at frame 89, in the sound only.
 
@@ -1445,15 +1426,15 @@ Level 0 has steel jaw traps open on the carpet (`Sim::trapAt`,
 - **Drawn by `sceneDraws` within 20 m** (port/draw.cpp, before the
   Mannequin): a rust stain, a pan and trigger bar, two half rings of bar
   with teeth, looped springs, a chain and a stake, lit by `propLum`. Sprung,
-  the half rings stand upright. Both builds draw it with no platform code.
+  the half rings stand upright. It needs no platform code.
 - **`Sfx::TrapSnap`** (`makeTrapSnap`, port/sounds.cpp) sits after
   `DrainStart`, not at the end, so it does not touch the lines open PRs
   append to; nothing after it plays in walk-l0-l2.trace.
 - The HUD line above the use line says "a mantrap · crouch (CTRL) to spring
   it", "E · spring the trap", or while held "a trap has your foot · tap
   SPACE to prise it open".
-- **A local named `grounded` shadows `Sim::grounded`** (-Wshadow in the
-  Unreal build). Read the member: it is false mid-jump.
+- **A local named `grounded` shadows `Sim::grounded`** (`tools/core-check.sh`,
+  `-Wshadow`). Read the member: it is false mid-jump.
 - walk-l0-l2.trace steps on no trap and plays back unchanged. No core
   change, so the contract goldens are unchanged.
 
@@ -1507,108 +1488,22 @@ game's own, not the wiki's Deathmoths, so CREDITS.md has no row for them.
   the flutter changed its `audioHash` at frame 251. No rng; `grng` is not
   moved. No core change, so the contract goldens are unchanged.
 
-# Unreal lights the world itself (November 2026)
+# Drawing from shared/port (October 2026)
 
-The Unreal build has two looks (Project Settings > Game > Backrooms > Look).
-**Unreal**, the default, lights the world with Unreal: lit materials, real
-lights, Lumen and Unreal's camera (unreal/README.md, "How the world is lit").
-**WebShader** is the Web build's world shader in HLSL on unlit materials, kept
-to compare with the Web build and as the fallback when the lit materials have
-not been built. From 22 October to November 2026 the WebShader look was the
-only one: PR #162 deleted the Unreal lights the port had started with and
-copied the Web build's lighting in their place, which left the Mac build
-looking no better than the browser.
-
-- **What a surface is made of is decoded once per look from the same
-  data.** `BackroomsSurface.ush` reads the textures and the vertex colour's
-  alpha flags (panel, glow, glass, water, noclip, backlit print, the boards,
-  damp, the revolver's steel) as `BRWorldFragment` does. A new flag or
-  surface goes into both.
-- **A panel's glow and its light agree.** The glow is `BRLightState` in the
-  material; the rect light is `ABackroomsLightsActor`, from core's
-  `LightFitting` (dead, part output, faulty) and the sim's `FrameLight`
-  (blackout, flicker, the hunter's pool of dead light). A change to one is a
-  change to the other.
-- **Only the nearest working panels are real lights** (`FittingLights`, 16),
-  and only the nearest of those cast shadows (`FittingShadowsHigh`/`Medium`
-  by `LightQuality`). The rest glow but light nothing.
-- **Lumen gives screen-space bounce only.** The chunks are procedural meshes,
-  which have no distance fields, so Lumen cannot trace light off-screen. The
-  lit material adds the level's ambient floor (`LevelCfg::amb`) as glow so a
-  corner no light reaches is dark rather than black.
-- **One unit of the Web shader's light is `UBackroomsRender::WebUnitNits`**
-  in the Unreal look: the glow's scale and the fog's colour. Auto exposure
-  stays between `ExposureMinEV100` and `ExposureMaxEV100`; without the bright
-  end a blackout would be exposed back up to normal.
-
-# Unreal draws the Web build's world (October 2026)
-
-This section is about the WebShader look.
-
-- **There are two copies of each shader.** `WORLD_FS`, `POST_FS` and
-  `TAPE_FS` (web/src/shaders.cpp) and unreal/Plugins/Backrooms/Shaders/*.ush
-  are the same shaders in GLSL and HLSL. Change one, change the other. The
-  world and post ports were checked by compiling them with DXC (DXIL and
-  SPIR-V) and comparing every number with the GLSL's. The tape's is checked by
-  `tools/tape-check.sh` (Camcorder section), which a port of the others could
-  copy.
-- **GLSL's `dFdy` runs up the window, HLSL's `ddy` down it.** The port uses
-  `-ddy` (`BR_DFDY`) in `detailNormal`. With plain `ddy` every relief is lit
-  from below.
-- **The world shader's core numbers reach the HLSL as defines** from
-  `world.json` (`texdump --unreal`), as `worldFragmentShader()` writes them
-  into the GLSL. A new `@TOKEN@` needs a row in both. The occupancy bits are
-  ints the HLSL masks with, so they sit under `bits`, not `defines` (the
-  editor turns defines into floats). `BackroomsWorld.ush` stops with an
-  `#error` if an older `world.json` without them is still in `Saved/Surfaces`.
 - **Per-frame lighting is `frameLight` and per-frame drawing is
-  `sceneDraws`** (shared/port/draw.h). render.cpp draws from them too
-  (checked: 0 pixels differ over seven captures). Anything new that render.cpp
-  draws around the chunks goes there, or Unreal does not draw it.
+  `sceneDraws`** (shared/port/draw.h). render.cpp draws from them (checked:
+  0 pixels differ over seven captures against the inline code they
+  replaced). Anything new that render.cpp draws around the chunks goes
+  there, so the regression harness and scratch tests can check it with no
+  window.
 - **The HUD is `hudDraws`** (shared/port/hud.h): text, rectangles, gradients
-  and a dot in window pixels, drawn by both render.cpp and `ABackroomsHUD`.
-  The caller measures text (`HudMeasure`: `MeasureText` in the Web build, the
-  engine's font in Unreal), so centred lines centre on the font that draws
-  them. The move was checked by running main's `renderUI` against logging
-  stubs over 200,000 random sim states (5.9 M draws, none differ). To
+  and a dot in window pixels, drawn by render.cpp. The caller measures text
+  (`HudMeasure`: `MeasureText`), so centred lines centre on the font that
+  draws them. The move was checked by running main's `renderUI` against
+  logging stubs over 200,000 random sim states (5.9 M draws, none differ). To
   redirect raylib calls, use object-like macros (`#define DrawText logText`).
   A function-like macro breaks on braced colours, whose commas count as
   arguments.
-- **The revolver is shared/port/revolver.h, not an imported skeletal mesh.**
-  The import never showed the reload. port/model reads the GLB and samples,
-  blends and skins it as raylib 5.5 does (bone matrices that scale after
-  translating, and the normal fix in model_asset.cpp). Against raylib 5.5's
-  rmodels.c, 497,826 skinned coordinates over 63 poses were bit-identical.
-  The Web build still uses raylib's path, so a raylib upgrade there must be
-  matched in port/model.
-- **Masked, not blended.** Unreal's opaque pass cannot alpha-blend. Faces the
-  shader leaves below alpha 1 (vertex alpha 0.30 to 0.62, and the scrawl, AO,
-  water and glass slots) are translucent sections (`BackroomsChunkBuild`); the
-  rest are masked at 0.5.
-- **Exposure is pinned at 1** and the post material replaces the tonemapper.
-  Any engine default that lights, grades or adapts (Lumen, bloom, auto
-  exposure, TSR's history) changes every pixel. `UBackroomsRender::PinPost`
-  turns them off in this look, and the subsystem picks FXAA.
-- **A texture parameter needs a default texture in the base material**, even
-  if every instance sets it. The billboards' Sheet had none, so the billboard
-  materials failed to compile and the engine drew its default material: the
-  revolver's smoke was an opaque dark square. The editor's digest now covers
-  backrooms_world.py itself, so changing how a material is built rebuilds the
-  materials on the next `make unreal-open`.
-- **In the WebShader look, `LightQuality` is the only place Unreal's
-  lighting may differ from the Web build's** (Project Settings > Game >
-  Backrooms > Performance; the `Quality` vector, `U.Quality` in
-  BackroomsWorld.ush).
-  - High is the GLSL's arithmetic: with Quality pinned at 0, DXC's DXIL for
-    the world material is the same 13,656 lines as before the setting.
-  - Medium traces one hard shadow tap and fades shadows by 8 m (10-15 m at
-    High). Low traces none. Both keep all nine panels, because each fades out
-    inside that window. Low's shader has 36% fewer instructions.
-  - The scene actor rebuilds a section only when its triangles change, and
-    otherwise moves its vertices (`UpdateMeshSection`).
-- **Textures are imported as raw bytes**: no sRGB decode and no compression
-  (`TC_VectorDisplacementmap`). raylib uploads them that way, and the shader's
-  arithmetic, the detail maps' slopes and the alpha codes assume it.
 
 # Camcorder and recovered tape (October 2026)
 
@@ -1620,8 +1515,7 @@ tape plays back on the death card.
 The code: shared/port/camcorder.{h,cpp} (`Camcorder`: interference, the
 tape's frames and sounds, the playback clock, the clips, the REC mark and the
 playback's OSD as `HudDraw`s) and web/src/camcorder.{h,cpp} (`CamcorderReel`:
-the reel, `TAPE_FS`, the sound handles). In Unreal the reel is `UBackroomsReel` and the tape look is
-`M_BackroomsTape` (Shaders/BackroomsTape.ush, written 27 October 2026).
+the reel, `TAPE_FS`, the sound handles).
 
 - **The sim never sees the camera.** The tape reads the sim after each step
   and touches no input.
@@ -1633,10 +1527,8 @@ the reel, `TAPE_FS`, the sound handles). In Unreal the reel is `UBackroomsReel` 
   ZERO). The scene target's alpha is below 1 wherever something translucent
   was drawn (decals, contact-shadow strips, water, glass), but the screen
   shows the colour regardless. Blending put colour times alpha on the tape,
-  darker than what the player saw. Unreal's frames are the scene's colour
-  too. Where nothing is drawn, both hold the level's clear colour: raylib's
-  clear, and in Unreal a 4 km box of `M_BackroomsClear` around the eye
-  (`ShowBackdrop`).
+  darker than what the player saw. Where nothing is drawn, a frame holds the
+  level's clear colour.
 - **`TAPE_FS` takes its coordinates from `gl_FragCoord`, not the quad.** It
   samples reel frames through `uCellA`/`uCellB` as uv rectangles with v up
   the picture. raylib's
@@ -1648,104 +1540,31 @@ the reel, `TAPE_FS`, the sound handles). In Unreal the reel is `UBackroomsReel` 
 - **`Sim::DEATH_CARD` is 12 s (was 7)**, to fit the playback (about 6 s) and
   then the card. `DEATH_CARD_HOLD` is unchanged, so a key still skips it.
 - **The camera requests its sounds; it does not play them.**
-  `Camcorder::noises` is the list, drained by `CamcorderReel::playNoises`
-  (raylib) or `SoundMixer::camera` (Unreal). `Hiss` means "unless already
-  playing", which only the platform knows. An `Echo` of a recording
-  (the water, the party music) is not the mixer's to play: it comes back in
-  `SoundMixer::recorded` marked `echo`, and `UBackroomsSound` plays it on its
-  own component (`Player(path, true)`), so a live play of the same recording
-  is not cut off. Unreal plays recordings centred, so an echo's pan is
-  dropped there.
+  `Camcorder::noises` is the list, drained by `CamcorderReel::playNoises`.
+  `Hiss` means "unless already playing", which only the platform knows.
 - **Call `fitReel` before the first tick, with or without a reel.** It sizes
   the list of frames, and `record` reads the oldest frame to trim the logged
-  sounds; with no frames that divides by zero. Unreal fits 1440x850 in
-  `NewSim`, then the viewport's size on the first frame (`FitReel`), and
-  again whenever the size changes, as the Web build does on a resize.
+  sounds; with no frames that divides by zero. The Web build fits it again on
+  a resize.
 - **The move to shared/port was checked call for call.** main's
   camcorder.cpp (renamed with `-DCamcorder=CamcorderOld`) and the new code ran
   side by side over 1.31 M random ticks (2,000 runs, with deaths, playbacks,
   resizes and a failed reel), logging every raylib call, sound, echo and
   light. None differed, and each of ten small changes planted in the new code
   was caught.
-- **`tools/tape-check.sh` compares the tape shader in both languages on one
-  GPU.** It draws `TAPE_FS`, BackroomsTape.ush and M_BackroomsTape's Custom
-  node (`TAPE_CODE`, pasted into a stand-in for the material template): DXC to
-  SPIR-V, spirv-cross back to GLSL, Mesa for all three. 50 states, 15.3 M
-  pixels, none differ; each of eleven small changes planted in the .ush and
-  the material code was caught. That was before night shot and the live
-  viewfinder were cut from the shaders and the check (31 October 2026); it
-  has not been run since. It needs DXC (the GitHub release tarball) and
-  `apt install spirv-cross`. It found two things:
-  - **Write GLSL's matrices as GLSL writes them, with the vector on the
-    left** (`mul(v, M)`). Writing the rows out with `mul(M, v)` rounded 1/255
-    differently on one pixel in 300,000.
-  - **`gl_FragCoord` is the pixel position, not the viewport UV times the
-    size.** Rebuilding it from the UV was off by a rounding, which moved the
-    noise and line hashes on 0.4% of pixels. The material takes the
-    ScreenPosition node's PixelPosition and flips it.
-- **The post and the tape both replace the tonemapper**, so only one is in
-  the post volume at a time: `ShowPost` swaps the blendable. The reel's frames
-  are a `SCS_SceneColorHDRNoAlpha` capture, which no post-process material
-  touches, at the cell's size, into an 8-bit linear target that the RHI copies
-  into the reel (same format, so the bytes move unchanged). The capture's
-  `PostProcessSettings` get `PinPost`'s overrides, or its exposure adapts.
-- **`Load` must not require a new material.** `make unreal-play` runs the
-  game (`-game`), which cannot build materials. After the tape landed, a
-  project last opened in the editor before it had every material except
-  `M_BackroomsTape`. `Load` refused them all and the world was black under a
-  working HUD. The tape is optional now (a warning, and the death card shows
-  no tape). `make unreal-play` also builds the materials headless when
-  one is missing or the surfaces, the editor's Python or the recordings
-  changed since the last good build (`unreal/Saved/materials.digest`). Opening
-  the editor builds them too but writes no digest, so the next play builds
-  them once more.
-- **The eye always sees a lighter tape** (`POST_FS` and BackroomsPost.ush,
-  31 October 2026). The post pass has TAPE_FS's line wobble, chroma smear,
+- **The eye always sees a lighter tape** (`POST_FS`, 31 October 2026). The post pass has TAPE_FS's line wobble, chroma smear,
   lifted blacks, scanlines, block noise, tracking band, head switching and
   dropouts at about half strength, with no toggle. On the death card
   `TAPE_FS` replaces the post pass as before. The
   numbers are its own, not shared with TAPE_FS, so tuning the tape does not
   move the eye. The post pass reads 21 taps (was 15): 15 and 16 are the luma's
-  neighbours, 17 to 20 the chroma taps. The HLSL port was checked by reading
-  only; DXC was not run on it, and no post-check like tools/tape-check.sh
-  exists yet.
+  neighbours, 17 to 20 the chroma taps.
 - **The tape's interference reacts to the hunter.** At frame 40 of a
   seed-1337 Level 0 capture the tape is torn because Clark has spawned about
   12 m away, out of sight. That is intended, not a shader bug.
 
-# Unreal port, first slice (September 2026)
+# Checks on the shared code (September 2026)
 
-The Unreal project is `unreal/` (its README, and docs/unreal-handoff.md
-"Status"). The Web build is the reference, and nothing in it depends on
-`unreal/`. It builds and runs on the target Mac (UE 5.8.3). Build it with
-`make unreal` after every pull, because opening the `.uproject` runs the last
-build. docs/unreal-handoff.md "Next" lists what is open.
-
-- **A new .cpp in shared/core, shared/sim or shared/port needs a one-line
-  wrapper** in `unreal/Plugins/Backrooms/Source/Backrooms/Private/Shared`, or
-  the Unreal module does not compile it. `tools/unreal-check.sh` fails until it
-  has one. It also builds the wrappers the way the module does (clang, C++20,
-  `-Werror`, `-Wshadow`, FMA on, no `-ffp-contract=off`) and runs the contract
-  and the traces.
-- **One module, not two.** Core has no export annotations, and editor modules
-  are shared libraries with hidden symbols, so code in a second module cannot
-  call core. No PCH either: the shared PCH is force-included into core's files.
-- **Unreal names reflected types without their A/U/F/E prefix, ignoring
-  case**, and two types with the same name fail UHT before anything compiles.
-  `ABackroomsHUD` and a struct `FBackroomsHud` stopped the first Mac build
-  ("shares engine name"). The struct is `FBackroomsHudState`.
-- **In 5.8 a `TObjectPtr` converts implicitly only to its own type.**
-  Returning a `TObjectPtr<UMaterialInstanceDynamic>` as a
-  `UMaterialInterface*` fails with "no viable conversion" in every file that
-  includes the header. Use `.Get()`, in the .cpp: in a header that only
-  forward-declares the class, `.Get()` fails too ("not defined, but forward
-  declared"), because the compiler cannot see it derives from the base.
-- **In 5.8 `AssetRegistryModule.h` no longer brings in `FAssetData`.** Also
-  include `AssetRegistry/AssetData.h` and `AssetRegistry/IAssetRegistry.h`,
-  or a `TArray<FAssetData>` fails as an incomplete type.
-- **Unreal defines `check()` as a macro**, so a shared function named `check`
-  is expanded by it in any file that also includes Unreal
-  (`contract::compare` was renamed for this).
 - **The sim includes `fp_strict.h`, as core does.** Without it (or the
   compiler flag) a trace replayed with gcc or clang at `-march=native`
   diverged at frame 31.
@@ -1761,40 +1580,22 @@ build. docs/unreal-handoff.md "Next" lists what is open.
   the key. Hold every key across a frame (record-trace.sh's `key`).
 - **A run starts through `SimStart`** (shared/sim/start.h). `Game::init` fills
   it from the BACKROOMS_* settings and calls `simBegin`, `enterLevel` and
-  `simPlace`; a replay and a port call the same three. Unreal opens on the
-  title screen unless the map's options include `?level=`, `?seed=` or
-  `?notitle` (so `LEVEL=1 make unreal-play` goes straight in).
-- **Both builds use one records file format** (shared/sim/records.h, moved
-  from game.cpp unchanged and checked on 80,001 valid, truncated and corrupted
-  files). Unreal keeps it at `unreal/Saved/backrooms_best`.
+  `simPlace`; a replay calls the same three.
+- **The records file format is shared/sim/records.h** (moved from game.cpp
+  unchanged and checked on 80,001 valid, truncated and corrupted files).
 - **A capture's spawn spot is chosen before any level is entered.**
   `simBegin` runs `findOpenSpot` in Level 0's maze at visit 0 on one storey,
-  and the capture then stands at that spot in whatever level it enters.
-  `tools/greybox-view.cpp` does the same. A tool that picks its spot in the
+  and the capture then stands at that spot in whatever level it enters. A tool that picks its spot in the
   final level's maze photographs somewhere else (the stairwell shot did).
 - **`mapdump --cells N` with an even N overflowed a buffer** (the window is
   `-half..half`, one more than N) and aborted with "double free or
   corruption". It now rounds up to odd.
 - **The revolver's placement and pose are in shared/port/held.cpp**
-  (`heldWeapon`, `revolverPose`), read by render.cpp, revolver.cpp and
-  port/revolver.cpp. `ABackroomsHeldActor` skins it on the CPU with
-  port/revolver.h and places every vertex itself, so no importer convention is
-  involved.
-- **Sound is the Web build's mix, streamed to Unreal.**
-  - The clips are PCM from shared/port/sounds.cpp and the ambience bed is
-    shared/port/ambience.cpp. In the Web build sfx.cpp, audio.cpp and
-    `GameAudio` only load them into raylib.
-  - `SoundMixer` (shared/port/mixer.h) mixes the sim's events into one stereo
-    stream, which `UBackroomsSound` queues on a `USoundWaveProcedural`
-    `SoundLatency` ahead.
-  - A new `Sfx` gets its row in `clipSpec`/`clipPcm` (or `clipRecording`) and
-    both builds play it.
-  - The mixer uses raylib's pan law (centre is 0.6875 per side, on streams
-    too). The recordings are imported by the editor and play on their own
-    components at `volume * CENTRE_GAIN`.
-  - Unreal defines `TWO_PI` as a macro, so ambience.h's phase constant is
-    `TURN`.
-  - The move was proved byte-identical (docs/unreal-handoff.md, "Sound").
+  (`heldWeapon`, `revolverPose`), read by render.cpp and revolver.cpp.
+- **The sound clips are PCM from shared/port/sounds.cpp** and the ambience
+  bed is shared/port/ambience.cpp. sfx.cpp, audio.cpp and `GameAudio` only
+  load them into raylib. A new `Sfx` gets its row in `clipSpec`/`clipPcm`
+  (or `clipRecording`).
 - **The chunk mesher is shared/port/chunk_mesh.cpp** (October 2026). It moved
   from web/src/world_mesh.cpp together with its builder (`MB`, now
   `Vec3`/`Vec2`/`Rgba` and no `bake()`), the fixtures atlas table (port/atlas.h:
@@ -1802,34 +1603,23 @@ build. docs/unreal-handoff.md "Next" lists what is open.
   `WALL_TILE_M`, `wallTileV`) and the party colours (port/palette.h,
   `PARTY_RGBA`). Checked by dumping every array of 686 baked chunks (5 levels,
   2 visits, 3 storeys) before and after: identical bytes, object meshes too.
-  The port's white is `RGBA_WHITE`, because raylib defines `WHITE` as a macro
-  and the Web build's files see both. texdump links port/atlas.cpp for
+  port's white is `RGBA_WHITE`, because raylib defines `WHITE` as a macro
+  and web/src's files see both. texdump links port/atlas.cpp for
   `FIXTURES`.
-- **`init_unreal.py` also runs when the editor binary runs the game**
-  (`-game`, `make unreal-play`). There is no editor then, and its first
-  EditorAssetLibrary call crashed the game in `GetSubsystemInternal`. It now
-  skips the import under `-game`.
-- **The editor imports the recorded sounds and the Web build's textures.**
-  `Plugins/Backrooms/Content/Python/init_unreal.py` runs when the editor opens
-  the project, which is why `unreal/Content/Backrooms/Sounds` and `World` are
-  gitignored. A game run from a project the editor has never opened draws
-  nothing and says so in the log. The revolver is not imported: the game reads
-  assets/models/revolver.glb itself.
 - **render.cpp draws loose objects from `simScene`** (shared/port/scene.cpp):
   pickups, crates, the set-down deck, coins, balloons, confetti and chalk, in
   the same order and at the same distances (`SCENE_*`) as before. Flares,
   impacts and the actors are still drawn from sim state.
 - **A `SceneItem`'s yaw turns +x toward +z; raylib's `MatrixRotateY` turns
   the other way.** So the spins of cans, crates and the deck are stored
-  negated and render.cpp undoes it. The Unreal scene had them all turned
-  backwards until this was found.
+  negated and render.cpp undoes it.
 - **The can and deck in hand are `heldCan`/`heldDeck`** (shared/port/held.cpp),
   moved from render.cpp's `drawDrinkCan`/`drawHeldDeck` and checked bit for
   bit against the old code over 200k states. port/draw.cpp's `heldDraws` turns
-  them into draws for both builds.
+  them into draws.
 - **The hunter's pose is in shared/port/sprites.h** (`hunterSprite`: sheet,
   walk frames, row, size, fade).
-  port/draw.cpp reads them and lights and fogs them for both builds; checked
+  port/draw.cpp reads them and lights and fogs them; checked
   against the old inline code over 169k poses. The sheet layout
   (`ENT_FRAMES`, `ENT_FRAME_W`, `EntRow`, ...) is port/sheets.h, which
   textures.cpp paints to.
@@ -1953,7 +1743,7 @@ the floorplan (next section).
 - **A new decoration is decided in core and built in the mesher.** Add a
   `FixtureKind`, push it in `cellFixtures` (or the chunk-wide list), and build
   it in `addFixture`. Do not add a hash in chunk_mesh.cpp that decides whether
-  something exists; an Unreal port would have to copy it.
+  something exists; the sim and tools would have to copy it.
 - **Emission order is part of the output.** Fixtures are pushed in cell order
   and, inside a cell, in the order the mesher used to decide them. The mesher
   builds them at three points in its cell walk (`FixtureStage`: with the
@@ -1970,7 +1760,7 @@ the floorplan (next section).
   Each prints as the shortest decimal that reads back as the same float:
   `lhash`'s 43758.5453123 reads 43758.547 in the compiled source, and both are
   43758.546875. The stutter's numbers (`TUBE_STUTTER_*`, `TUBE_BUZZ_*`) are
-  inserted the same way, so `tubeStutter`, Unreal's lights and the shader use
+  inserted the same way, so `tubeStutter` and the shader use
   one set. A number used twice is replaced everywhere it appears
   (`TUBE_HASH_SCALE` scales all three hashes). A whole number prints as
   `10.0`, not `%g`'s `1e+01`.
@@ -1988,7 +1778,7 @@ each north and west edge's wall, base and top, buried ends, void faces, and the
 floor and ceiling either side; the risers and which cell draws each; Level 1's
 dock lips; the ceiling as merged rectangles; soffits and bulkheads; the
 flights' steps and the stairwell's landing; the Poolrooms' arches. The mesher
-and the greybox both build from it.
+builds from it.
 
 - **A new floorplan rule goes in core; the mesher only reads it.** Which cell
   draws a shared riser, which edges get a bulkhead, how the ceiling is merged:
@@ -2001,8 +1791,8 @@ and the greybox both build from it.
 - **Riser ownership has two rules.** On Level 2 every cell draws the high side
   of each of its steps. Elsewhere a cell draws a riser when the neighbour is
   flat; otherwise the lower cell does; a cell with no floor of its own or at
-  height 0 draws none. A port that draws every riser in the list draws each
-  once either way.
+  height 0 draws none. A renderer that draws every riser in the list draws
+  each once either way.
 - **The arches read the raw wall arrays** (`d.wallW[8][t]`), as the mesher
   always did. They are partitions the overlays never touch.
 - **`tests/golden/floorplan.txt` prints only cells that are not plain**, and
@@ -2285,8 +2075,7 @@ byte-identical.
   footprint the slab is closed (ceiling below, floor above, fascia round the
   edge). `visibleChunks` (shared/port/visible.h) projects each candidate
   chunk's box from the eye onto the plane of the upper floor and keeps it only
-  if it overlaps a footprint. render.cpp draws that list, and Unreal hides
-  every other chunk actor in a run. The frustum alone let in 22 chunks of other
+  if it overlaps a footprint. render.cpp draws that list. The frustum alone let in 22 chunks of other
   storeys behind 9 of this one. Stacked flights chain through each opening in
   turn, up to `STOREY_REACH` storeys. A new kind of opening outside a feature
   footprint breaks this. The move out of render.cpp was checked against main's
@@ -2301,10 +2090,8 @@ byte-identical.
 - **Streaming.** Adjacent storeys are generated and meshed only around chunks
   that link to them (and on through tall courts, one chunk per storey).
   `unloadFar` drops layers more than `STOREY_REACH` storeys away. The order is
-  `streamChunks` (shared/port/stream.h), which `Game::streamChunks` and
-  Unreal's `StreamAround` both walk. Unreal used to build full rings on the
-  storeys either side, which nobody sees, and no chunk of a court's far
-  storeys. The move out of game.cpp was checked against main's code over
+  `streamChunks` (shared/port/stream.h), which `Game::streamChunks` walks.
+  The move out of game.cpp was checked against main's code over
   100,000 cases (storeys -3..3, both budgets, part-built caches): 4 M
   `ensure` calls, none differ.
 - **The regression's `capture()` runs `streamChunks` 24 times, not 7.** With 7
@@ -2505,9 +2292,8 @@ the 2002 photograph (CREDITS.md).
   `collectPickups` and the scene skip it. Removing it from `pickupAt` would
   change `crateAt`'s answer for that cell and move a Level 1 crate.
 - **The floating gun is each build's own model** at `looseRevolver`'s
-  transform (render.cpp's `drawRevolver`, `ABackroomsHeldActor::Show`); its
-  gold halo, light column, floor pool and motes are `sceneDraws`. Held and
-  loose never show together, so Unreal reuses the held actor's mesh.
+  transform (render.cpp's `drawRevolver`); its gold halo, light column, floor pool and
+  motes are `sceneDraws`.
 - G (F3's refill) also hands over the revolver. tools/record-trace.sh presses
   G and 5 before it shoots; walk-l0-l2.trace was re-recorded for this.
 - Hold RMB to aim. F or L toggles the flashlight. Aiming never toggles or
@@ -2633,11 +2419,11 @@ build's, in `web/src/`.
 | `core/layout.{h,cpp}` | `ChunkLayout`: a chunk's props, fixtures, light fittings and openings, decided from the seed |
 | `core/floorplan.{h,cpp}` | `ChunkFloorplan`: a chunk's floors, walls, risers, ceilings, soffits, flights and arches |
 | `core/hash.{h,cpp}`, `core/vec.h`, `core/portable_math.{h,cpp}` | hashes, RNG, value noise; `Vec2`/`Vec3`, `TAU`, `clampf`; sin, cos, exp, atan2, hypot that round the same on every platform |
-| `sim/start.{h,cpp}`, `sim/trace.{h,cpp}`, `sim/records.{h,cpp}` | how a run starts (`SimStart`); recording and replaying the sim's inputs; the records file both builds use |
-| `port/view.{h,cpp}`, `port/greybox.{h,cpp}` | what the camera shows (both builds use it); a chunk as plain boxes and quads |
+| `sim/start.{h,cpp}`, `sim/trace.{h,cpp}`, `sim/records.{h,cpp}` | how a run starts (`SimStart`); recording and replaying the sim's inputs; the records file |
+| `port/view.{h,cpp}`, `port/draw.{h,cpp}` | what the camera shows; the lights, scene and held items as draws (`frameLight`, `sceneDraws`, `heldDraws`) |
 | `port/hud.{h,cpp}` | the HUD (`hudDraws`): cards, meters, inventory and hints as draws in window pixels |
 | `port/held.{h,cpp}`, `port/scene.{h,cpp}`, `port/sprites.{h,cpp}`, `port/sheets.h` | items in hand, loose objects in the world, and the actors' billboard poses and sheet layout |
-| `port/sounds.{h,cpp}`, `port/ambience.{h,cpp}`, `port/mixer.{h,cpp}` | the synthesized clips and which are recordings; the ambience synth; a software mixer for a port |
+| `port/sounds.{h,cpp}`, `port/ambience.{h,cpp}` | the synthesized clips and which are recordings; the ambience synth |
 | `port/chunk_mesh.{h,cpp}` | the chunk mesher (`bakeChunkGeometry`), `ChunkMesh` slots |
 | `port/mesh_builder.{h,cpp}`, `port/atlas.{h,cpp}`, `port/palette.h` | `MB`, `addPropBox`, `addSolidBox`, `PLAIN_UV`; the fixtures atlas layout and tile sizes; `cl8`, `PARTY_RGBA` |
 | `port/camcorder.{h,cpp}` | the camcorder's tape: interference, the frames and their playback, clips, the REC mark and the playback's OSD |
@@ -2904,7 +2690,6 @@ web/shell.html); a button there takes the player straight to that level.
   the touchend of a tap within 350 ms of the last, which also drops its click.
 - `mobile-check` checks that two taps or three slow ones do not open it,
   three quick ones do, it stays inside the stage, and a button sets the level.
-- Web build only: the Unreal build has no touch controls.
 
 # Running headless and taking screenshots
 
@@ -3009,8 +2794,7 @@ so CREDITS.md has no row for it.
 - **`slotRng` is the casino's own stream**, reseeded in `applyLevel`, so a
   pull does not shift `grng` and the golden trace is unchanged.
 - **The Sim field is `slotSpin`, not `slot`.** `slot` shadowed a local in
-  weapons.cpp, and the Unreal build compiles with `-Wshadow -Werror`
-  (tools/unreal-check.sh failed on it).
+  weapons.cpp, which `-Wshadow` refuses (tools/core-check.sh).
 - **The machines are plain boxes, handles included.** A chunk holds up to
   120 machines. With round handles (two 16-sided `roundPart`s, 112 vertices
   each) the worst chunk in the regression's 7x7 sample had 71,472 props
@@ -3023,7 +2807,7 @@ so CREDITS.md has no row for it.
 - **New sounds, all synthesized in port/sounds.cpp**: `SlotSpin` (its
   length is `Sim::SLOT_SPIN`), `SlotWin`, `Jackpot` and the distant
   `FarJingle` (3 variants, `Distant::Jingle`). They are the last `Sfx`
-  values, so both builds load them with no platform code.
+  values, so the game loads them with no platform code.
 - **New surfaces**: `casinocarpet` (medallions on navy, 0.5 m repeat) and
   `casinowall` (gold flock damask on oxblood, no dado so it tiles at any
   height). The ceiling is the theater's `cinemaceil`. The skirting is gilt.
@@ -3118,7 +2902,7 @@ shared/sim/atm.cpp).
 - Both sounds are synthesized in port/sounds.cpp and are the last two `Sfx`
   values. No rng, the new fields are not in the trace digest, and
   walk-l0-l2.trace plays back unchanged.
-- **The casino's poker and roulette (#235) failed `tools/unreal-check.sh`**
+- **The casino's poker and roulette (#235) failed `tools/core-check.sh`**
   on main: a local `deck` shadowed `Sim::deck`, and the roulette loop in
   `sceneDraws` redeclared `pci`, `dx` and `dz`. They are `shoe`, `wci`,
   `ox` and `oz` now. The check was run before the last edits to those
@@ -3213,7 +2997,7 @@ revolver. They only work in the casino.
   from `revolverGlowDraws`), and the cigarette in hand is `Held::Cigarette`,
   shapes in `heldDraws`: filter, paper shortening as it burns, an ember
   that flares on the inhale, a thread of smoke, and a cloud after each
-  breath out. Both builds draw it with no platform code.
+  breath out. It needs no platform code.
 - **Sounds, synthesized in port/sounds.cpp**: `Lighter`, `Drag` (its length
   is `Sim::DRAG_IN`), `Exhale`, `Cough` (3 variants).
 - **Ash** (`Smoke::ash`, `growAsh`, `dropAsh`): every second of burning,
@@ -3285,9 +3069,8 @@ a player learns them.
   line at `sh / 2 + 46`.
 - **The sheet on the wall is drawn by `sceneDraws`** within 9 cells: an A5
   box 3-5 mm off the wall, a 4 mm stroke of ink per word at 2.2 mm a
-  character, and a red pin, lit by `propLum`. Both builds draw it with no
-  platform code. The strokes run along the reader's right
-  (`{ n.z, 0, -n.x }`); along +x or +z they ran right to left on half the
+  character, and a red pin, lit by `propLum`. The strokes run along the
+  reader's right (`{ n.z, 0, -n.x }`); along +x or +z they ran right to left on half the
   walls.
 - **`Sfx::NotePaper`** (`makeNotePaper`, port/sounds.cpp): five band-passed
   noise grains at 2.2-4.5 kHz over 0.31 s with a 600 Hz body, and 34
@@ -3331,11 +3114,9 @@ keeps it out (`Sim::switchAt`, `switchRoom`, `flipSwitch`,
   on. `fittingFor` reports such a fitting as `FittingGap::SwitchedOff`, so:
   - the mesher builds it with its luminous faces as a plain opal diffuser in
     the props slot (vertex alpha 254), which neither the shader's panel path
-    nor Unreal's glow lights;
+    lights;
   - the sim's `lightAt` skips it, so `inShadow`, `smilerBarred` and the
     Smiler's burn follow;
-  - Unreal's `ABackroomsLightsActor` skips it (the rebake drops its cached
-    fittings through `DropChunk`), so the Unreal look needs no platform code;
   - `buildOccupancy` sets `OCC_NO_FITTING` at its corner on the player's
     storey, and computes bit 6 and the fitting masks whenever one is off, on
     any level. With nothing off on a level without storeys it returns as
@@ -3371,7 +3152,7 @@ keeps it out (`Sim::switchAt`, `switchRoom`, `flipSwitch`,
   and it gives up on one after `SMILER_SWITCH_GIVEUP` (15 s). No rng.
 - **Drawn by `sceneDraws` within 9 cells**: a cream plate 80 x 120 mm, a dark
   slot and a rocker shifted up when on and down when off, lit by `propLum`.
-  Both builds draw it with no platform code.
+  It needs no platform code.
 - **`Sfx::LightSwitch`** (`makeLightSwitch`, port/sounds.cpp): two noise
   bursts 18 ms apart into pairs of resonators (3.4/1.6 kHz, then 4.6/2.2 kHz),
   0.12 s. It sits after `NotePaper` in the enum, not at the end; nothing after
@@ -3498,7 +3279,7 @@ and the Animation at night.
   turns end for end (`propRot & 2`). Every one-storey house has one in the
   corner across from its door; every tall house has two upstairs.
 - **Where nothing is drawn is the sky**: `clearColour` (port/levels.h), which
-  render.cpp clears to and Unreal's `ClearColour` passes to its backdrop. It is
+  render.cpp clears to. It is
   the fog's colour at the horizon (fog colour 0.76, 1.08, 1.75 at density
   0.019, measured against the clear in a capture). Both are dimmed by
   `blackoutCur` the same way, so the horizon stays matched at night.
@@ -3510,14 +3291,14 @@ and the Animation at night.
   Animation sees 9 m) unless the flashlight is on.
 - **The shader keeps 35% of the ambient in a blackout** (`0.35 + 0.65 *
   uBlackout`), which left Level 94's night grey. `FrameLight::ambScale`
-  scales `uAmb` each frame (render.cpp, and the Unreal "Amb" parameter) down
+  scales `uAmb` each frame (render.cpp) down
   to `NIGHT_AMB` (0.22) at night, and the sprites' CPU lighting by the same.
   Every other level's is 1. The stairwells' landing lamps stay lit at night on
   Level 94 and are warm (`frameLight`), so a tall house glows.
 - **The sun and the moon** (`skyDraws`, port/draw.cpp) are particle discs
-  160 m from the eye. The sun follows `sunLight`'s path (both read `skyPos`
-  and `skyDir`), so in the Unreal look the disc is where the light comes
-  from; the moon takes the same path over the night. The lore has the moon
+  160 m from the eye (`skyPos`, `skyDir`): the sun rises at the start of dawn
+  at +x, crosses to -x and peaks at 55 degrees; the moon takes the same path
+  over the night. The lore has the moon
   replace the sun.
 - **The day is sim time** (`Sim::sky`, shared/sim/motion.cpp): `DAY_TIME`
   120 s, `DUSK_TIME` 12, `NIGHT_TIME` 100, `DAWN_TIME` 12, arriving
@@ -3564,7 +3345,7 @@ and the Animation at night.
   nudged up to `POSE_JITTER` by a hash of the frame count, and each new pose
   plays `Sfx::Shutter` within `SHUTTER_HEAR` (18 m). `hunterSprite` draws one
   sheet frame with no cross-fade, 2.28 m tall. The sim moves it smoothly. The
-  sheet is `makeAnimationTex` (`animation` in texdump's Unreal export and
+  sheet is `makeAnimationTex` (`animation` in
   `SheetNames`): dark clay, a sagging head, mismatched staring eyes with
   pie-cut pupils, a grin of jagged teeth, rubber-hose arms to white gloves
   with long fingers, and an outline re-pressed every frame.
@@ -3575,18 +3356,8 @@ and the Animation at night.
   house's back wall, opposite its door.
 - **Draw once per statement from an rng.** `walls(..., rng.ri(0, 3),
   rng.f01() < 0.5f)` made gcc and clang build different rooms, because
-  argument order is unspecified; `tools/unreal-check.sh` caught it (its
+  argument order is unspecified; the contract built with clang caught it (its
   floorplan golden differed in 7 lines).
-- **The Unreal look has a sun on Level 94** (`ABackroomsLightsActor::ShowSun`).
-  Its direction, colour and strength are `sunLight(sim)` (port/draw.cpp),
-  carried in `FrameLight` (`sunDir`, `sunCol`, `sun`): a function of
-  `Sim::sky.t` alone. The sun rises at the start of dawn at +x, crosses to
-  -x, peaks at `SUN_PEAK_DEG` (55) mid-span and sets at the end of dusk.
-  Strength fades in over its first 12 degrees; below 20 it warms toward
-  (1, 0.62, 0.38). Unreal multiplies it by `blackout` (the level's
-  daylight), and at full strength it is `SunLux`, π x 2 x the ambient's luma
-  x `WebUnitNits`, so a sunlit face is up to three times as bright as one in
-  shade. The Web build reads none of it; its daylight stays the ambient.
 - F3's B on Level 94 skips to the next dusk or dawn. `BACKROOMS_NIGHT=1`
   presses it on frame 20; a capture at frame 300 is at night.
 - Footsteps are `Sfx::StepGrass` outside (`Footing::Grass`, `makeGrassStep`)
@@ -4156,7 +3927,7 @@ the fade there is a brightness seam along every light-cell boundary.
 
 - **A panel is shaded as a 1.24 m square, not a point.** `PANEL_HALF`
   (core/layout.h) is its half-extent, read by the mesher (`hp` in
-  chunk_mesh.cpp), `lightAtCPU`, the greybox and Unreal's rect lights.
+  chunk_mesh.cpp), and `lightAtCPU`.
   `worldFragmentShader()` writes it into the GLSL in place of `@PANEL_HALF@`,
   so load that function's output, not the template. The shading point is `P`
   clamped into the rectangle.

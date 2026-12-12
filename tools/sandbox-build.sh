@@ -17,7 +17,7 @@ CORE_FLAGS=(-std=c++17 -O2 -Wall -Wno-missing-field-initializers -ffp-contract=o
 FLAGS=("${CORE_FLAGS[@]}" -Irlshim)
 LINK=("$SO" "-Wl,-rpath,$(dirname "$SO")" "-lpython$PYV" -lm -ldl -lpthread)
 # web/src is the raylib platform (the Web build); shared/ holds core, sim and
-# port, the engine-independent layers both builds compile (docs/migration.md).
+# port, the layers with no raylib in them (docs/migration.md).
 shopt -s nullglob
 CORE=(shared/core/*.cpp)
 GAME=(web/src/*.cpp "${CORE[@]}" shared/sim/*.cpp shared/port/*.cpp)
@@ -49,21 +49,12 @@ build_replay() {
     c++ "${CORE_FLAGS[@]}" tools/replay.cpp shared/sim/*.cpp "${CORE[@]}" -o replay
     echo "built ./replay (core and sim only)"
 }
-# greybox-view: the port's greybox (shared/port) round a spot, drawn with raylib. Port
-# code calls the sim (scene.cpp), so the sim links in too.
-build_greybox_view() {
-    rm -f greybox-view
-    python3 tools/embed-materials.py
-    c++ "${FLAGS[@]}" tools/greybox-view.cpp web/src/textures.cpp web/src/surfaces.cpp web/src/util.cpp shared/port/*.cpp shared/sim/*.cpp \
-        "${CORE[@]}" -o greybox-view "${LINK[@]}"
-    echo "built ./greybox-view (python$PYV)"
-}
 # texdump: every texture generator, run without a window, written to PNG with
 # its mean colour — see the top of tools/texdump.cpp.
 build_texdump() {
     rm -f texdump
     python3 tools/embed-materials.py
-    c++ "${FLAGS[@]}" tools/texdump.cpp web/src/textures.cpp web/src/surfaces.cpp shared/port/levels.cpp shared/port/model.cpp web/src/util.cpp shared/port/atlas.cpp \
+    c++ "${FLAGS[@]}" tools/texdump.cpp web/src/textures.cpp web/src/surfaces.cpp shared/port/levels.cpp web/src/util.cpp shared/port/atlas.cpp \
         "${CORE[@]}" -o texdump "${LINK[@]}"
     echo "built ./texdump (python$PYV)"
 }
@@ -80,7 +71,6 @@ case "${1:-game}" in
     texdump) build_texdump ;;
     contract) build_contract ;;
     replay)  build_replay ;;
-    greybox-view) build_greybox_view ;;
-    all)     build_game; build_mapdump; build_contract; build_replay; build_greybox_view; build_texdump ;;
-    *)       echo "usage: $(basename "$0") [game|mapdump|contract|replay|greybox-view|texdump|all]"; exit 2 ;;
+    all)     build_game; build_mapdump; build_contract; build_replay; build_texdump ;;
+    *)       echo "usage: $(basename "$0") [game|mapdump|contract|replay|texdump|all]"; exit 2 ;;
 esac

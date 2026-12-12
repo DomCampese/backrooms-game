@@ -129,7 +129,7 @@ void Game::renderScene(double now) {
         drawRevolver(m, 0, 0, Sim::MAXAMMO);
     }
     // The landing tubes, the sim's scene, the flares, the hunter and
-    // the rest, as shared/port/draw.h decides them for both builds.
+    // the rest, as shared/port/draw.h decides them.
     for (const SceneDraw &d : sceneBuf) if (!d.sunken) drawScene(d, cam);
     const Held held = heldItem(sim);
     if (held != Held::None) {
@@ -143,7 +143,7 @@ void Game::renderScene(double now) {
         Vector3 vmAmb = { fmaxf(amb.x, 0.150f), fmaxf(amb.y, 0.142f), fmaxf(amb.z, 0.128f) };
         SetShaderValue(worldShader, locAmb, &vmAmb, SHADER_UNIFORM_VEC3);
         // Where each is held is shared/port/held.cpp's, and what is drawn there
-        // port/draw.cpp's, which the Unreal build reads too.
+        // port/draw.cpp's.
         if (held == Held::Revolver) drawHeldWeapon(cam);
         else {
             sceneBuf.clear();

@@ -1,7 +1,7 @@
 // Light switches beside doorways (sim.h, SWITCH_*). Where a switch is and
 // what it controls is decided here from the seed and the walls; which fittings
 // are off is core's World::lightsOff, which the mesher, the shadow grid, the
-// sim's lightAt and Unreal's lights all read. The Smiler walks to a switch to
+// sim's lightAt all read. The Smiler walks to a switch to
 // put out a light that bars its way (smilerToSwitch).
 #include "../core/fp_strict.h"
 #include "sim.h"

@@ -1703,7 +1703,7 @@ static void addFitting(MB &pr, MB &ce, const LightFitting &lf, int level) {
     const Rgba panel = {255,255,255,0};
     // A fitting a wall switch has turned off: the luminous faces become a plain
     // opal diffuser (vertex alpha 254, lit by the room) in the props slot, so
-    // neither the shader's panel path nor Unreal's glow lights them.
+    // the shader's panel path does not light them.
     const bool off = lf.gap == FittingGap::SwitchedOff;
     auto lens = [&](Vec3 a, Vec3 b, Vec3 c, Vec3 d, Vec3 n) {
         if (off) pr.quad(a, b, c, d, n, PLAIN_UV, PLAIN_UV, PLAIN_UV, PLAIN_UV, Rgba{ 208, 208, 200, 254 });

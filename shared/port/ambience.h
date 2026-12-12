@@ -36,7 +36,7 @@ struct Ambience {
     // in double: a float accumulating tens of thousands of additions a second
     // loses audible precision within a couple of minutes of play.
     float osc(int i, float freq) {
-        constexpr double TURN = 6.283185307;   // not TWO_PI: Unreal defines that as a macro
+        constexpr double TURN = 6.283185307;   // one turn in radians
         ph[i] += TURN * freq / SAMPLE_RATE;
         if (ph[i] > TURN) ph[i] -= TURN;
         return sinf((float)ph[i]);

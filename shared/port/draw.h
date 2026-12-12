@@ -1,10 +1,10 @@
 #pragma once
-// What the Web build draws round the chunks each frame, decided from the sim
-// so the Unreal port draws the same: the world shader's per-frame light
+// What the game draws round the chunks each frame, decided from the sim: the
+// world shader's per-frame light
 // (FrameLight), the loose objects drawn as meshes through the world shader,
 // and the shapes and billboards raylib draws unlit, each already lit on the
-// CPU the way render.cpp lights them (lightAtCPU). render.cpp draws from this,
-// so the two builds cannot light or place them differently.
+// CPU (lightAtCPU). render.cpp draws from this; keeping the decisions here,
+// free of raylib, lets a harness check them without a window.
 //
 // Metres in the sim's frame: the storey the player is on, y = 0 its floor.
 #include "../sim/sim.h"
@@ -31,20 +31,7 @@ struct FrameLight {
     // uAmb is the level's ambient (LevelCfg::amb) times this. Level 94's night
     // takes it down to NIGHT_AMB, under the shader's own blackout floor.
     float ambScale = 1.0f;
-    // Level 94's sun (sunLight): the direction toward it, its colour and its
-    // strength 0..1. Strength 0 on every other level and at night. Only the
-    // Unreal look draws it; the Web build's daylight is the ambient.
-    Vec3 sunDir;
-    Vec3 sunCol;
-    float sun;
 };
-
-// The sun for Level 94's clock (Sim::sky.t): it rises at the start of dawn,
-// crosses from +x to -x, peaks at SUN_PEAK_DEG at the middle of the lit span,
-// and sets at the end of dusk.
-struct SunLight { Vec3 dir, col; float strength; };
-constexpr float SUN_PEAK_DEG = 55.0f;
-SunLight sunLight(const Sim &sim);
 
 // The world shader's shadow grid (World::buildOccupancy, texture2): OCC_CELLS
 // a side round the player, rebuilt once the player is OCC_RECENTRE cells off
