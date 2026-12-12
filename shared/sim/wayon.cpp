@@ -37,7 +37,7 @@ void Sim::updateWayOn() {
     if (w.entry != levelEntries) {   // a new level or visit: search again from here
         w = WayOn{};
         w.entry = levelEntries;
-        levelT = 0;
+        levelT = 0; pressureWarned = 0;
         if (inMenu) return;
         w.searching = true;
         w.si = cellOf(px); w.sk = cellOf(pz);

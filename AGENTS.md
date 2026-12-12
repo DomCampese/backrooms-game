@@ -1164,6 +1164,29 @@ the slices still to come.
 - No rng (the hash is `ih`), no new `Sfx`, nothing in the trace digest.
   walk-l0-l2.trace plays back unchanged.
 
+# The level clock (December 2026)
+
+The longer the player stays on a level, and the deeper it is, the sooner the
+hunter comes back (`Sim::pressure`, `Sim::hunterGap`, sim.h; slice 2 of
+docs/run-structure.md, which has the numbers).
+
+- **Pressure is exactly 1 for `PRESSURE_GRACE` (45 s) after arrival**, then
+  rises by `PRESSURE_RATE` (0.25) + `PRESSURE_DEPTH` (0.10) x
+  `LEVEL_DEPTH` per minute, to `PRESSURE_MAX` (4). `levelT` is reset with
+  the way on's search (`updateWayOn`), so it counts from the first tick on
+  the level.
+- **Only the waits set when the hunter goes away are divided**
+  (`hunterGap`): stalk timeout, lost search, flee, death, a braced door it
+  gives up on, a storey change it does not follow. The `grng` draws stay,
+  so the stream is unchanged. A new place that sends the hunter away after
+  an encounter should go through `hunterGap`; an arrival timer or a call
+  that pulls the spawn forward should not.
+- **The grace keeps walk-l0-l2.trace unchanged**: it spends under 20 s on
+  each level. `entNextSpawn` is in the digest, so a grace under that would
+  change it.
+- The note line announces pressure 1.5 and 2.5 once each per level
+  (`pressureWarned`). Both builds draw it with no platform code.
+
 # Clark's flintlock (November 2026)
 
 On Level 0 a chasing Clark can shoot the player (`Sim::updateFlintlock`,

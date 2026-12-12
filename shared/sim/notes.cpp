@@ -33,6 +33,8 @@ const NoteText NOTES_L0[] = {
     { { "glass under the dead lights. walk on it and he hears.", "crouch and it's quiet.", "", "" } },
     { { "every level has a way on. listen for the tone.", "walk through it and you go deeper.",
         "the last level's exits lead out.", "" } },
+    { { "don't stay on one level.", "after a minute he comes back sooner and sooner.",
+        "deeper down it gets worse faster.", "" } },
     { { "the breaker panels cut the lights for half a minute.", "he sees less in the dark.",
         "so do you.", "" } },
     { { "the cash machines keep what you put in,", "even if you die. crouch at one to take it out.",
