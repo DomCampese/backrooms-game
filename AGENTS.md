@@ -2859,10 +2859,10 @@ so CREDITS.md has no row for it.
 
 # ATMs (November 2026)
 
-Every level has cash machines set into its walls. The use key banks the
-doubloons carried; crouched, it draws the balance out, less a fee. The
-balance survives death, which carried doubloons do not (`Sim::useAtm`,
-shared/sim/atm.cpp).
+Every level has cash machines set into its walls. Each sells one supply for
+doubloons (`Sim::atmStock`, `useAtm`, shared/sim/atm.cpp). Until December
+2026 they banked doubloons and the balance outlived a death; slice 3 of
+docs/run-structure.md cut the bank (next to last bullet).
 
 - **Where an ATM is, is core's `wallAtm(world, gi, gk, west)`**
   (core/layout.h), as for the phones and breaker panels: one solid edge in
@@ -2886,19 +2886,25 @@ shared/sim/atm.cpp).
   shows in a blackout. Each part stands at least 8 mm off the one behind
   it. It is 0.22 m deep at the hood, inside the player's radius off the
   wall, so it needs no collision box.
+- **What it sells is a hash in the sim** (`atmStock`), of the edge with
+  `pickupSalt` (level, visit, storey), so a new visit restocks differently:
+  `(h >> 8) % 10` is almond water 0-2, batteries 3-4 (+`ATM_BATTERY`, 0.6),
+  a flare 5-6, a tape 7-8, a key 9. Prices are `ATM_PRICE` (2, 1, 2, 1, 3
+  doubloons). Purchases are unlimited. Over 128 x 128 cells at seed 1337
+  every level has every stock but the theater's keys.
 - **The use key** within `ATM_REACH` (1.4 m) of one, in front of it and
   within a metre of its floor, is third in `useWhatIsNear`, after a ringing
   phone and a breaker panel, so it comes before the door and its crouched
-  lock. Standing, it banks every doubloon carried (`Sfx::AtmBeep`); crouched
-  (`crouchCur` over 0.5, as for roulette's black), it pays out the balance
-  less `ATM_FEE` (1) (`Sfx::AtmCash`), which is an `ATM_NOISE` (10 m) noise
-  for `ATM_NOISE_TIME` (1.2 s) in `loudestNoise`. Nothing to bank, or a
-  balance that does not cover the fee, is a low beep and a note.
-- **`Sim::bank` is not reset by `beginDescent`**, so it outlives a death.
-  It is not in the records file, so it lasts as long as the game is open.
-  Banked doubloons do not count toward `ESCAPE_COST` until drawn out.
-- The HUD line at an ATM names what each key does and the balance; the
-  doubloon line adds "N banked".
+  lock. It buys one (`Sfx::AtmCash`), which is an `ATM_NOISE` (10 m) noise
+  for `ATM_NOISE_TIME` (1.2 s) in `loudestNoise`. Too few doubloons, a
+  flare with the flares full or batteries with the torch over 0.95 is a low
+  `AtmBeep` and a note, and no noise. Crouching changes nothing.
+- **The bank is gone** (December 2026): `Sim::bank`, `ATM_FEE` and the
+  crouched withdrawal. A run is one descent, so doubloons are for spending
+  on the way down; what a death keeps is slice 4's question. The wall notes
+  that said the machines keep money after death now say what they sell.
+- The HUD line at an ATM says "E · buy <item> · N doubloons", with a
+  second line when the purchase would be refused.
 - Both sounds are synthesized in port/sounds.cpp and are the last two `Sfx`
   values. No rng, the new fields are not in the trace digest, and
   walk-l0-l2.trace plays back unchanged.

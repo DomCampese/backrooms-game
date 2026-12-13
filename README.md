@@ -579,12 +579,10 @@ AGENTS.md has the module map file by file.
   and 21 in your first two cards pays three. The cards lie on the felt and
   the HUD shows both hands with their totals. Unlike the slot machines, a
   hand makes no noise.
-- **ATMs.** Every level has cash machines in its walls. E banks the
-  doubloons you carry; CTRL + E (DUCK + USE on touch) draws the balance
-  out, less a one-doubloon fee. Banked doubloons are kept when you die, and
-  carried ones are not, but they do not count toward the way out until you
-  draw them. The machine counting them out is loud enough for the hunter
-  to hear.
+- **ATMs.** Every level has cash machines in its walls. Each sells one
+  thing for doubloons: almond water (2), batteries (1), a flare (2), a tape
+  (1) or, rarely, a key (3). The HUD says what it sells and the price. The
+  machine dropping it into the tray is loud enough for the hunter to hear.
 
   <p align="center"><img src="docs/atm.png" width="420" alt="An ATM set into a Level 0 wall"></p>
 - **Notes on the walls.** Every level has handwritten notes pinned to its
@@ -715,7 +713,7 @@ The Poolrooms and Manila Room remain safe.
 | 4 | tape player (click to play a tape; click again to set it down running) |
 | M | chalk a directional floor arrow |
 | 6 | take out a cigarette (once you have the casino's gold pack, in the casino); click lights it, then takes a drag; R flicks the ash off. On touch: ITEM, FIRE and LOAD |
-| CTRL + E | crawl into a vent (Levels 0 and 1); lock a door with a key; spring a mantrap; draw from an ATM; bet on black |
+| CTRL + E | crawl into a vent (Levels 0 and 1); lock a door with a key; spring a mantrap; bet on black |
 | E | shut or open a door; unlock a locked door; buy from a vending machine; pull a slot machine's handle; sleep in a bed (Level 94, at night); pick up the tape player; read the Manila Room's notes; open a crate |
 | F11 | borderless fullscreen |
 | P | pause |

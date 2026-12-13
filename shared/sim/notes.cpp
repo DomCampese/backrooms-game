@@ -37,8 +37,8 @@ const NoteText NOTES_L0[] = {
         "deeper down it gets worse faster.", "" } },
     { { "the breaker panels cut the lights for half a minute.", "he sees less in the dark.",
         "so do you.", "" } },
-    { { "the cash machines keep what you put in,", "even if you die. crouch at one to take it out.",
-        "it keeps one for itself.", "" } },
+    { { "the cash machines sell supplies.", "each one sells one thing.",
+        "almond water, batteries, flares, tapes.", "the rare one sells a key." } },
     { { "with a key, crouch at a door and lock it.", "he can't open a locked door.", "", "" } },
 };
 
@@ -53,7 +53,7 @@ const NoteText NOTES_L1[] = {
     { { "the breaker panels cut the lights.", "think about what that does to the smiling one", "before you do it.", "" } },
     { { "when it's searching close by, hold your breath.", "let it out too late and you gasp.", "", "" } },
     { { "glass under the dead lights. crouch to cross it quietly.", "", "", "" } },
-    { { "the cash machines keep what you put in,", "even if you die.", "", "" } },
+    { { "the cash machines sell supplies", "for doubloons. spend them.", "", "" } },
     { { "sometimes the power is already out when you come in.", "it stays out a long time.",
         "find a breaker panel and turn it back on.", "" } },
 };
@@ -64,7 +64,7 @@ const NoteText NOTES_L2[] = {
     { { "the drains switch on and off.", "if one starts pulling you down,",
         "swim straight away from it.", "" } },
     { { "you can drown here. watch your breath.", "", "", "" } },
-    { { "the cash machines keep what you put in,", "even if you die.", "", "" } },
+    { { "the cash machines sell supplies", "for doubloons. spend them.", "", "" } },
 };
 
 const NoteText NOTES_FUN[] = {
@@ -74,7 +74,7 @@ const NoteText NOTES_FUN[] = {
     { { "the presents by the tables. some have coins.", "some have a clown on a spring,",
         "and then it comes.", "" } },
     { { "the breaker panels cut the lights for half a minute.", "", "", "" } },
-    { { "the cash machines keep what you put in,", "even if you die.", "", "" } },
+    { { "the cash machines sell supplies", "for doubloons. spend them.", "", "" } },
 };
 
 const NoteText NOTES_THEATER[] = {
@@ -86,13 +86,13 @@ const NoteText NOTES_THEATER[] = {
     { { "behind the screen there's a walkway.", "someone left a tape in the middle of it.", "", "" } },
     { { "the snack machines cost two.", "they fix you right up.", "", "" } },
     { { "the smiling one won't come into the light.", "", "", "" } },
-    { { "the cash machines keep what you put in,", "even if you die.", "", "" } },
+    { { "the cash machines sell supplies", "for doubloons. spend them.", "", "" } },
 };
 
 const NoteText NOTES_CASINO[] = {
     { { "the jackpot bells bring it.", "win quietly or don't win.", "", "" } },
     { { "the machines pay back less than you put in.", "", "", "" } },
-    { { "put your coins in the cash machine.", "they're still there when you die.", "", "" } },
+    { { "one cash machine in ten sells a key.", "it costs three doubloons.", "", "" } },
     { { "the cigarettes only work in here.", "the last one in the pack is lucky.", "", "" } },
     { { "it won't come into the light.", "", "", "" } },
     { { "blackjack: the dealer stands on seventeen.", "", "", "" } },
@@ -104,7 +104,7 @@ const NoteText NOTES_MOTION[] = {
     { { "if there's a bed, sleep. the night goes by.", "", "", "" } },
     { { "the trucks have almond water. one can each.", "", "", "" } },
     { { "they don't come out while the sun is up.", "", "", "" } },
-    { { "the cash machines keep what you put in,", "even if you die.", "", "" } },
+    { { "the cash machines sell supplies", "for doubloons. spend them.", "", "" } },
 };
 
 template <int N> constexpr int countOf(const NoteText (&)[N]) { return N; }
