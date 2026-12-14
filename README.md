@@ -348,6 +348,12 @@ AGENTS.md has the module map file by file.
   shadow. It hears walking
   within 11 m, sprinting within 20 m, the tape player, a flare being lit and a
   shot.
+- **The flashlight cuts out near the hunter.** While the hunter is out
+  within 18 m, the flashlight drops out in short bursts with a click, through
+  walls too, so it warns you before you see it. The closer it is, the more
+  often: about one burst-time in seven at 14 m, a third at 9 m, half at 4 m.
+  While it is out it does not count as lit, so in a dark spot the hunter sees
+  you only from 9 m. The note line says so the first time on each level.
 - **Doors.** Face a doorway and press E (USE on touch) to shut or open it. A
   shut door blocks the hunter's sight and the light. The hunter can open one:
   it stops, knocks on it every 0.45 s,

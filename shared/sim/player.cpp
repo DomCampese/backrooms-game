@@ -10,10 +10,31 @@ void Sim::updateFlashlight(const InputFrame &in, float dt) {
             play(Sfx::Click).atPitch(flashOn ? 1.0f : 0.85f);
         } else play(Sfx::Click).atPitch(0.55f);   // dead battery: switch click only
     }
-    flashCur += ((flashOn ? 1.0f : 0.0f) - flashCur) * fminf(1, 25 * dt);
+    updateTorchStutter(dt);
+    flashCur += ((flashOn && !torchDark ? 1.0f : 0.0f) - flashCur) * fminf(1, 25 * dt);
     if (flashOn) {
         battery = fmaxf(0.0f, battery - dt / 100.0f);
         if (battery <= 0.0f) flashOn = false;
+    }
+}
+
+// entDist is last tick's: updateEntity runs after this.
+void Sim::updateTorchStutter(float dt) {
+    torchClock += dt;
+    torchClickT = fmaxf(0.0f, torchClickT - dt);
+    torchStutter = entDist < TORCH_FEEL_M ? TORCH_DARK_MAX * (1.0f - entDist / TORCH_FEEL_M) : 0.0f;
+    const bool wasDark = torchDark;
+    const int slot = (int)(torchClock / TORCH_SLOT);
+    const uint32_t h = ih(slot, (int)levelEntries, world.seed ^ 0x70C4u);
+    torchDark = flashOn && (float)(h >> 8) * (1.0f / 16777216.0f) < torchStutter;
+    if (torchDark && !wasDark && torchClickT <= 0) {
+        play(Sfx::Click).atPitch(1.7f).atVolume(0.15f + 0.25f * torchStutter / TORCH_DARK_MAX);
+        torchClickT = TORCH_CLICK_GAP;
+        if (torchNoteEntry != levelEntries && !inMenu && deathT <= 0) {
+            torchNoteEntry = levelEntries;
+            deckNoteT = 3.0f;
+            deckNote = "the torch cuts out. something is close.";
+        }
     }
 }
 
