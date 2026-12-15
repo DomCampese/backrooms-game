@@ -69,6 +69,7 @@ void Sim::step(const InputFrame &given, float dt, double now) {
     updateNotes(dt);
     updateSwitches(dt);
     updateWayOn();
+    updatePack();
     levelT += dt;
     updateExits(now);
     updateTimers(dt);
@@ -89,6 +90,7 @@ void Sim::updateTimers(float dt) {
     tapeFoundT = fmaxf(0, tapeFoundT - dt);
     revolverFoundT = fmaxf(0, revolverFoundT - dt);
     cigsFoundT = fmaxf(0, cigsFoundT - dt);
+    packFoundT = fmaxf(0, packFoundT - dt);
 }
 
 void Sim::updateHealth(float dt) {
@@ -183,7 +185,7 @@ void Sim::beginDescent(double now) {
     yaw = 0.8f; pitch = 0.0f;
     emptyCans = 0;
     coins = 0; almond = 0; tapes = 0; keys = 0; flares = MAXFLARES; ammo = MAXAMMO; reloadT = 0; battery = 1.0f;
-    weapon = WEAPON_HANDS; hasRevolver = false; revolverFoundT = 0;
+    weapon = WEAPON_HANDS; hasRevolver = false; revolverFoundT = 0; packFoundT = 0;
     hasCigs = false; cigs = 0; cigsFoundT = 0; smoke = Smoke{}; luckyLeft = charmed = false;
     deck = TapeDeck{}; stopVoice();
     escapeCount = 0; killCount = 0; distWalked = 0;
@@ -307,6 +309,7 @@ void Sim::dieRun(double now, const char *by, const char *title) {
     bankRecords();
     play(Sfx::Scare);
     stopVoice();
+    leavePack();
     beginDescent(now);          // the next run's maze is ready behind the card
     inMenu = true;
 }

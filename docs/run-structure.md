@@ -64,8 +64,8 @@ last level's exit is the way out. Death ends the run.
 |---|---|---|
 | 1 | The placed exit on every level; the exit tone hears it across the level; the last level's exit wins; the toll removed; the depth on the HUD and the cards; the hunter guards the final exit | done (#254) |
 | 2 | A level clock: hunter spawn gaps shrink with time on the level and with depth | done (#255) |
-| 3 | Resources: what doubloons buy along the way; tapes, keys, cans and the bank merged or cut | this PR |
-| 4 | Between runs: what a death keeps | planned |
+| 3 | Resources: what doubloons buy along the way; tapes, keys, cans and the bank merged or cut | done (#258) |
+| 4 | Between runs: what a death keeps (the left pack) | this PR |
 
 ## Slice 1 in detail
 
@@ -145,3 +145,39 @@ last level's exit is the way out. Death ends the run.
   theater's snacks, the Usher's tip and the casino's games.
 - No generator or mesh change, so the contract goldens are unchanged. No
   rng; the golden trace never reaches an ATM and replays unchanged.
+
+## Slice 4 in detail
+
+- **What carries over**: the records, as before, and one pack. Nothing that
+  makes the next run easier by default: the pack has to be walked to on the
+  level of the death, and is lost if the next run dies first. The bank (cut
+  in slice 3) carried doubloons over with no cost; the pack replaces it with
+  a retrieval.
+- **What the pack holds**: the doubloons, almond water, tapes and keys
+  carried at death, and the revolver if it had been found. Flares, ammo and
+  battery are full at every run start, so keeping them would mean nothing.
+- **Where it lies** (`Sim::leavePack`, `considerPackCell`, `placePack`,
+  shared/sim/pack.cpp). Each run has a new seed, so the maze of the death
+  does not exist on the next run. The pack is put at the same depth into the
+  level instead: the straight distance from the arrival cell to the death, in
+  cells, clamped to 6..38, is used as a path length in the next run's way-on
+  search (slice 1). Among open cells at exactly that path length the lowest
+  hash wins; failing that, the farthest open cell short of it. 38 is
+  `WAYON_MIN - 2`, so the pack is never past the way on's band. It goes only
+  on the run's first arrival on that level.
+- **Taking it**: walking within 0.9 m adds everything. A death before that
+  replaces the pack (or clears it, if nothing was carried), so a pack on a
+  deep level is at risk for the whole of the next run's descent to it.
+- **Persisted** in the records file as an appended line, so it survives
+  closing the game; old files read as no pack.
+- **The HUD** gives its distance and direction from arrival, so going to it
+  is a known detour off the way on, which the level clock (slice 2) makes
+  costly the longer it takes.
+- **Measured** (scratch test): 7 levels x seeds 1337, 7, 99 x path targets
+  6, 20, 38. Placed in 63 of 63; 62 at exactly the target path length, one at
+  5 of 6. Straight-line distance from arrival 8-12 m at 6 cells, 9-33 m at
+  20, 40-68 m at 38. Taken in 63 of 63 with the right contents. A records
+  file with the pack round-trips; a file without the line reads as no pack;
+  a death with nothing carried clears it.
+
+With slice 4 the plan's spine is done.

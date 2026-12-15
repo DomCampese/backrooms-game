@@ -18,6 +18,17 @@ Records loadRecords(const char *path) {
         if (fscanf(bf, "%d %d", &b.deepest, &b.longestRun) != 2) b.deepest = b.longestRun = 0;
         int numbering = 1;
         if (fscanf(bf, "%d", &numbering) != 1) numbering = 1;
+        // The left pack (slice 4): its level + 1 (0 for none), then what it holds.
+        LeftPack &p = b.pack;
+        int lv1 = 0, rev = 0;
+        if (fscanf(bf, "%d %d %d %d %d %d %d", &lv1, &p.coins, &p.almond, &p.tapes, &p.keys, &rev, &p.cells) != 7
+            || lv1 < 1 || lv1 > NLEVELS || p.coins < 0 || p.almond < 0 || p.tapes < 0 || p.keys < 0)
+            p = LeftPack{};
+        else {
+            p.level = lv1 - 1;
+            p.revolver = rev != 0;
+            p.cells = p.cells < Sim::PACK_MIN_CELLS ? Sim::PACK_MIN_CELLS : p.cells > Sim::PACK_MAX_CELLS ? Sim::PACK_MAX_CELLS : p.cells;
+        }
         fclose(bf);
         if (numbering < RECORDS_NUMBERING) b.deepest = OLD_LEVEL[b.deepest >= 0 && b.deepest < 6 ? b.deepest : 0];
         if (b.deepest < 0 || b.deepest >= NLEVELS) b.deepest = 0;
@@ -28,8 +39,10 @@ Records loadRecords(const char *path) {
 bool saveRecords(const char *path, const Records &b) {
     FILE *bf = fopen(path, "w");
     if (!bf) return false;
-    fprintf(bf, "%d %d %d %d %d\n%d %d\n%d\n", b.escapes, b.kills, b.metres, b.wins, b.tapes, b.deepest, b.longestRun,
-            RECORDS_NUMBERING);
+    const LeftPack &p = b.pack;
+    fprintf(bf, "%d %d %d %d %d\n%d %d\n%d\n%d %d %d %d %d %d %d\n", b.escapes, b.kills, b.metres, b.wins, b.tapes,
+            b.deepest, b.longestRun, RECORDS_NUMBERING, p.level + 1, p.coins, p.almond, p.tapes, p.keys,
+            p.revolver ? 1 : 0, p.cells);
     fclose(bf);
     return true;
 }

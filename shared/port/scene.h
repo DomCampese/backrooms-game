@@ -27,6 +27,7 @@ enum class SceneKind : uint8_t {
     Hunter,                                      // variant: its EState
     Blood,                                       // a drop on the floor; `amount` its age 0..1, `yaw` and `variant` its shape
     EmptyCan,                                    // an empty can the player set down (Sim::cans); variant 1 knocked over
+    Pack,                                        // the left pack (Sim::packSpot); `yaw` picks which way it faces
     Count,
 };
 

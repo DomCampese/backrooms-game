@@ -131,6 +131,14 @@ void Hud::deathCard(float timeF) {
     textC(fmt("run %d   ·   deepest ever  %s   ·   longest run  %02d:%02d", sim.deathCount,
               LEVELS[sim.best.deepest].name, sim.best.longestRun / 60, sim.best.longestRun % 60),
           sw / 2, sh / 3 + hud(140), hud(16), fade({ 130, 106, 100, 255 }, a * 0.8f));
+    // What the death keeps (the left pack, pack.cpp).
+    const LeftPack &pk = sim.best.pack;
+    textC(pk.level >= 0 ? fmt("your pack is left on %s: %s", LEVELS[pk.level].name, Sim::packContents(pk).c_str())
+                        : std::string("you carried nothing. no pack is left."),
+          sw / 2, sh / 3 + hud(172), hud(17), fade({ 214, 190, 120, 255 }, a * 0.9f));
+    if (pk.level >= 0)
+        textC("the next run can take it back on that level. die first and it is lost.", sw / 2, sh / 3 + hud(198),
+              hud(15), fade({ 170, 150, 110, 255 }, a * 0.8f));
     if (sim.deathT < Sim::DEATH_CARD - Sim::DEATH_CARD_HOLD)
         textC(in.touch ? "tap anywhere to descend again" : "press any key to descend again", sw / 2,
               sh * 2 / 3 + hud(30), hud(18),
@@ -272,6 +280,8 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
               sw / 2, sh / 2 + hud(36), hud(20), fade(sim.finalLevel() ? Rgba{ 120, 235, 145, 255 } : Rgba{ 235, 228, 200, 255 }, a));
         if (const char *st = arrivalCard(sim.arrival))
             textC(st, sw / 2, sh / 2 + hud(68), hud(20), fade({ 225, 120, 90, 255 }, a));
+        if (sim.packSpot.wanted)
+            textC("YOUR PACK IS ON THIS LEVEL", sw / 2, sh / 2 + hud(98), hud(18), fade({ 214, 190, 120, 255 }, a));
     }
     if (sim.killT > 0) {
         float a = clampf(sim.killT / 3.0f, 0, 1);
@@ -331,6 +341,16 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         else if (c.ringing && !sim.phoneNear &&
                  (c.x - sim.px) * (c.x - sim.px) + (c.z - sim.pz) * (c.z - sim.pz) < Sim::PHONE_HEAR_M * Sim::PHONE_HEAR_M)
             textC("a phone is ringing", sw / 2, sh - hud(190), hud(18), { 214, 200, 160, 200 });
+    }
+    if (sim.deathT <= 0 && sim.winT <= 0 && !sim.inMenu) {   // the left pack (pack.cpp)
+        static const char *const WAY[8] = { "ahead", "ahead, to your right", "to your right", "behind you, to the right",
+                                            "behind you", "behind you, to the left", "to your left", "ahead, to your left" };
+        float dist;
+        int eighth;
+        if (sim.packFoundT > 0)
+            textC(sim.packLine, sw / 2, sh - hud(286), hud(18), fade({ 236, 214, 150, 235 }, fminf(1.0f, sim.packFoundT)));
+        else if (sim.packWay(dist, eighth))
+            textC(fmt("your pack · %.0f m · %s", dist, WAY[eighth]), sw / 2, sh - hud(286), hud(17), { 214, 190, 120, 210 });
     }
     if (sim.deathT <= 0 && sim.winT <= 0) {   // empty cans (cans.cpp): one knocked over, or one at the feet
         static const char *const WAY[8] = { "ahead", "ahead, to your right", "to your right", "behind you, to the right",

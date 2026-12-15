@@ -617,6 +617,39 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
                 put(out, ObjMesh::Can, then(then(then(translate(0, -0.061f, 0), rotX(1.5707963f)), translate(0, 0.033f, 0)),
                                             then(rotY(-it.yaw), translate(x, gy, z))));
             break;
+        case SceneKind::Pack: {
+            // The left pack: a rucksack standing on its base, 0.32 m across,
+            // 0.20 m deep and 0.50 m tall with its rounded top, olive canvas,
+            // a flap and a pocket on the front and straps on the back, under
+            // the find glow so it shows across a dark room. Parts overlap the
+            // body by a few mm rather than sitting on its faces, so no two
+            // faces share a plane. Cubes are axis-aligned, so `yaw` picks one
+            // of four ways it faces.
+            const int quarter = ((int)floorf(it.yaw / (0.5f * PI_F)) % 4 + 4) % 4;
+            const bool alongX = (quarter & 1) != 0;          // its width runs along z
+            const float s = quarter >= 2 ? -1.0f : 1.0f;      // its front is at -s along its depth
+            auto at = [&](float u, float y, float v) {        // u across, v back from the front
+                return alongX ? Vec3{ x + s * v, gy + y, z + u } : Vec3{ x + u, gy + y, z + s * v };
+            };
+            auto box = [&](float u, float y, float v, float wu, float h, float wv, Rgba c) {
+                put(out, alongX ? cube(at(u, y, v), wv, h, wu, c) : cube(at(u, y, v), wu, h, wv, c));
+            };
+            const float pl = propLum(x, gy + 0.3f, z);
+            const Rgba canvas = lit({ 92, 96, 60, 255 }, pl), dark = lit({ 70, 74, 46, 255 }, pl);
+            const Rgba strap = lit({ 30, 30, 28, 255 }, pl), buckle = lit({ 150, 146, 130, 255 }, pl);
+            box(0, 0.20f, 0, 0.32f, 0.40f, 0.20f, canvas);
+            put(out, cylinderEx(at(-0.16f, 0.40f, 0), at(0.16f, 0.40f, 0), 0.10f, 0.10f, 12, canvas));
+            box(0, 0.37f, -0.104f, 0.27f, 0.17f, 0.012f, dark);                       // the flap
+            box(0, 0.14f, -0.12f, 0.24f, 0.16f, 0.06f, dark);                         // the pocket
+            for (float u : { -0.07f, 0.07f }) {
+                box(u, 0.33f, -0.112f, 0.026f, 0.13f, 0.01f, strap);                  // the flap's straps
+                box(u, 0.27f, -0.118f, 0.032f, 0.022f, 0.006f, buckle);
+                box(u * 1.15f, 0.22f, 0.104f, 0.045f, 0.34f, 0.02f, strap);           // the shoulder straps
+            }
+            put(out, cylinderEx(at(-0.04f, 0.50f, 0), at(0.04f, 0.50f, 0), 0.012f, 0.012f, 6, strap));   // the carry loop
+            findGlowDraws(it, now, out);
+            break;
+        }
         case SceneKind::Balloon:
             if (it.index == 0) {   // against the ceiling, string hanging down
                 float by = gy + sinf(now * 0.8f + a * 1.3f + b * 2.1f) * 0.05f;

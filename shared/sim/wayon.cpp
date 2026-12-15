@@ -38,7 +38,13 @@ void Sim::updateWayOn() {
         w = WayOn{};
         w.entry = levelEntries;
         levelT = 0; pressureWarned = 0;
+        packSpot = PackSpot{};
         if (inMenu) return;
+        // The pack goes on the run's first arrival on its level (visit 0).
+        if (best.pack.level == level && world.visit == 0 && best.pack.any()) {
+            packSpot.wanted = true;
+            packSpot.target = best.pack.cells;
+        }
         w.searching = true;
         w.si = cellOf(px); w.sk = cellOf(pz);
         const int n = 2 * WAYON_MAX + 1;
@@ -56,6 +62,7 @@ void Sim::updateWayOn() {
         const int idx = w.queue[w.head++];
         const int lx = idx % n, lz = idx / n, d = w.dist[(size_t)idx];
         const int ci = w.si + lx - WAYON_MAX, ck = w.sk + lz - WAYON_MAX;
+        considerPackCell(ci, ck, d);
         if (d >= 8) {   // a candidate: its four edges, as (cell, west) pairs
             const int edges[4][3] = { { ci, ck, 0 }, { ci, ck + 1, 0 }, { ci, ck, 1 }, { ci + 1, ck, 1 } };
             for (const auto &e : edges) {
@@ -87,6 +94,7 @@ void Sim::updateWayOn() {
     }
     if (w.head < w.queue.size()) return;   // more next tick
     w.searching = false;
+    placePack();
     w.dist.clear(); w.dist.shrink_to_fit();
     w.queue.clear(); w.queue.shrink_to_fit();
     int ei, ek; bool west;
