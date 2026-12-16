@@ -788,6 +788,45 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
         }
         if (sim.moths.mode != Sim::MothMode::Off) swarm(sim.moths.pos, sim.moths.gx, sim.moths.gz, true, false);
     }
+    if (sim.level == CASINO && !sim.inMenu) {
+        // The casino's security cameras (Sim::cams, cameras.cpp): a 3 cm stem
+        // from the ceiling, a smoked dome 0.26 m across, and a housing and
+        // lens along where it points, tilted 29 degrees down. Powered, a red
+        // LED blinks at 1 Hz (steady and brighter while it sees the player)
+        // and a red cone 3.5 m long, as wide as CAM_HALF_COS, shows its view,
+        // writing no depth. Broken or in a blackout, neither; broken, the
+        // housing hangs straight down.
+        const bool powered = sim.blackoutCur > 0.5f;
+        const bool awake = powered && sim.camClock >= sim.camRestUntil;
+        for (const Sim::SecurityCam &cm : sim.cams) {
+            const Vec3 p = cm.pos;
+            const float pl = propLum(p.x, p.y, p.z);
+            const Rgba metal = lit({ 64, 64, 68, 255 }, pl), dome = lit({ 26, 26, 30, 255 }, pl);
+            put(out, cylinderEx({ p.x, p.y + Sim::CAM_DROP, p.z }, { p.x, p.y + 0.05f, p.z }, 0.03f, 0.03f, 8, metal));
+            put(out, cube({ p.x, p.y + Sim::CAM_DROP - 0.012f, p.z }, 0.14f, 0.024f, 0.14f, metal));
+            put(out, sphere(p, 0.13f, dome));
+            Vec3 dir = cm.broken ? Vec3{ 0.15f, -1.0f, 0.0f } : Vec3{ cosf(cm.yaw), -0.55f, sinf(cm.yaw) };
+            dir = normalize(dir);
+            const Vec3 tip = add(p, scale(dir, 0.22f));
+            put(out, cylinderEx(add(p, scale(dir, 0.04f)), tip, 0.05f, 0.045f, 10, metal));
+            put(out, cylinderEx(tip, add(tip, scale(dir, 0.008f)), 0.032f, 0.032f, 10, { 10, 12, 18, 255 }));
+            if (cm.broken || !powered) continue;
+            const bool watching = cm.seeing && sim.camWatch > 0;
+            const bool blink = fmodf(now, 1.0f) < 0.5f;
+            if (watching || blink) {
+                Shape led = billboardWhole(ShapeTex::Particle, add(p, { 0, -0.135f, 0 }), watching ? 0.11f : 0.07f,
+                                           { 255, 40, 30, (unsigned char)(watching ? 255 : 190) });
+                led.additive = true;
+                put(out, led);
+            }
+            if (!awake) continue;
+            const float len = 3.5f, wide = len * sqrtf(1.0f - Sim::CAM_HALF_COS * Sim::CAM_HALF_COS) / Sim::CAM_HALF_COS;
+            Shape cone = cylinderEx(tip, add(tip, scale(dir, len)), 0.03f, wide, 16,
+                                    { 255, 60, 50, (unsigned char)(watching ? 24 : 11) });
+            cone.depthWrite = false;
+            put(out, cone);
+        }
+    }
     if (sim.level == 0 && !sim.inMenu) {
         // Level 0's mantraps (Sim::trapAt), within 20 m: rusted iron, so they
         // are lit like any loose object and hard to see in the dark. Open,

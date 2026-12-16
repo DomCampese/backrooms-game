@@ -1362,6 +1362,49 @@ struct Sim {
     bool mothRestingAt(int gx, int gz) const;
     void updateMoths(float dt, double now);
 
+    // Security cameras in the casino (Sim::cameraAt, cameras.cpp). A working
+    // fitting (no gap, not dead) whose hash with pickupSalt is 0 mod CAM_ODDS
+    // has a dome camera at the centre of the cell to its +x +z, CAM_DROP m
+    // under that cell's ceiling, when the cell has floor, no pillar, and the
+    // fitting's ceiling. It sweeps CAM_SWEEP rad either side of a hashed facing
+    // (one of eight) over CAM_PERIOD s on camClock, with a hashed phase. It
+    // sees the player within CAM_RANGE m (CAM_CROUCH_RANGE crouched past
+    // CAM_CROUCH), within CAM_HALF_COS of its facing in the horizontal plane,
+    // within CAM_FLOOR m of its floor, not hidden, in line of sight, and lit:
+    // lightAt at CAM_LIT or more, or the flashlight or a cigarette lit. It
+    // has no power in a blackout (blackoutCur < 0.5). While any camera sees
+    // the player camWatch rises at 1/s; otherwise it falls at 0.5/s. At
+    // CAM_SPOT the power is cut for CAM_CUT s (a breaker's blackout: powerCut,
+    // so the use key at a panel ends it, and nextBlackout is pushed to
+    // BREAKER_AFTER after it), callHunter runs, and every camera rests
+    // CAM_REST s. A shot (target 5, a CAM_BOX m box) breaks one for the visit.
+    // No rng: grng is not moved.
+    static constexpr uint32_t CAM_ODDS = 3;
+    static constexpr float CAM_DROP = 0.14f, CAM_BOX = 0.16f;
+    static constexpr float CAM_SWEEP = 0.9f, CAM_PERIOD = 9.0f;
+    static constexpr float CAM_RANGE = 11.0f, CAM_CROUCH_RANGE = 6.5f, CAM_CROUCH = 0.5f;
+    static constexpr float CAM_HALF_COS = 0.85f, CAM_FLOOR = 1.5f, CAM_LIT = 0.25f;
+    static constexpr float CAM_SPOT = 1.6f, CAM_CUT = 20.0f, CAM_REST = 45.0f;
+    static constexpr float CAM_LIST_R = 26.0f, CAM_SCAN_GAP = 0.25f;   // m and s: the cameras kept in `cams`
+    struct SecurityCam {
+        int gx = 0, gz = 0;            // the fitting it hangs beside
+        Vec3 pos{};                    // the dome's centre
+        float floor = 0;               // the floor under it
+        float yaw = 0;                 // where it points now, radians, +x toward +z
+        bool broken = false;
+        bool seeing = false;           // it sees the player this tick
+    };
+    std::vector<SecurityCam> cams;     // the cameras within CAM_LIST_R, refreshed every CAM_SCAN_GAP
+    std::unordered_set<uint64_t> camsBroken;   // fittings whose camera was shot this visit (cellKey2)
+    float camClock = 0, camScanT = 0;
+    float camWatch = 0;                // s of being seen; CAM_SPOT cuts the power
+    float camRestUntil = 0;            // camClock before which no camera watches
+    unsigned camEntry = ~0u;           // the levelEntries the cameras were reset for
+    bool cameraAt(int gx, int gz, SecurityCam &out);
+    float cameraYaw(int gx, int gz) const;
+    void updateCameras(float dt, double now);
+    void bulletHitsCamera(int index);
+
     // ---- tallies and what the HUD shows
     int deathCount = 0, escapeCount = 0, killCount = 0, winCount = 0;
     int deepest = 0;                 // deepest level this descent
