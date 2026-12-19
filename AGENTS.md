@@ -1180,6 +1180,57 @@ the slices still to come.
 - No rng (the hash is `ih`), no new `Sfx`, nothing in the trace digest.
   walk-l0-l2.trace plays back unchanged.
 
+# The left pack (December 2026)
+
+A death keeps what the player carried, in one pack on the level of the death
+(`Sim::leavePack`, `updatePack`, `considerPackCell`, `placePack`,
+shared/sim/pack.cpp; slice 4 of docs/run-structure.md). Nothing else carries
+between runs but the records.
+
+- **What it holds** (`LeftPack`, sim.h): `coins`, `almond`, `tapes`, `keys`
+  and `revolver` (`hasRevolver`). Flares, ammo and battery are full at every
+  run start, so they are not kept. `leavePack` runs in `dieRun` before
+  `beginDescent`; a win does not touch it. A death before the pack is taken
+  replaces it, with nothing if nothing was carried (`LeftPack::any`).
+- **Where**: `cells`, the straight distance from the arrival cell
+  (`wayOn.si/sk`) to the death point in cells, clamped to `PACK_MIN_CELLS`
+  (6) .. `PACK_MAX_CELLS` (`WAYON_MIN - 2`, 38). A new run has a new seed,
+  so the maze is not the one the player died in. On the run's first arrival
+  on that level (`world.visit == 0`), `updateWayOn`'s search calls
+  `considerPackCell` for every cell it reaches: among open cells (`packCell`:
+  no prop, pillar, pool, stair, hole, `VF_KEEP`, `VF_NOWALK`, Manila Room or
+  auditorium) at exactly `cells` of path, the lowest hash of the cell with
+  `pickupSalt`; failing that, the farthest open cell short of it.
+  `placePack` puts it up to 0.4 m off the cell's centre on storey 0, with a
+  hashed facing. Scratch test, 7 levels x seeds 1337, 7, 99 x targets 6, 20,
+  38: placed 63 of 63, 62 at exactly the target, one at 5 of 6.
+- **Taken** (`updatePack`, after `updateWayOn` in `Sim::step`) within
+  `PACK_REACH` (0.9 m) of it on storey 0, within 1.5 m of its height, in line
+  of sight. Everything is added at once; a revolver gives `hasRevolver` and
+  full ammo. `Sfx::GiftOpen` at 0.8 and a click; `packLine` names the
+  contents for `packFoundT` (4 s).
+- **Saved in the records file** (`Records::pack`), as a line appended after
+  the numbering field: level + 1 (0 for none), coins, almond, tapes, keys,
+  revolver, cells. A file without the line has no pack. `leavePack` and the
+  take set `recordsChanged` only under `keepRecords`, so captures do not
+  write it; captures still load it, so a records file in the capture's
+  `$HOME` puts a pack in the capture (that is how the PR's capture was made).
+- **The trace header carries it** (`packLevel` .. `packCells` in
+  `startFields`). Older traces omit them and replay with no pack. Without
+  this, a recording made with a pack in the player's records would not
+  replay.
+- **Drawn by `simScene`/`sceneDraws`** as `SceneKind::Pack` within
+  `SCENE_PICKUP_CELLS` (14 m on each axis), on storey 0: an olive rucksack
+  from axis-aligned cubes (0.32 x 0.20 x 0.40 m and a rounded top), with
+  flap, pocket and straps overlapping the body by a few mm so no faces share
+  a plane, under `findGlowDraws`. `yaw` picks one of four facings.
+- **The HUD**: "your pack · N m · direction" at `sh - hud(286)` while it
+  lies on the current level and storey 0, then the contents for 4 s; the
+  escape card adds "YOUR PACK IS ON THIS LEVEL"; the death card says where
+  it is left and what it holds, or "you carried nothing. no pack is left."
+- No rng (the placement is a hash), no new `Sfx`, nothing in the trace
+  digest. walk-l0-l2.trace has no death and replays unchanged.
+
 # The level clock (December 2026)
 
 The longer the player stays on a level, and the deeper it is, the sooner the

@@ -164,6 +164,18 @@ std::vector<SceneItem> simScene(Sim &sim) {
         it.variant = c.tipped ? 1 : 0;
         out.push_back(it);
     }
+    {   // the left pack, on storey 0 (pack.cpp)
+        const Sim::PackSpot &p = sim.packSpot;
+        if (p.placed && !p.taken && sim.world.storey == 0 &&
+            fabsf(p.x - sim.px) < SCENE_PICKUP_CELLS * CELL && fabsf(p.z - sim.pz) < SCENE_PICKUP_CELLS * CELL) {
+            SceneItem it;
+            it.kind = SceneKind::Pack;
+            it.pos = { p.x, p.y, p.z };
+            it.yaw = p.yaw;
+            it.gi = cellOf(p.x), it.gk = cellOf(p.z);
+            out.push_back(it);
+        }
+    }
     balloons(sim, ci, ck, out);
     tableBunches(sim, ci, ck, out);
     if (sim.level == LEVEL_FUN)

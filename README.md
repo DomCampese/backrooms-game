@@ -321,6 +321,15 @@ AGENTS.md has the module map file by file.
 - **Death.** When you die, a card shows the level, the time, the metres walked
   and what killed you, then the title screen returns. Your deepest level and
   longest run are kept with the other records.
+- **Your pack.** A death keeps one thing: a pack with the doubloons, almond
+  water, tapes and keys you carried, and the revolver if you had found it. On
+  your next run it lies on the level you died on, the same distance along the
+  path from where you arrive as you had got from it (6 to 38 cells of path,
+  12 to 76 m). The HUD gives its distance and direction, and walking onto it
+  takes everything back. Die before you reach it and it is replaced by the
+  new one, or lost if you carried nothing. It is saved with the records, so
+  it is still there after the game is closed. The death card says where it
+  is.
 - **Stalking.** Before a chase the hunter follows you at a slow walk
   (1.5 m/s), but only while you are not looking its way. With it anywhere in
   your view and in sight, it stands still. It chases if you stare at it for

@@ -45,6 +45,9 @@ template <class F> void startFields(SimStart &s, F &&f) {
     f("bestEscapes", s.best.escapes); f("bestKills", s.best.kills); f("bestMetres", s.best.metres);
     f("bestWins", s.best.wins); f("bestTapes", s.best.tapes); f("bestDeepest", s.best.deepest);
     f("bestLongestRun", s.best.longestRun);
+    f("packLevel", s.best.pack.level); f("packCoins", s.best.pack.coins); f("packAlmond", s.best.pack.almond);
+    f("packTapes", s.best.pack.tapes); f("packKeys", s.best.pack.keys); f("packRevolver", s.best.pack.revolver);
+    f("packCells", s.best.pack.cells);
 }
 
 // One `name=value` token. Floats round-trip at 9 significant digits, doubles at 17.

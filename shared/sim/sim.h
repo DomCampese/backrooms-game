@@ -14,6 +14,7 @@
 #include "../core/world.h"
 #include "../core/layout.h"
 #include <cstdint>
+#include <string>
 #include <unordered_set>
 #include <vector>
 
@@ -71,10 +72,21 @@ struct ChalkMark { Vec3 pos; float yaw; bool mine; int storey = 0; };
 
 // The player's bests. They outlive every descent; the platform loads and
 // saves them.
+// What a death left for the next run (pack.cpp; docs/run-structure.md,
+// slice 4). It is kept with the records, so it outlives closing the game.
+struct LeftPack {
+    int level = -1;           // the level the run died on; -1: no pack
+    int coins = 0, almond = 0, tapes = 0, keys = 0;
+    bool revolver = false;
+    int cells = 0;            // cells of path from the arrival cell to put it at
+    bool any() const { return coins > 0 || almond > 0 || tapes > 0 || keys > 0 || revolver; }
+};
+
 struct Records {
     int escapes = 0, kills = 0, metres = 0, wins = 0, tapes = 0;
     int deepest = 0;          // deepest level reached
     int longestRun = 0;       // seconds
+    LeftPack pack;
 };
 
 // Where a ray first meets solid level geometry. The level's triangles belong
@@ -351,6 +363,32 @@ struct Sim {
         bool los = false;              // in sight at the last scan
     } wayOn;
     void updateWayOn();
+    // The left pack (pack.cpp; docs/run-structure.md, slice 4). A death puts
+    // the doubloons, almond water, tapes and keys carried, and the revolver if
+    // found, in best.pack, with the straight distance from the arrival cell in
+    // cells, clamped to PACK_MIN_CELLS..PACK_MAX_CELLS. On the next run's first
+    // arrival on that level, the way on's search also picks the open cell at
+    // that many cells of path (lowest hash among them; failing that, the
+    // farthest open cell nearer) and the pack lies there on storey 0. Within
+    // PACK_REACH it is taken whole. A death before it is taken replaces it.
+    static constexpr int   PACK_MIN_CELLS = 6, PACK_MAX_CELLS = WAYON_MIN - 2;
+    static constexpr float PACK_REACH = 0.9f;   // m from its centre
+    struct PackSpot {
+        bool wanted = false, placed = false, taken = false;
+        int target = 0;                            // cells of path
+        uint32_t bestH = ~0u; int bi = 0, bk = 0; bool haveBest = false;
+        int farD = -1, fi = 0, fk = 0;             // fallback: the farthest open cell short of target
+        float x = 0, y = 0, z = 0, yaw = 0;
+    } packSpot;
+    bool packCell(int ci, int ck);                 // could the pack lie in this cell?
+    void considerPackCell(int ci, int ck, int d);  // from updateWayOn's search
+    void placePack();                              // when that search ends
+    void updatePack();
+    void leavePack();                              // dieRun, before beginDescent
+    bool packWay(float &dist, int &eighth) const;
+    static std::string packContents(const LeftPack &k);   // "3 doubloons, a key, the revolver"
+    float packFoundT = 0;                          // s the HUD shows packLine
+    std::string packLine;                          // what the taken pack held
     // The state a level is in when the player arrives (shared/sim/arrival.cpp).
     // Rolled once per level entry from the run's seed, the level and the
     // visit, so each run differs. The first level of a run is always Plain.
