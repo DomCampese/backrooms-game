@@ -12,32 +12,30 @@ rot 2 against 1 -> centre (1.00000322,0.550000012) box x 0.56000042..1.44000578 
 rot 3 against 1 -> centre (1.45000005,1.00000489) box x 1.05999517..1.81000495 z 0.560000598..1.44000876
 
 ## doors, L0 v1
-gatherCellAABBs door cell (-12,-15) props=1 -> 2
+gatherCellAABBs door cell (-8,-15) props=1 -> 2
+  box x -16.1100006..-15.6499996 z -30.1100006..-29.8899994 top 10000 seeThrough=0
+  box x -14.3500004..-13.8900003 z -30.1100006..-29.8899994 top 10000 seeThrough=0
+collideCircle door opening at (-15,-30) r 0.340000004 feetY 0 -> (-15,-30)
+collideCircle door jamb at (-15.8500004,-29.9500008) r 0.340000004 feetY 0 -> (-15.3099995,-29.9500008)
+canStep door (-8,-15) to (-8,-16) -> 1
+lineOfSight door (-15,-31) to (-15,-29) -> 1
+gatherCellAABBs door pair west cell (-12,-15) props=1 -> 1
   box x -24.1100006..-23.6499996 z -30.1100006..-29.8899994 top 10000 seeThrough=0
-  box x -22.3500004..-21.8899994 z -30.1100006..-29.8899994 top 10000 seeThrough=0
-collideCircle door opening at (-23,-30) r 0.340000004 feetY 0 -> (-23,-30)
-collideCircle door jamb at (-23.8500004,-29.9500008) r 0.340000004 feetY 0 -> (-23.3099995,-29.9500008)
-canStep door (-12,-15) to (-12,-16) -> 1
-lineOfSight door (-23,-31) to (-23,-29) -> 1
-gatherCellAABBs door pair west cell (-4,-15) props=1 -> 1
-  box x -8.10999966..-7.6500001 z -30.1100006..-29.8899994 top 10000 seeThrough=0
-gatherCellAABBs door pair east cell (-3,-15) props=1 -> 2
-  box x -6.11000013..-5.88999987 z -30.1100006..-27.8899994 top 10000 seeThrough=0
-  box x -4.3499999..-3.8900001 z -30.1100006..-29.8899994 top 10000 seeThrough=0
-locked door at cell (17,-2) north edge
-gatherCellAABBs locked cell (17,-2) props=1 -> 1
-  box x 33.8899994..36.1100006 z -4.11000013..-3.8900001 top 10000 seeThrough=0
-collideCircle locked door centre at (35,-3.95000005) r 0.340000004 feetY 0 -> (35,-3.55000019)
-canStep locked (17,-2) to (17,-3) -> 0
-lineOfSight locked (35,-5) to (35,-3) -> 0
+gatherCellAABBs door pair east cell (-11,-15) props=1 -> 1
+  box x -20.3500004..-19.8899994 z -30.1100006..-29.8899994 top 10000 seeThrough=0
+locked door at cell (24,-2) north edge
+gatherCellAABBs locked cell (24,-2) props=1 -> 1
+  box x 47.8899994..50.1100006 z -4.11000013..-3.8900001 top 10000 seeThrough=0
+collideCircle locked door centre at (49,-3.95000005) r 0.340000004 feetY 0 -> (49,-3.55000019)
+canStep locked (24,-2) to (24,-3) -> 0
+lineOfSight locked (49,-5) to (49,-3) -> 0
 
 ## pillar and rail, L0 v1
-gatherCellAABBs pillar cell (-10,-16) props=1 -> 2
-  box x -20.1100006..-19.8899994 z -32.1100006..-29.8899994 top 10000 seeThrough=0
-  box x -19.5799999..-18.4200001 z -31.5799999..-30.4200001 top 10000 seeThrough=0
-collideCircle pillar west face at (-19.7000008,-31) r 0.340000004 feetY 0 -> (-19.9200001,-31)
-collideCircle pillar centre at (-19.0499992,-30.8999996) r 0.340000004 feetY 0 -> (-19.0499992,-30.4500008)
-canStep into pillar (-11,-16) to (-10,-16) -> 0
+gatherCellAABBs pillar cell (-11,-16) props=1 -> 1
+  box x -21.5799999..-20.4200001 z -31.5799999..-30.4200001 top 10000 seeThrough=0
+collideCircle pillar west face at (-21.7000008,-31) r 0.340000004 feetY 0 -> (-21.9200001,-31)
+collideCircle pillar centre at (-21.0499992,-30.8999996) r 0.340000004 feetY 0 -> (-21.0499992,-30.0799999)
+canStep into pillar (-12,-16) to (-11,-16) -> 0
 flight rail at cell (5,-12) west edge, vflag 51, across vflag 18
 gatherCellAABBs flight rail cell (5,-12) props=1 -> 1
   box x 9.92500019..10.0749998 z -24..-22 top 10000 seeThrough=1
@@ -120,10 +118,10 @@ findOpenSpot from cell (-4,-10) -> (-9,-21)
 findOpenSpot from cell (2,-12) -> (5,-23)
 
 ## buildOccupancy L0 v1 origin (-24,-24) n 48
-occupancy cells=aa6279ba42024ee6 masks=758e4c438c785a65
-  byte0 bit0=472 bit1=506 bit2=66 bit3=75 bit4=49 bit5=54 bit6=1240
-  byte1 bit0=548 bit1=555 bit2=46 bit3=54 bit4=25 bit5=24 bit6=949
-  byte2 bit0=465 bit1=534 bit2=54 bit3=110 bit4=68 bit5=75 bit6=1375
+occupancy cells=b88aa94f96f8203a masks=758e4c438c785a65
+  byte0 bit0=486 bit1=396 bit2=75 bit3=75 bit4=49 bit5=54 bit6=1240
+  byte1 bit0=601 bit1=585 bit2=53 bit3=54 bit4=25 bit5=24 bit6=949
+  byte2 bit0=568 bit1=521 bit2=50 bit3=110 bit4=68 bit5=75 bit6=1375
 
 ## doors, L1 v0
 gatherCellAABBs door cell (-15,-15) props=1 -> 3
@@ -132,74 +130,72 @@ gatherCellAABBs door cell (-15,-15) props=1 -> 3
   box x -28.3500004..-27.8899994 z -30.1100006..-29.8899994 top 10000 seeThrough=0
 collideCircle door opening at (-29,-30) r 0.340000004 feetY 0 -> (-29,-30)
 collideCircle door jamb at (-29.8500004,-29.9500008) r 0.340000004 feetY 0 -> (-29.3099995,-29.9500008)
-canStep door (-15,-15) to (-15,-16) -> 1
-lineOfSight door (-29,-31) to (-29,-29) -> 1
-gatherCellAABBs door pair west cell (-5,-15) props=1 -> 2
-  box x -10.1099997..-9.64999962 z -30.1100006..-29.8899994 top 10000 seeThrough=0
-  box x -9.39999962..-8.60000038 z -29.3999996..-28.6000004 top 1.32000005 seeThrough=0
-gatherCellAABBs door pair east cell (-4,-15) props=1 -> 0
-locked door at cell (9,-9) north edge
-gatherCellAABBs locked cell (9,-9) props=1 -> 1
-  box x 17.8899994..20.1100006 z -18.1100006..-17.8899994 top 10000 seeThrough=0
-collideCircle locked door centre at (19,-17.9500008) r 0.340000004 feetY 0 -> (19,-17.5499992)
-canStep locked (9,-9) to (9,-10) -> 0
-lineOfSight locked (19,-19) to (19,-17) -> 0
+canStep door (-15,-15) to (-15,-16) -> 0
+lineOfSight door (-29,-31) to (-29,-29) -> 0
+gatherCellAABBs door pair west cell (8,-14) props=1 -> 2
+  box x 15.8900003..16.1100006 z -28.1100006..-25.8899994 top 10000 seeThrough=0
+  box x 15.8900003..16.3500004 z -28.1100006..-27.8899994 top 10000 seeThrough=0
+gatherCellAABBs door pair east cell (9,-14) props=1 -> 1
+  box x 19.6499996..20.1100006 z -28.1100006..-27.8899994 top 10000 seeThrough=0
+locked door at cell (8,-14) west edge
+gatherCellAABBs locked cell (8,-14) props=1 -> 2
+  box x 15.8900003..16.1100006 z -28.1100006..-25.8899994 top 10000 seeThrough=0
+  box x 15.8900003..16.3500004 z -28.1100006..-27.8899994 top 10000 seeThrough=0
+collideCircle locked door centre at (16.0499992,-27) r 0.340000004 feetY 0 -> (16.4500008,-27)
+canStep locked (8,-14) to (7,-14) -> 0
+lineOfSight locked (15,-27) to (17,-27) -> 0
 
 ## vending, L1 v0
-vending at cell (25,-6) propRot 6
-gatherCellAABBs vending cell (25,-6) props=1 -> 3
-  box x 49.8899994..52.1100006 z -12.1099997..-11.8900003 top 10000 seeThrough=0
-  box x 49.8899994..50.1100006 z -12.1099997..-9.89000034 top 10000 seeThrough=0
-  box x 50.5600014..51.4400063 z -11.8100023..-11.0599966 top 1.83000004 seeThrough=0
-gatherCellAABBs vending, no props cell (25,-6) props=0 -> 2
-  box x 49.8899994..52.1100006 z -12.1099997..-11.8900003 top 10000 seeThrough=0
-  box x 49.8899994..50.1100006 z -12.1099997..-9.89000034 top 10000 seeThrough=0
-collideCircle near vending at (51.0000038,-12.1499996) r 0.340000004 feetY 0 -> (51.0000038,-12.4499998)
-collideCircle near vending at (51.7000046,-11.4499998) r 0.340000004 feetY 0 -> (51.7800064,-11.4499998)
-collideCircle near vending at (51.0000038,-10.75) r 0.340000004 feetY 0 -> (51.0000038,-10.7199965)
-collideCircle near vending at (50.3000031,-11.4499998) r 0.340000004 feetY 0 -> (50.2200012,-11.4499998)
-collideCircle standing on vending at (51.0000038,-11.4499998) r 0.340000004 feetY 1.83000004 -> (51.0000038,-11.4499998)
-groundAt on vending top at (51.0000038,-11.4499998) feetY 1.84000003 -> 1.83000004
-vending at cell (37,3) propRot 2
-gatherCellAABBs vending cell (37,3) props=1 -> 1
-  box x 74.5599976..75.4400024 z 6.63999653..7.3900032 top 1.83000004 seeThrough=0
-gatherCellAABBs vending, no props cell (37,3) props=0 -> 0
-collideCircle near vending at (75,6.30000019) r 0.340000004 feetY 0 -> (75,6.29999638)
-collideCircle near vending at (75.6999969,7) r 0.340000004 feetY 0 -> (75.7799988,7)
-collideCircle near vending at (75,7.69999981) r 0.340000004 feetY 0 -> (75,7.73000336)
-collideCircle near vending at (74.3000031,7) r 0.340000004 feetY 0 -> (74.2200012,7)
-collideCircle standing on vending at (75,7) r 0.340000004 feetY 1.83000004 -> (75,7)
-groundAt on vending top at (75,7) feetY 1.84000003 -> 1.83000004
+vending at cell (12,3) propRot 4
+gatherCellAABBs vending cell (12,3) props=1 -> 1
+  box x 24.5599995..25.4400005 z 7.05999994..7.80999994 top 1.83000004 seeThrough=0
+gatherCellAABBs vending, no props cell (12,3) props=0 -> 0
+collideCircle near vending at (25,6.75) r 0.340000004 feetY 0 -> (25,6.71999979)
+collideCircle near vending at (25.7000008,7.44999981) r 0.340000004 feetY 0 -> (25.7800007,7.44999981)
+collideCircle near vending at (25,8.14999962) r 0.340000004 feetY 0 -> (25,8.44999981)
+collideCircle near vending at (24.2999992,7.44999981) r 0.340000004 feetY 0 -> (24.2199993,7.44999981)
+collideCircle standing on vending at (25,7.44999981) r 0.340000004 feetY 1.83000004 -> (25,7.44999981)
+groundAt on vending top at (25,7.44999981) feetY 1.84000003 -> 1.83000004
+vending at cell (-9,44) propRot 1
+gatherCellAABBs vending cell (-9,44) props=1 -> 1
+  box x -17.3600025..-16.6099987 z 88.5599976..89.4400024 top 1.83000004 seeThrough=0
+gatherCellAABBs vending, no props cell (-9,44) props=0 -> 0
+collideCircle near vending at (-17,88.3000031) r 0.340000004 feetY 0 -> (-17,88.2200012)
+collideCircle near vending at (-16.2999992,89) r 0.340000004 feetY 0 -> (-16.2699986,89)
+collideCircle near vending at (-17,89.6999969) r 0.340000004 feetY 0 -> (-17,89.7799988)
+collideCircle near vending at (-17.7000008,89) r 0.340000004 feetY 0 -> (-17.7000027,89)
+collideCircle standing on vending at (-17,89) r 0.340000004 feetY 1.83000004 -> (-17,89)
+groundAt on vending top at (-17,89) feetY 1.84000003 -> 1.83000004
 
 ## buildOccupancy L1 v0 origin (-24,-24) n 48
-occupancy cells=333890c551fdc3f5 masks=f3fb6a6deb5af325
-  byte0 bit0=426 bit1=440 bit2=122 bit3=0 bit4=0 bit5=0 bit6=0
+occupancy cells=790dddeb1ef586c5 masks=f3fb6a6deb5af325
+  byte0 bit0=552 bit1=574 bit2=120 bit3=0 bit4=0 bit5=0 bit6=0
   byte1 bit0=0 bit1=0 bit2=0 bit3=0 bit4=0 bit5=0 bit6=0
   byte2 bit0=0 bit1=0 bit2=0 bit3=0 bit4=0 bit5=0 bit6=0
 
 ## vending, L3 v1
-vending at cell (45,-15) propRot 7
-gatherCellAABBs vending cell (45,-15) props=1 -> 2
-  box x 89.8899994..92.1100006 z -30.1100006..-29.8899994 top 10000 seeThrough=0
-  box x 91.0599899..91.8100052 z -29.4399986..-28.5599899 top 1.83000004 seeThrough=0
-gatherCellAABBs vending, no props cell (45,-15) props=0 -> 1
-  box x 89.8899994..92.1100006 z -30.1100006..-29.8899994 top 10000 seeThrough=0
-collideCircle near vending at (91.4499969,-29.699995) r 0.340000004 feetY 0 -> (91.4499969,-29.7799988)
-collideCircle near vending at (92.1499939,-28.9999943) r 0.340000004 feetY 0 -> (92.4499969,-28.9999943)
-collideCircle near vending at (91.4499969,-28.2999935) r 0.340000004 feetY 0 -> (91.4499969,-28.4500008)
-collideCircle near vending at (90.75,-28.9999943) r 0.340000004 feetY 0 -> (90.7199936,-28.9999943)
-collideCircle standing on vending at (91.4499969,-28.9999943) r 0.340000004 feetY 1.83000004 -> (91.4499969,-28.9999943)
-groundAt on vending top at (91.4499969,-28.9999943) feetY 1.84000003 -> 1.83000004
-vending at cell (16,-1) propRot 3
-gatherCellAABBs vending cell (16,-1) props=1 -> 1
-  box x 32.6099968..33.3600044 z -1.44000435..-0.559996068 top 1.83000004 seeThrough=0
-gatherCellAABBs vending, no props cell (16,-1) props=0 -> 0
-collideCircle near vending at (33,-1.70000005) r 0.340000004 feetY 0 -> (33,-1.78000438)
-collideCircle near vending at (33.7000008,-1) r 0.340000004 feetY 0 -> (33.7000046,-1)
-collideCircle near vending at (33,-0.300000012) r 0.340000004 feetY 0 -> (33,-0.219996065)
-collideCircle near vending at (32.2999992,-1) r 0.340000004 feetY 0 -> (32.2699966,-1)
-collideCircle standing on vending at (33,-1) r 0.340000004 feetY 1.83000004 -> (33,-1)
-groundAt on vending top at (33,-1) feetY 1.84000003 -> 1.83000004
+vending at cell (13,-15) propRot 6
+gatherCellAABBs vending cell (13,-15) props=1 -> 2
+  box x 25.8899994..28.1100006 z -30.1100006..-29.8899994 top 10000 seeThrough=0
+  box x 26.5600014..27.4400063 z -29.8100052..-29.0599976 top 1.83000004 seeThrough=0
+gatherCellAABBs vending, no props cell (13,-15) props=0 -> 1
+  box x 25.8899994..28.1100006 z -30.1100006..-29.8899994 top 10000 seeThrough=0
+collideCircle near vending at (27.0000038,-30.1500015) r 0.340000004 feetY 0 -> (27.0000038,-30.4500008)
+collideCircle near vending at (27.7000046,-29.4500008) r 0.340000004 feetY 0 -> (27.7791557,-29.3285751)
+collideCircle near vending at (27.0000038,-28.75) r 0.340000004 feetY 0 -> (27.0000038,-28.7199974)
+collideCircle near vending at (26.3000031,-29.4500008) r 0.340000004 feetY 0 -> (26.2200012,-29.4500008)
+collideCircle standing on vending at (27.0000038,-29.4500008) r 0.340000004 feetY 1.83000004 -> (27.0000038,-29.4500008)
+groundAt on vending top at (27.0000038,-29.4500008) feetY 1.84000003 -> 1.83000004
+vending at cell (3,-1) propRot 1
+gatherCellAABBs vending cell (3,-1) props=1 -> 1
+  box x 6.63999844..7.3900013 z -1.44000137..-0.559998572 top 1.83000004 seeThrough=0
+gatherCellAABBs vending, no props cell (3,-1) props=0 -> 0
+collideCircle near vending at (7,-1.70000005) r 0.340000004 feetY 0 -> (7,-1.7800014)
+collideCircle near vending at (7.69999981,-1) r 0.340000004 feetY 0 -> (7.73000145,-1)
+collideCircle near vending at (7,-0.300000012) r 0.340000004 feetY 0 -> (7,-0.219998568)
+collideCircle near vending at (6.30000019,-1) r 0.340000004 feetY 0 -> (6.29999828,-1)
+collideCircle standing on vending at (7,-1) r 0.340000004 feetY 1.83000004 -> (7,-1)
+groundAt on vending top at (7,-1) feetY 1.84000003 -> 1.83000004
 
 ## sampled, L0 v1
 lineOfSight sample (8.76818085,62.8947372) to (-5.19521332,73.065712) -> 0
@@ -211,11 +207,11 @@ lineOfSight sample (-20.3836441,-1.97608185) to (-33.1273575,-9.41875839) -> 0
 lineOfSight sample (-4.86277008,76.7984924) to (-7.25600624,64.7309875) -> 0
 lineOfSight sample (25.532692,-7.58054352) to (37.6833916,-6.09920502) -> 0
 lineOfSight sample (81.1669159,73.6392212) to (96.7657318,68.1061783) -> 0
-lineOfSight sample (74.5057068,22.9619522) to (70.6307526,27.517889) -> 1
+lineOfSight sample (74.5057068,22.9619522) to (70.6307526,27.517889) -> 0
 lineOfSight sample (68.3556213,-6.5249176) to (67.7887878,4.35142326) -> 0
 lineOfSight sample (50.4905701,-27.0954208) to (57.283165,-34.9601555) -> 0
 lineOfSight sample (58.4630203,-28.650177) to (64.4749603,-31.5953903) -> 0
-lineOfSight sample (-1.64442444,60.505867) to (14.2748737,46.7491989) -> 0
+lineOfSight sample (-1.64442444,60.505867) to (14.2748737,46.7491989) -> 1
 lineOfSight sample (-20.2841721,50.4732513) to (-31.3527374,46.7520752) -> 0
 lineOfSight sample (-29.5242615,19.1612625) to (-17.7981224,20.5336113) -> 0
 lineOfSight sample (-31.934288,67.3759308) to (-47.8654785,76.9015274) -> 0
@@ -224,50 +220,50 @@ lineOfSight sample (8.50112915,29.0004807) to (0.113208771,23.646389) -> 0
 lineOfSight sample (-2.55761719,-11.9229202) to (11.0059147,-4.24948502) -> 0
 lineOfSight sample (-0.0593643188,43.8160706) to (-3.40520096,58.5232925) -> 0
 lineOfSight sample (63.8084106,51.9754639) to (66.9679871,51.27285) -> 0
-lineOfSight sample (56.2012024,21.5497971) to (49.5320473,34.8611374) -> 0
+lineOfSight sample (56.2012024,21.5497971) to (49.5320473,34.8611374) -> 1
 lineOfSight sample (-7.02963257,-31.8055725) to (-8.29609871,-34.5161972) -> 1
-canStep from (47,37) north south west east -> 1110
-canStep from (23,26) north south west east -> 1111
+canStep from (47,37) north south west east -> 1011
+canStep from (23,26) north south west east -> 1110
 canStep from (18,7) north south west east -> 1111
 canStep from (0,-12) north south west east -> 1110
-canStep from (38,25) north south west east -> 1001
-canStep from (34,10) north south west east -> 1101
-canStep from (-5,28) north south west east -> 1111
-canStep from (-9,-6) north south west east -> 0011
-canStep from (-9,18) north south west east -> 1111
-canStep from (33,-12) north south west east -> 1101
-canStep from (11,22) north south west east -> 0111
-canStep from (-4,7) north south west east -> 0111
+canStep from (38,25) north south west east -> 1000
+canStep from (34,10) north south west east -> 0111
+canStep from (-5,28) north south west east -> 0111
+canStep from (-9,-6) north south west east -> 1111
+canStep from (-9,18) north south west east -> 1110
+canStep from (33,-12) north south west east -> 1001
+canStep from (11,22) north south west east -> 0011
+canStep from (-4,7) north south west east -> 0101
 canStep from (5,25) north south west east -> 1111
 canStep from (-1,12) north south west east -> 1111
 canStep from (-4,-3) north south west east -> 1011
 canStep from (28,2) north south west east -> 1111
 canStep from (-2,20) north south west east -> 1101
-canStep from (-9,-4) north south west east -> 1101
+canStep from (-9,-4) north south west east -> 0111
 canStep from (47,23) north south west east -> 1111
-canStep from (26,-9) north south west east -> 0010
-canStep from (27,-13) north south west east -> 1101
-canStep from (27,-8) north south west east -> 1100
-canStep from (43,27) north south west east -> 1010
+canStep from (26,-9) north south west east -> 1111
+canStep from (27,-13) north south west east -> 0111
+canStep from (27,-8) north south west east -> 1111
+canStep from (43,27) north south west east -> 0011
 canStep from (15,13) north south west east -> 1111
 pathStep (25,2) to (22,8) -> (25,3)
-pathStep (3,28) to (9,31) -> (3,27)
-pathStep (15,30) to (26,29) -> none
-pathStep (-10,-8) to (1,2) -> (-10,-7)
-pathStep (11,28) to (12,40) -> (11,29)
+pathStep (3,28) to (9,31) -> (3,29)
+pathStep (15,30) to (26,29) -> (16,30)
+pathStep (-10,-8) to (1,2) -> (-9,-8)
+pathStep (11,28) to (12,40) -> none
 pathStep (45,-9) to (35,2) -> (44,-9)
-pathStep (7,-16) to (-1,-6) -> (8,-16)
+pathStep (7,-16) to (-1,-6) -> none
 pathStep (46,5) to (35,-3) -> (46,4)
-pathStep (18,15) to (16,10) -> (17,15)
-pathStep (-11,27) to (-5,28) -> (-11,28)
-pathStep (10,-4) to (19,-9) -> none
-pathStep (-11,-15) to (-20,-13) -> (-11,-14)
+pathStep (18,15) to (16,10) -> (18,14)
+pathStep (-11,27) to (-5,28) -> (-11,26)
+pathStep (10,-4) to (19,-9) -> (10,-5)
+pathStep (-11,-15) to (-20,-13) -> (-12,-15)
 groundAt sample at (26.3531494,52.6055222) feetY 0.5 -> 0
 collideCircle sample at (26.3531494,52.6055222) r 0.340000004 feetY 0 -> (26.3531494,52.6055222)
 findOpenSpot (26.3531494,52.6055222) -> (27,53)
 groundAt sample at (9.0464325,64.2039261) feetY 0.5 -> 0
-collideCircle sample at (9.0464325,64.2039261) r 0.340000004 feetY 0 -> (9.0464325,64.2039261)
-findOpenSpot (9.0464325,64.2039261) -> (9,65)
+collideCircle sample at (9.0464325,64.2039261) r 0.340000004 feetY 0 -> (9.0464325,64.0800018)
+findOpenSpot (9.0464325,64.2039261) -> (7,63)
 groundAt sample at (49.2993774,42.4574127) feetY 0.5 -> 0
 collideCircle sample at (49.2993774,42.4574127) r 0.340000004 feetY 0 -> (49.2993774,42.4574127)
 findOpenSpot (49.2993774,42.4574127) -> (49,43)
@@ -287,18 +283,18 @@ groundAt sample at (70.1278,-0.306556702) feetY 0.5 -> 0
 collideCircle sample at (70.1278,-0.306556702) r 0.340000004 feetY 0 -> (70.1278,-0.306556702)
 findOpenSpot (70.1278,-0.306556702) -> (71,-1)
 groundAt sample at (50.5699768,53.772522) feetY 0.5 -> 0
-collideCircle sample at (50.5699768,53.772522) r 0.340000004 feetY 0 -> (50.5699768,53.5499992)
+collideCircle sample at (50.5699768,53.772522) r 0.340000004 feetY 0 -> (50.5699768,53.772522)
 findOpenSpot (50.5699768,53.772522) -> (51,53)
 groundAt sample at (15.3785477,66.0633926) feetY 0.5 -> 0
-collideCircle sample at (15.3785477,66.0633926) r 0.340000004 feetY 0 -> (15.3785477,66.4499969)
+collideCircle sample at (15.3785477,66.0633926) r 0.340000004 feetY 0 -> (15.3785477,66.0633926)
 findOpenSpot (15.3785477,66.0633926) -> (15,67)
 groundAt sample at (76.0793915,88.7913895) feetY 0.5 -> 0
-collideCircle sample at (76.0793915,88.7913895) r 0.340000004 feetY 0 -> (76.0793915,88.7913895)
+collideCircle sample at (76.0793915,88.7913895) r 0.340000004 feetY 0 -> (76.4499969,88.7913895)
 findOpenSpot (76.0793915,88.7913895) -> (77,89)
 groundAt sample at (42.7081909,62.7171783) feetY 0.5 -> 0
-collideCircle sample at (42.7081909,62.7171783) r 0.340000004 feetY 0 -> (42.7081909,62.7171783)
-findOpenSpot (42.7081909,62.7171783) -> (43,63)
-cell (35,-14) floorY -0.400000006 ceilY 3 pool 0 soft 0 key 0 manila 0
+collideCircle sample at (42.7081909,62.7171783) r 0.340000004 feetY 0 -> (42.0099983,62.7171783)
+findOpenSpot (42.7081909,62.7171783) -> (41,61)
+cell (35,-14) floorY 0 ceilY 3 pool 0 soft 0 key 0 manila 0
 cell (-13,-3) floorY 0 ceilY 3 pool 0 soft 0 key 0 manila 0
 cell (9,8) floorY 0 ceilY 3 pool 0 soft 0 key 0 manila 0
 cell (45,-3) floorY 0 ceilY 3 pool 0 soft 0 key 0 manila 0
@@ -312,7 +308,7 @@ lineOfSight sample (48.7639618,92.91362) to (50.2719727,101.958382) -> 0
 lineOfSight sample (19.8913651,23.0427475) to (22.05756,9.97198868) -> 0
 lineOfSight sample (30.8105774,-25.4596634) to (42.5671272,-32.5961838) -> 0
 lineOfSight sample (-13.6534958,75.402832) to (-4.5125885,68.7280579) -> 0
-lineOfSight sample (66.5006256,91.6872787) to (61.400341,91.0245667) -> 0
+lineOfSight sample (66.5006256,91.6872787) to (61.400341,91.0245667) -> 1
 lineOfSight sample (36.4922104,53.5565567) to (33.4028244,56.9911575) -> 0
 lineOfSight sample (58.2855225,32.5398407) to (61.673893,43.663868) -> 0
 lineOfSight sample (24.3530884,-1.71411896) to (9.77911377,8.33625221) -> 0
@@ -332,40 +328,40 @@ lineOfSight sample (5.64341736,8.45569611) to (2.93454933,2.59321022) -> 0
 lineOfSight sample (10.6892624,84.301178) to (13.7582359,95.3055191) -> 0
 lineOfSight sample (56.8644638,29.3120651) to (46.3617668,44.3825989) -> 0
 lineOfSight sample (-21.1611786,16.0779724) to (-14.3483181,6.3339386) -> 0
-canStep from (36,19) north south west east -> 0011
+canStep from (36,19) north south west east -> 0111
 canStep from (-14,30) north south west east -> 0111
 canStep from (12,42) north south west east -> 0110
-canStep from (36,8) north south west east -> 1110
+canStep from (36,8) north south west east -> 1101
 canStep from (-1,11) north south west east -> 0110
 canStep from (39,35) north south west east -> 1111
 canStep from (32,-13) north south west east -> 1110
-canStep from (16,4) north south west east -> 1111
+canStep from (16,4) north south west east -> 0111
 canStep from (0,21) north south west east -> 1110
 canStep from (29,35) north south west east -> 1010
 canStep from (-3,37) north south west east -> 0110
 canStep from (-8,7) north south west east -> 1001
 canStep from (27,34) north south west east -> 1101
 canStep from (-16,-6) north south west east -> 1110
-canStep from (3,42) north south west east -> 1101
+canStep from (3,42) north south west east -> 1011
 canStep from (12,30) north south west east -> 0111
 canStep from (-16,18) north south west east -> 1110
 canStep from (-11,25) north south west east -> 1111
-canStep from (32,-16) north south west east -> 1110
+canStep from (32,-16) north south west east -> 1111
 canStep from (-5,8) north south west east -> 0001
 canStep from (0,4) north south west east -> 1001
-canStep from (2,-16) north south west east -> 1010
-canStep from (16,0) north south west east -> 1101
-canStep from (-9,-3) north south west east -> 1100
-pathStep (4,40) to (-4,34) -> (3,40)
+canStep from (2,-16) north south west east -> 1111
+canStep from (16,0) north south west east -> 1001
+canStep from (-9,-3) north south west east -> 1010
+pathStep (4,40) to (-4,34) -> (4,39)
 pathStep (-10,30) to (-16,36) -> (-10,31)
 pathStep (30,1) to (39,-11) -> (30,0)
-pathStep (-14,-9) to (-10,-16) -> none
+pathStep (-14,-9) to (-10,-16) -> (-14,-8)
 pathStep (-5,-14) to (-6,-12) -> (-5,-13)
-pathStep (30,28) to (33,36) -> none
-pathStep (25,-12) to (19,-23) -> (25,-13)
-pathStep (27,4) to (33,0) -> (28,4)
+pathStep (30,28) to (33,36) -> (30,29)
+pathStep (25,-12) to (19,-23) -> (24,-12)
+pathStep (27,4) to (33,0) -> (27,5)
 pathStep (-4,0) to (-14,2) -> none
-pathStep (25,-11) to (16,-12) -> (24,-11)
+pathStep (25,-11) to (16,-12) -> (26,-11)
 pathStep (12,6) to (12,13) -> (12,7)
 pathStep (-9,12) to (-3,24) -> (-9,11)
 groundAt sample at (8.20148468,43.4484787) feetY 0.5 -> 0
@@ -381,8 +377,8 @@ groundAt sample at (11.4466858,58.278717) feetY 0.5 -> 0
 collideCircle sample at (11.4466858,58.278717) r 0.340000004 feetY 0 -> (11.4466858,58.278717)
 findOpenSpot (11.4466858,58.278717) -> (11,59)
 groundAt sample at (34.7097931,62.3805008) feetY 0.5 -> 0
-collideCircle sample at (34.7097931,62.3805008) r 0.340000004 feetY 0 -> (34.7097931,62.3805008)
-findOpenSpot (34.7097931,62.3805008) -> (35,63)
+collideCircle sample at (34.7097931,62.3805008) r 0.340000004 feetY 0 -> (34.7097931,62.2599983)
+findOpenSpot (34.7097931,62.3805008) -> (33,63)
 groundAt sample at (80.6513824,-5.42700958) feetY 0.5 -> 0
 collideCircle sample at (80.6513824,-5.42700958) r 0.340000004 feetY 0 -> (80.6513824,-5.42700958)
 findOpenSpot (80.6513824,-5.42700958) -> (81,-5)
@@ -396,11 +392,11 @@ groundAt sample at (3.56746674,-21.5990219) feetY 0.5 -> 0
 collideCircle sample at (3.56746674,-21.5990219) r 0.340000004 feetY 0 -> (3.56746674,-21.5990219)
 findOpenSpot (3.56746674,-21.5990219) -> (3,-21)
 groundAt sample at (25.4657745,72.1181641) feetY 0.5 -> 0
-collideCircle sample at (25.4657745,72.1181641) r 0.340000004 feetY 0 -> (25.4657745,72.4499969)
+collideCircle sample at (25.4657745,72.1181641) r 0.340000004 feetY 0 -> (25.4657745,72.1181641)
 findOpenSpot (25.4657745,72.1181641) -> (25,73)
 groundAt sample at (95.3762817,64.6394882) feetY 0.5 -> 0
-collideCircle sample at (95.3762817,64.6394882) r 0.340000004 feetY 0 -> (95.3762817,64.3600006)
-findOpenSpot (95.3762817,64.6394882) -> (93,65)
+collideCircle sample at (95.3762817,64.6394882) r 0.340000004 feetY 0 -> (95.3762817,64.6394882)
+findOpenSpot (95.3762817,64.6394882) -> (95,65)
 groundAt sample at (-20.3531265,71.4619446) feetY 0.5 -> 0
 collideCircle sample at (-20.3531265,71.4619446) r 0.340000004 feetY 0 -> (-20.4500008,71.4619446)
 findOpenSpot (-20.3531265,71.4619446) -> (-21,71)
@@ -535,7 +531,7 @@ lineOfSight sample (64.5547638,58.0775986) to (78.137619,58.1534958) -> 0
 lineOfSight sample (11.5632935,68.2418594) to (8.46187973,65.8152771) -> 1
 lineOfSight sample (51.4650726,11.0285492) to (52.4419136,22.3937035) -> 0
 lineOfSight sample (69.2726822,13.3556213) to (70.5178986,5.52779388) -> 1
-lineOfSight sample (13.0823135,40.0197678) to (19.4498291,43.1358414) -> 0
+lineOfSight sample (13.0823135,40.0197678) to (19.4498291,43.1358414) -> 1
 lineOfSight sample (45.3103485,75.97715) to (58.3566742,86.1846695) -> 0
 lineOfSight sample (16.2924652,77.0234299) to (24.8051147,81.8867645) -> 0
 lineOfSight sample (22.4769287,34.00737) to (13.8014622,18.4220295) -> 0
@@ -544,47 +540,47 @@ lineOfSight sample (28.6072845,16.5309601) to (37.0947266,6.55166435) -> 0
 lineOfSight sample (1.40016937,89.5789413) to (-2.48640442,78.4181061) -> 0
 lineOfSight sample (-8.43313599,47.4108582) to (-0.429111481,59.0833397) -> 0
 lineOfSight sample (6.40679932,67.1911469) to (-4.20826149,74.4974518) -> 0
-canStep from (12,28) north south west east -> 1111
+canStep from (12,28) north south west east -> 1011
 canStep from (-9,25) north south west east -> 1110
 canStep from (14,-12) north south west east -> 1101
-canStep from (5,-9) north south west east -> 1111
-canStep from (-9,-11) north south west east -> 1110
-canStep from (29,46) north south west east -> 0111
+canStep from (5,-9) north south west east -> 1101
+canStep from (-9,-11) north south west east -> 0111
+canStep from (29,46) north south west east -> 0101
 canStep from (17,-1) north south west east -> 1101
 canStep from (41,46) north south west east -> 0111
 canStep from (38,-12) north south west east -> 1101
 canStep from (25,-7) north south west east -> 1111
-canStep from (20,40) north south west east -> 1011
+canStep from (20,40) north south west east -> 1110
 canStep from (42,34) north south west east -> 1100
-canStep from (39,11) north south west east -> 1101
+canStep from (39,11) north south west east -> 1100
 canStep from (36,-9) north south west east -> 1111
-canStep from (22,3) north south west east -> 1111
+canStep from (22,3) north south west east -> 0110
 canStep from (25,-3) north south west east -> 1001
-canStep from (15,20) north south west east -> 1011
-canStep from (12,-15) north south west east -> 0111
+canStep from (15,20) north south west east -> 1111
+canStep from (12,-15) north south west east -> 0110
 canStep from (39,24) north south west east -> 1110
-canStep from (10,-12) north south west east -> 1001
+canStep from (10,-12) north south west east -> 1111
 canStep from (0,1) north south west east -> 1110
-canStep from (2,32) north south west east -> 1011
-canStep from (23,11) north south west east -> 1100
-canStep from (29,19) north south west east -> 1100
-pathStep (31,14) to (23,10) -> (31,13)
+canStep from (2,32) north south west east -> 1111
+canStep from (23,11) north south west east -> 1101
+canStep from (29,19) north south west east -> 0011
+pathStep (31,14) to (23,10) -> (31,15)
 pathStep (22,-15) to (18,-14) -> (22,-14)
 pathStep (35,-13) to (37,-7) -> (35,-12)
-pathStep (24,20) to (21,31) -> (24,21)
+pathStep (24,20) to (21,31) -> (23,20)
 pathStep (41,43) to (51,45) -> (41,42)
 pathStep (1,0) to (-2,-1) -> (1,-1)
-pathStep (28,7) to (18,5) -> (28,6)
+pathStep (28,7) to (18,5) -> (29,7)
 pathStep (32,-13) to (43,-25) -> (32,-14)
 pathStep (-8,17) to (-11,29) -> (-8,18)
-pathStep (10,20) to (13,13) -> (10,21)
+pathStep (10,20) to (13,13) -> (11,20)
 pathStep (47,17) to (59,18) -> (48,17)
-pathStep (32,17) to (37,18) -> (32,18)
+pathStep (32,17) to (37,18) -> (32,16)
 groundAt sample at (3.2299118,34.882637) feetY 0.5 -> 0
 collideCircle sample at (3.2299118,34.882637) r 0.340000004 feetY 0 -> (3.2299118,34.882637)
 findOpenSpot (3.2299118,34.882637) -> (3,35)
 groundAt sample at (53.2490768,22.4121323) feetY 0.5 -> 0
-collideCircle sample at (53.2490768,22.4121323) r 0.340000004 feetY 0 -> (53.2490768,22.4500008)
+collideCircle sample at (53.2490768,22.4121323) r 0.340000004 feetY 0 -> (53.2490768,22.4121323)
 findOpenSpot (53.2490768,22.4121323) -> (53,23)
 groundAt sample at (-22.8494873,-22.1604004) feetY 0.5 -> 0
 collideCircle sample at (-22.8494873,-22.1604004) r 0.340000004 feetY 0 -> (-22.8494873,-22.4500008)
@@ -596,11 +592,11 @@ groundAt sample at (-21.2820511,14.1303635) feetY 0.5 -> 0
 collideCircle sample at (-21.2820511,14.1303635) r 0.340000004 feetY 0 -> (-21.2820511,14.1303635)
 findOpenSpot (-21.2820511,14.1303635) -> (-21,15)
 groundAt sample at (88.1963196,9.99254608) feetY 0.5 -> 0
-collideCircle sample at (88.1963196,9.99254608) r 0.340000004 feetY 0 -> (88.4499969,9.55000019)
+collideCircle sample at (88.1963196,9.99254608) r 0.340000004 feetY 0 -> (88.1963196,9.99254608)
 findOpenSpot (88.1963196,9.99254608) -> (89,9)
 groundAt sample at (48.9029465,94.2856369) feetY 0.5 -> 0
-collideCircle sample at (48.9029465,94.2856369) r 0.340000004 feetY 0 -> (48.9029465,94.0100021)
-findOpenSpot (48.9029465,94.2856369) -> (47,93)
+collideCircle sample at (48.9029465,94.2856369) r 0.340000004 feetY 0 -> (48.9029465,94.2856369)
+findOpenSpot (48.9029465,94.2856369) -> (49,95)
 groundAt sample at (-8.21414185,-31.5043259) feetY 0.5 -> 0
 collideCircle sample at (-8.21414185,-31.5043259) r 0.340000004 feetY 0 -> (-8.21414185,-31.5043259)
 findOpenSpot (-8.21414185,-31.5043259) -> (-9,-31)
@@ -611,7 +607,7 @@ groundAt sample at (40.3632889,-19.0566101) feetY 0.5 -> 0
 collideCircle sample at (40.3632889,-19.0566101) r 0.340000004 feetY 0 -> (40.3632889,-19.0566101)
 findOpenSpot (40.3632889,-19.0566101) -> (41,-19)
 groundAt sample at (86.0901794,18.5395203) feetY 0.5 -> 0
-collideCircle sample at (86.0901794,18.5395203) r 0.340000004 feetY 0 -> (86.0901794,18.5395203)
+collideCircle sample at (86.0901794,18.5395203) r 0.340000004 feetY 0 -> (86.4499969,18.5395203)
 findOpenSpot (86.0901794,18.5395203) -> (87,19)
 groundAt sample at (73.3320847,-25.259285) feetY 0.5 -> 0
 collideCircle sample at (73.3320847,-25.259285) r 0.340000004 feetY 0 -> (73.3320847,-25.259285)

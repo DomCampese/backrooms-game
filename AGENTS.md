@@ -36,8 +36,9 @@ Each session's main item is either a change a player would notice in the
 first ten minutes (new gameplay, a new threat or mechanic, a level that
 plays differently, entity behaviour, real meshes in place of boxes, a
 visible rendering improvement, or a bug a player would hit) or a slice of
-core rework (December 2026): the run structure first (docs/run-structure.md),
-then the hunter AI, level generation or the code's architecture. A core
+core rework (December 2026): the run structure (docs/run-structure.md, done),
+then level generation (docs/level-generation.md), then the hunter AI or the
+code's architecture. A core
 slice may change, merge or cut existing mechanics; its PR says which and
 why. Moving code into shared/,
 adding proof harnesses, doc edits and single new clips are not a session's
@@ -1107,6 +1108,34 @@ Now the nearest exit within `EXIT_HEAR_M` (64 m) sounds a tone
 - **The regression's distant-sound table had five levels** and failed on main
   once the casino made six (`want[5]` read as `Sfx::Step`). It lists
   `FarJingle` now.
+
+# Districts (December 2026)
+
+Levels 0, 1 and LEVEL FUN are divided into districts of about 3 x 3 chunks,
+each with its own room template (`World::district`, `District`,
+core/world.h; slice 1 of docs/level-generation.md, which has the numbers).
+
+- **The district is a pure function** of the chunk, `sseed()`, level and
+  visit: jittered centres on a `DISTRICT_PITCH` (3) chunk grid, nearest of
+  the 3 x 3 round the chunk's square. Do not read a neighbouring chunk to
+  decide it.
+- **Offices is the old template and must stay byte-identical.**
+  `World::generate` reads the district after the draws the old template
+  made, and only the other kinds draw more. A change to the Offices path
+  changes every golden line of Levels 0, 1 and LEVEL FUN.
+- **Warren** cuts rooms to 2 cells (`MINR` 2, none left whole),
+  **Corridors** cuts along one axis only (from the district's hash, so the
+  strips line up across chunks), **Hall** has no BSP and no baffles, a
+  column on every world cell that is a multiple of `HALL_COLUMN` (4) both
+  ways, and 1.5x the props. The ring corridor and the connectivity flood
+  are the same in every kind.
+- **No hall column is clear of a light on Level 0**: every cell's pillar
+  footprint is within 0.2 m of a 4 m grid panel's corner. Moving the
+  columns does not fix it; a fitting gap would.
+- The contract goldens changed only in Level 0, 1 and LEVEL FUN sections.
+  walk-l0-l2.trace was re-recorded: at seed 1337 the chunks it walks on
+  Level 0 are not Offices, so its audio digest first differed at frame 26.
+- F3's debug line names the district under the player.
 
 # Arrival states (December 2026)
 

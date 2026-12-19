@@ -1616,6 +1616,9 @@ int main() {
             Vec2 c=w.findOpenSpot(na*CELL+1+4.5f, nb*CELL+1);
             float d=hypotf(c.x-(na*CELL+1), c.y-(nb*CELL+1));
             if (d<3 || d>6 || coversNear(c.x,c.y,Sim::SEARCH_COVER_R)!=1) continue;
+            // In sight of S: behind a wall (a warren's 4 m rooms), the walk round
+            // can outlast SEARCH_TIME, and this check is about the cover, not the route.
+            if (!w.lineOfSight(c.x, c.y, na*CELL+1, nb*CELL+1)) continue;
             sa=na; sb=nb; cxw=c.x; czw=c.y; found=true;
         }
         CHECK(found);

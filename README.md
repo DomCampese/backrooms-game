@@ -243,6 +243,11 @@ AGENTS.md has the module map file by file.
 - **Infinite world.** Chunks of 32 m are generated from the world seed (wall
   runs with doorways, rooms, pillars, props) and meshed. They load around you
   and unload behind you.
+- **Districts.** Levels 0, 1 and LEVEL FUN are split into districts about
+  100 m across, each with one room layout: offices (rooms of 6 m or more),
+  a warren (rooms of 4 m, short sightlines), corridors (parallel 4-6 m
+  strips 26 m long) or a hall (open floor with a column every 8 m and
+  more cartons). The district under you is shown on F3's debug line.
 - **Storeys.** Level 0 is a stack of floors 4.32 m apart, joined by enclosed
   stairwells, straight flights through openings in the ceiling, and
   double-height halls with railings on the floor above. Each floor is its own
