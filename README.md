@@ -477,6 +477,15 @@ AGENTS.md has the module map file by file.
   it, brings it off the light after you for up to 7 s: it bites, and its
   noise carries 12 m. Crouch-walk past, sprint away, shut a door between you,
   or throw a flare, which it circles until the flare goes out.
+- **Security cameras.** The casino has dome cameras on the ceiling beside
+  about one light in three, each with a red light and a faint red cone that
+  shows where it looks. They sweep slowly from side to side. A camera sees
+  you within 11 m (6.5 m crouched) if you stand in the light or have the
+  flashlight or a cigarette lit; hiding beside cover beats it. Seen for
+  1.6 s, the power goes out for 20 s and the Smiler is sent for you. A
+  breaker panel turns the power back on, as for any blackout. The cameras
+  then rest for 45 s. One shot breaks a camera for the rest of the visit.
+  They have no power in a blackout.
 - **Mantraps.** Level 0 has rusted steel jaw traps open on the carpet,
   about one every chunk, off the middle of the room. Step in one and it
   takes a fifth of your health, holds your foot for 3 s (tap SPACE to prise

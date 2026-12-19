@@ -3103,6 +3103,61 @@ revolver. They only work in the casino.
   of `Hurt`, and a HUD note. `beginDescent` clears both. The inventory line
   says "the lucky one is last" and "lucky".
 
+# Security cameras in the casino (December 2026)
+
+The casino's lights keep the Smiler out, so standing under them was always
+safe. Dome cameras now watch the lit floor (`Sim::cameraAt`,
+`updateCameras`, `bulletHitsCamera`, shared/sim/cameras.cpp; `CAM_*` and
+`SecurityCam` in sim.h). The cameras are the game's own, not the wiki's, so
+CREDITS.md has no row for them.
+
+- **Where a camera is, is one hash** of the fitting's grid index with
+  `pickupSalt`: one working fitting (no gap, not dead) in `CAM_ODDS` (3), at
+  the centre of the cell to its +x +z, `CAM_DROP` (0.14 m) under that
+  cell's ceiling, when the cell has floor, no pillar and the fitting's
+  ceiling height. Casino only. 276-283 in 64 chunks at seeds 1337, 7 and 99
+  (4.3-4.4 a chunk). No core change, so the contract goldens are unchanged.
+- **Where it points is `cameraYaw`**: one of eight facings from the hash,
+  plus `CAM_SWEEP` (0.9 rad) x sin(TAU x `camClock` / `CAM_PERIOD` (9 s) +
+  a hashed phase). `camClock` is sim time from the level entry.
+- **What it sees**: the player within `CAM_RANGE` (11 m), or
+  `CAM_CROUCH_RANGE` (6.5 m) crouched past `CAM_CROUCH`; within
+  `CAM_HALF_COS` (0.85, 32 degrees) of its facing in the horizontal plane
+  (anywhere within 0.5 m of under it); within `CAM_FLOOR` (1.5 m) of its
+  floor; not `hidden`; in line of sight; and lit: `lightAt` at `CAM_LIT`
+  (0.25) or more, or the flashlight or a cigarette lit. With
+  `blackoutCur` under 0.5 none sees. Over the lit floor of seeds 1337, 7 and
+  99 (every third cell), 21-23% is in some camera's view at a given moment
+  and 42-48% at some point of the sweep.
+- **The watch**: `camWatch` rises at 1/s while any camera sees the player
+  (a `Click` at 1.9 on the first tick) and falls at 0.5/s otherwise; fear
+  rises with it. At `CAM_SPOT` (1.6 s) the power is cut for `CAM_CUT` (20 s)
+  as a breaker cuts it (`blackoutEnd`, `powerCut`, `nextBlackout` at least
+  `BREAKER_AFTER` after it, `Sfx::Breaker` at 0.8), so the use key at a
+  panel ends it. `callHunter` runs, and every camera rests `CAM_REST` (45 s,
+  `camRestUntil`). Under a camera in light, the cut came 1.8 s after
+  arrival in all 60 scratch trials (the list is refreshed every
+  `CAM_SCAN_GAP`, 0.25 s), and the hunter was called in all 60.
+- **`cams` is the list within `CAM_LIST_R` (26 m)**, rebuilt every
+  `CAM_SCAN_GAP`. Bullets and the drawing read it. A shot tests a
+  `CAM_BOX` (0.16 m) box round each dome as target 5 (`camHit` is the
+  index); `bulletHitsCamera` puts the fitting in `camsBroken` for the visit.
+  `updateCameras` clears both when `levelEntries` changes, so `applyLevel`
+  is untouched.
+- **`updateCameras` runs after `updateMoths` and before `updateEntity`**, so
+  a call is acted on in the same tick.
+- **Drawn by `sceneDraws`** (port/draw.cpp) from `cams`: a stem, a mounting
+  plate, a smoked dome 0.13 m in radius, and a housing and lens along the
+  facing, 29 degrees down, lit by `propLum`. Powered, an additive red LED
+  blinks at 1 Hz (steady and larger while it sees the player); awake, a red
+  cone 3.5 m long and as wide as `CAM_HALF_COS` shows its view, alpha 11
+  (24 while it sees), writing no depth. Broken, the housing hangs down and
+  neither shows.
+- The HUD says "a camera sees you · get out of its view, or shoot it" while
+  `camWatch` is over 0, in the moths' line, which it takes over.
+- No rng and no new `Sfx`; the new fields are not in the trace digest.
+  walk-l0-l2.trace never reaches the casino and plays back unchanged.
+
 # Notes on the walls (December 2026)
 
 Every level has notes pinned to its walls, each stating one of the level's

@@ -666,7 +666,10 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     }
     // Moth swarms (moths.cpp), on the Smiler's levels; Level 0's mantraps use
     // the same line, on a level with no moths.
-    if (sim.mothsOnPlayer) {
+    if (sim.camWatch > 0 && sim.level == CASINO) {   // a casino camera (cameras.cpp)
+        textC("a camera sees you · get out of its view, or shoot it", sw / 2, sh / 2 + hud(28), hud(15),
+              { 236, 120, 110, (unsigned char)(150 + 100 * fminf(1.0f, sim.camWatch / Sim::CAM_SPOT)) });
+    } else if (sim.mothsOnPlayer) {
         textC("moths · outrun them, shut a door between, or throw a flare", sw / 2, sh / 2 + hud(28), hud(15),
               { 230, 200, 150, 210 });
     } else if (sim.mothsNear) {
