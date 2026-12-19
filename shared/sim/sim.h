@@ -787,6 +787,18 @@ struct Sim {
     bool flashOn = false;
     float flashCur = 0;
     float battery = 1.0f;            // flashlight charge, 0..1
+    // The hunter out within TORCH_FEEL_M (entDist) cuts the flashlight out in
+    // TORCH_SLOT s slots, a share of them of TORCH_DARK_MAX x (1 - d / 18)
+    // (updateFlashlight). A dark slot drops flashCur, so it counts for
+    // inShadow and everything else that reads the torch. No rng: each slot is
+    // a hash of its index, the level entry and the seed.
+    static constexpr float TORCH_FEEL_M = 18.0f, TORCH_SLOT = 0.07f, TORCH_DARK_MAX = 0.6f;
+    static constexpr float TORCH_CLICK_GAP = 0.25f;   // s between the clicks of cut-outs
+    float torchClock = 0;            // s of sim time, for the slots
+    float torchStutter = 0;          // the share of slots dark, 0..TORCH_DARK_MAX
+    float torchClickT = 0;           // s to the next click allowed
+    bool torchDark = false;          // this slot is cut out
+    uint32_t torchNoteEntry = ~0u;   // levelEntries when the note line last said why
     Vec3 fwd{ 1, 0, 0 };
     float f2x = 1, f2z = 0, r2x = 0, r2z = 1;   // ground-plane forward and right
     bool sprinting = false, sprintExhausted = false;
@@ -1396,6 +1408,7 @@ struct Sim {
     void setPaused(bool on, double now);
 
     void updateFlashlight(const InputFrame &in, float dt);
+    void updateTorchStutter(float dt);
     void updateLook(const InputFrame &in);
     void updateMovement(const InputFrame &in, float dt, double now);
     // Footstep clip: LevelRules::footing for the level, or wood inside the

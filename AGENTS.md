@@ -2275,6 +2275,21 @@ the 2002 photograph (CREDITS.md).
 
 # Flashlight
 
+- **The hunter cuts the flashlight out** (December 2026;
+  `Sim::updateTorchStutter`, shared/sim/player.cpp). While the hunter is out
+  within `TORCH_FEEL_M` (18 m, `entDist`, no line of sight needed), sim time
+  is cut into `TORCH_SLOT` (0.07 s) slots and a slot is dark when
+  `ih(slot, levelEntries, seed ^ 0x70C4)` falls under `TORCH_DARK_MAX` (0.6)
+  x (1 - d / 18). A dark slot drives `flashCur` to 0, so `inShadow`, the
+  Usher, the parrot and the moths all see the torch off. Measured with the
+  torch on: dark 14% of the time at 14 m, 32% at 9 m, 49% at 4 m. A cut-out
+  plays `Sfx::Click` at 1.7 (at most every `TORCH_CLICK_GAP`, 0.25 s), and
+  the note line says why once per level entry (`torchNoteEntry`). It reads
+  last tick's `entDist`, since `updateFlashlight` runs before
+  `updateEntity`. No rng. walk-l0-l2.trace has its stalk at frame 21 with
+  the torch on and was re-recorded.
+- The low-battery flicker is drawing only (`frameLight`); the sim does not
+  see it.
 - Flashlight air scattering has its own 0.20 weight and uses the same cone
   exponent as the surface light (26). Keep surface lighting independent:
   raising the air term washes out the view. The shared fog factor also
