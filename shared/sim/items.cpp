@@ -441,7 +441,10 @@ void Sim::useWhatIsNear() {
     if (phone.ringing && portableHypot(phone.x - px, phone.z - pz) < PHONE_REACH) { answerPhone(); return; }
     float bx, bz;
     if (breakerInReach(bx, bz)) { throwBreaker(bx, bz); return; }   // a breaker panel
-    if (atmInReach(bx, bz)) { useAtm(bx, bz, crouchCur > 0.5f); return; }   // an ATM; crouched, a withdrawal
+    {   // an ATM: buys what it sells
+        AtmStock stock;
+        if (atmInReach(bx, bz, stock)) { useAtm(bx, bz, stock); return; }
+    }
     {   // a duct grille, crouched (vents.cpp); standing, the press falls through to a door
         WallPhone v;
         if (crouchCur > VENT_CROUCH && ventInReach(v)) { enterVent(v); return; }

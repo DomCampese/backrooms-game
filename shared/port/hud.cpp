@@ -504,12 +504,10 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         if (sim.keys > 0) text(fmt("keys  ×%d", sim.keys), hud(16), sh - hud(160), hud(16), { 214, 186, 110, 190 });
         // These four lines are placed in unscaled pixels, as the Web build
         // always placed them.
-        if (sim.coins > 0 || sim.bank > 0)
+        if (sim.coins > 0)
             // With empty hands (1) the fire button tosses one (Sim::tossCoin).
-            // Banked doubloons (an ATM's balance) do not count until drawn out.
-            raw(fmt("doubloons  ×%d%s%s", sim.coins,
-                    sim.weapon == WEAPON_HANDS && sim.coins > 0 ? (in.touch ? "  · FIRE tosses one" : "  · click tosses one") : "",
-                    sim.bank > 0 ? fmt("  · %d banked", sim.bank).c_str() : ""),
+            raw(fmt("doubloons  ×%d%s", sim.coins,
+                    sim.weapon == WEAPON_HANDS ? (in.touch ? "  · FIRE tosses one" : "  · click tosses one") : ""),
                 16, sh - 116, 16,
                 Rgba{ 214, 178, 92, 170 });
         raw(fmt("3  almond water  ×%d", sim.almond), 16, sh - 94, 16,
@@ -682,15 +680,17 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
                                                          : fmt("%s · %s", in.touch ? "USE" : "E", what),
               sw / 2, sh / 2 + hud(46), hud(14), { 200, 196, 176, 160 });
     } else if (sim.atmNear) {   // an ATM; third in useWhatIsNear, after the breaker
-        const char *use = in.touch ? "USE" : "E", *crouched = in.touch ? "DUCK + USE" : "CTRL + E";
-        std::string line;
-        if (sim.coins > 0) line = fmt("%s · bank %d doubloon%s", use, sim.coins, sim.coins == 1 ? "" : "s");
-        if (sim.bank > Sim::ATM_FEE)
-            line += fmt("%s%s · withdraw %d (fee %d)", line.empty() ? "" : "    ", crouched,
-                        sim.bank - Sim::ATM_FEE, Sim::ATM_FEE);
-        if (line.empty()) line = sim.bank > 0 ? "ATM · the balance does not cover the fee" : "ATM · nothing to bank";
-        textC(line, sw / 2, sh / 2 + hud(46), hud(14), { 150, 200, 214, 170 });
-        textC(fmt("balance %d · it keeps if you die", sim.bank), sw / 2, sh / 2 + hud(64), hud(12), { 150, 200, 214, 130 });
+        static const char *const NAME[5] = { "almond water", "batteries", "a flare", "a tape", "a key" };
+        const Sim::AtmStock st = sim.atmNearStock;
+        const int price = Sim::ATM_PRICE[(int)st];
+        const bool full = (st == Sim::AtmStock::Flare && sim.flares >= Sim::MAXFLARES)
+                       || (st == Sim::AtmStock::Battery && sim.battery >= 0.95f);
+        textC(fmt("%s · buy %s · %d doubloon%s", in.touch ? "USE" : "E", NAME[(int)st], price, price == 1 ? "" : "s"),
+              sw / 2, sh / 2 + hud(46), hud(14), { 150, 200, 214, 170 });
+        if (full || sim.coins < price)
+            textC(full ? (st == Sim::AtmStock::Flare ? "your flares are full" : "the torch is charged")
+                       : fmt("you have %d", sim.coins),
+                  sw / 2, sh / 2 + hud(64), hud(12), { 150, 200, 214, 130 });
     } else if (sim.bedNear) {   // a bed the use key would sleep in (Level 94); it comes before a door
         textC(fmt("%s · sleep until morning", in.touch ? "USE" : "E"), sw / 2, sh / 2 + hud(46), hud(14), { 200, 190, 160, 150 });
     } else if (sim.usherNear) {   // the theater's Usher, in reach of a tip

@@ -63,8 +63,8 @@ last level's exit is the way out. Death ends the run.
 | slice | what changes | status |
 |---|---|---|
 | 1 | The placed exit on every level; the exit tone hears it across the level; the last level's exit wins; the toll removed; the depth on the HUD and the cards; the hunter guards the final exit | done (#254) |
-| 2 | A level clock: hunter spawn gaps shrink with time on the level and with depth | this PR |
-| 3 | Resources: what doubloons buy along the way; tapes, keys, cans and the bank merged or cut | planned |
+| 2 | A level clock: hunter spawn gaps shrink with time on the level and with depth | done (#255) |
+| 3 | Resources: what doubloons buy along the way; tapes, keys, cans and the bank merged or cut | this PR |
 | 4 | Between runs: what a death keeps | planned |
 
 ## Slice 1 in detail
@@ -123,3 +123,25 @@ last level's exit is the way out. Death ends the run.
   clock.
 - The golden trace spends under 20 s on each level, inside the grace, so
   it replays unchanged.
+
+## Slice 3 in detail
+
+- **The bank is cut.** The ATMs banked doubloons and the balance outlived a
+  death, which was a run-to-run carry-over before slice 4 decides whether
+  there should be one. `Sim::bank`, `ATM_FEE` and the crouched withdrawal
+  are gone.
+- **The ATMs sell supplies instead**, so doubloons buy something on every
+  level. Before, outside Level 1, the theater and the casino, a doubloon
+  could only be tossed or banked. Each machine sells one thing, hashed from
+  its edge and `pickupSalt`: almond water (3 in 10, 2 doubloons), batteries
+  (2 in 10, 1, +0.6 charge), a flare (2 in 10, 2), a tape (2 in 10, 1) or a
+  key (1 in 10, 3). A purchase is the machine's old 10 m noise.
+- **Kept, and why.** Tapes are now bought as well as found, and the deck
+  they play lures the hunter and restores sanity. Keys are bought as well as
+  found, and open found locks and lock doors against the hunter. Empty cans
+  come from drinking, so buying almond water also buys an alarm. Each now
+  matters in more than one place, which was the test in point 5.
+- **Unchanged**: the vending machines (3 doubloons for almond water), the
+  theater's snacks, the Usher's tip and the casino's games.
+- No generator or mesh change, so the contract goldens are unchanged. No
+  rng; the golden trace never reaches an ATM and replays unchanged.
