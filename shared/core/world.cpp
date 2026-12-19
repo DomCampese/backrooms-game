@@ -49,6 +49,56 @@ bool World::manilaChunk(int cx, int cz, int s) {
                    ^ ((uint64_t)visit * 0xA24BAED4963EE407ULL)) % MANILA_RATE) == 0;
 }
 
+const char *districtName(District d) {
+    switch (d) {
+    case District::Offices:   return "offices";
+    case District::Warren:    return "warren";
+    case District::Corridors: return "corridors";
+    case District::Hall:      return "hall";
+    default:                  return "?";
+    }
+}
+
+// The district centre nearest chunk (cx, cz), as its grid square and hash.
+// Each square's centre sits at a hashed point inside it, in sixteenths of a
+// chunk, so districts are irregular cells about DISTRICT_PITCH chunks across.
+static uint32_t nearestDistrict(int cx, int cz, uint32_t salt) {
+    int gx = fdiv(cx, DISTRICT_PITCH), gz = fdiv(cz, DISTRICT_PITCH);
+    const int SUB = 16;
+    int px = cx * SUB + SUB / 2, pz = cz * SUB + SUB / 2;
+    uint32_t pick = 0;
+    long long nearest = -1;
+    for (int dz = -1; dz <= 1; dz++)
+        for (int dx = -1; dx <= 1; dx++) {
+            uint32_t h = ih(gx + dx, gz + dz, salt);
+            int ox = (int)(h % (DISTRICT_PITCH * SUB));
+            int oz = (int)((h >> 12) % (DISTRICT_PITCH * SUB));
+            long long ex = (long long)(gx + dx) * DISTRICT_PITCH * SUB + ox - px;
+            long long ez = (long long)(gz + dz) * DISTRICT_PITCH * SUB + oz - pz;
+            long long d2 = ex * ex + ez * ez;
+            if (nearest < 0 || d2 < nearest) { nearest = d2; pick = h; }
+        }
+    return pick;
+}
+
+District World::district(int cx, int cz) const {
+    if (level != 0 && level != 1 && level != LEVEL_FUN) return District::Offices;
+    uint32_t salt = sseed() ^ 0xD157u ^ ((uint32_t)level * 0x9E3779B1u) ^ (visit * 0x85EBCA6Bu);
+    int w = (int)((nearestDistrict(cx, cz, salt) >> 24) % DISTRICT_WEIGHT_SUM);
+    for (int k = 0; k < (int)District::Count; k++) {
+        if (w < DISTRICT_WEIGHT[k]) return (District)k;
+        w -= DISTRICT_WEIGHT[k];
+    }
+    return District::Offices;
+}
+
+// Which axis a Corridors district cuts along: one answer for the whole
+// district, so its strips line up from chunk to chunk.
+static bool districtAlongX(const World &w, int cx, int cz) {
+    uint32_t salt = w.sseed() ^ 0xD157u ^ ((uint32_t)w.level * 0x9E3779B1u) ^ (w.visit * 0x85EBCA6Bu);
+    return (nearestDistrict(cx, cz, salt) >> 20) & 1;
+}
+
 bool World::pairFeature(int cx, int cz, int p, VertFeat &f) {
     if (storeyH <= 0.0f) return false;
     // Level 94: the stairwell of the chunk's two-storey house, rising from the
@@ -519,6 +569,14 @@ void World::generate(ChunkData &d, int cx, int cz) {
     int nseg = level == 0 ? 12 + rng.ri(0, 5) : level == 1 ? 7 + rng.ri(0, 4)
              : level == LEVEL_FUN ? 9 + rng.ri(0, 4) : 5 + rng.ri(0, 3);
     if (openChunk) nseg = 2 + rng.ri(0, 2);
+    // The district picks the room template. Offices is the template every
+    // chunk used before districts and draws the same numbers, so its chunks
+    // are unchanged. A plaza inside another district takes that district's
+    // template instead.
+    const District dist = district(cx, cz);
+    if (dist != District::Offices) openChunk = false;
+    if (dist == District::Corridors) nseg /= 2;   // cross walls only; the strips are the walls
+    if (dist == District::Hall) nseg = 1 + rng.ri(0, 2);
     int lenBase = level == 0 ? 5 : 6;
     for (int s = 0; s < nseg; s++) {
         bool horiz = rng.next() & 1;
@@ -552,12 +610,19 @@ void World::generate(ChunkData &d, int cx, int cz) {
         // Never overwrite a way through: a room wall over a doorway seals a corridor.
         if (e == WALL_NONE || e == WALL_SOLID) e = v;
     };
-    if (!openChunk) {
+    if (!openChunk && dist != District::Hall) {
         // Smallest room side, in cells. Level 2's pools only form on cells with no
-        // wall on any side, so it partitions coarser.
-        const int MINR = level == 2 ? 5 : 3;
+        // wall on any side, so it partitions coarser. A warren and a corridor
+        // district cut to 2 cells (4 m).
+        const int MINR = level == 2 ? 5 : dist == District::Offices ? 3 : 2;
         const int SPLIT = 2 * MINR;              // a side this wide still has room for two
-        const float HALL = 0.06f;                // chance a splittable rect is left whole
+        // Chance a splittable rect is left whole. A warren and a corridor
+        // district never leave one: a whole rect there is an office.
+        const float HALL = dist == District::Offices ? 0.06f : 0.0f;
+        // A corridor district cuts along one axis only, so the patch becomes
+        // parallel strips the length of the patch (13 cells, 26 m).
+        const bool stripsX = dist == District::Corridors && districtAlongX(*this, cx, cz);
+        const bool stripsZ = dist == District::Corridors && !stripsX;
         const int px0 = HALL_LO, pz0 = HALL_LO,
                   px1 = CCELLS - 1 - HALL_HI, pz1 = CCELLS - 1 - HALL_HI;
         struct Rect { int x0, z0, x1, z1; };
@@ -604,7 +669,7 @@ void World::generate(ChunkData &d, int cx, int cz) {
         while (sp > 0) {
             Rect r = stack[--sp];
             int rw = r.x1 - r.x0 + 1, rh = r.z1 - r.z0 + 1;
-            bool canX = rw >= SPLIT, canZ = rh >= SPLIT;
+            bool canX = rw >= SPLIT && !stripsZ, canZ = rh >= SPLIT && !stripsX;
             if (!canX && !canZ) continue;        // small enough: it is a room
             bool splitX = canX && (!canZ || rw > rh || (rw == rh && (rng.next() & 1)));
             if (sp > 60) continue;
@@ -630,7 +695,7 @@ void World::generate(ChunkData &d, int cx, int cz) {
     }
     // Break the seam corridors with baffles on an axis both neighbours agree on,
     // and pair entrances either side so the rooms become through-routes.
-    if (!openChunk && level != 2) {
+    if (!openChunk && level != 2 && dist != District::Hall) {
         int cutX = 6 + ih(cx, 0, sseed() ^ 0xBAFFu) % 4;
         int cutZ = 6 + ih(0, cz, sseed() ^ 0xBAFFu) % 4;
         for (int t=0; t<CCELLS; ++t) {
@@ -648,10 +713,24 @@ void World::generate(ChunkData &d, int cx, int cz) {
     }
     int np = level == 0 ? 4 + rng.ri(0, 5) : level == 1 ? 10 + rng.ri(0, 8) : 2 + rng.ri(0, 3);
     for (int i = 0; i < np; i++) d.pillar[rng.ri(0, CCELLS - 1)][rng.ri(0, CCELLS - 1)] = 1;
+    // A hall's columns are on a grid in world cells, so they line up across
+    // chunk seams.
+    // On Level 0's 4 m light grid every cell's footprint reaches 0.2 m under
+    // a panel's corner, as any pillar's does; there is no column cell clear of
+    // one.
+    if (dist == District::Hall)
+        for (int i = 0; i < CCELLS; i++)
+            for (int kk = 0; kk < CCELLS; kk++) {
+                int gi = cx * CCELLS + i, gk = cz * CCELLS + kk;
+                if (fdiv(gi, HALL_COLUMN) * HALL_COLUMN == gi && fdiv(gk, HALL_COLUMN) * HALL_COLUMN == gk)
+                    d.pillar[i][kk] = 1;
+            }
     memset(d.prop, 0, sizeof(d.prop));
     memset(d.propRot, 0, sizeof(d.propRot));
     int npr = level == 0 ? 10 + rng.ri(0, 8) : level == 1 ? 9 + rng.ri(0, 8)
             : level == LEVEL_FUN ? 9 + rng.ri(0, 7) : 0;
+    // A hall has no rooms to hide in, so it has more cover.
+    if (dist == District::Hall) npr += npr / 2;
     for (int i = 0; i < npr; i++) {
         int a = rng.ri(0, CCELLS - 1), b = rng.ri(0, CCELLS - 1);
         if (d.pillar[a][b] || d.prop[a][b]) continue;

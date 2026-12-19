@@ -1,0 +1,70 @@
+# Level generation (December 2026)
+
+This is the plan for reworking how levels are generated. It is done in
+slices, one PR each. Each slice leaves the game playable. The run-structure
+plan (docs/run-structure.md) is finished; this one follows it.
+
+## What generation was
+
+- **Every chunk on Levels 0, 1 and LEVEL FUN used one template**
+  (`World::generate`): 12-16 random wall runs (fewer on other levels), a
+  1-cell ring corridor on the low sides and a 2-cell one on the high sides,
+  a BSP over the 13 x 13 room patch with rooms of 3 cells or more, two
+  baffles across the seam corridors, then pillars and props. One chunk in
+  sixteen was a plaza (no BSP, 2-3 wall runs).
+- **So a level repeated every 32 m.** Measured over 256 chunks at seed 1337,
+  visit 1, every chunk had about 22% solid edges and a 4 m median sightline
+  (axis rays from every cell centre). Walking further gave the player
+  nothing new to read in the layout: no region was more open, more enclosed
+  or laid out differently from any other.
+- **`World::generate` is one 770-line function** with a branch per level
+  in most passes, and passes that undo each other and need fix-up passes
+  after: three passes cut doorways blind of each other and door thinning
+  closes or moves the extras; the Manila Room is stamped twice so later
+  passes cannot move its doors; protected edges are marked after the storeys
+  pass because that pass clears them.
+
+## The plan
+
+| slice | what | status |
+|---|---|---|
+| 1 | **Districts.** Regions of about 3 x 3 chunks that share a room template, so the layout changes as the player walks. | this PR |
+| 2 | **Passes as a list.** `World::generate` split into named passes per level, run from a table, each documenting what it reads and writes. The fix-up passes (door thinning, the second Manila stamp) become rules of the passes that caused them where they can. Checked byte-identical against the contract goldens. | next |
+| 3 | **District landmarks.** One feature per district that can be seen or heard from inside it (an atrium, a lit hall, a machine room), so a player can tell which district they are in and find their way back. | later |
+| 4 | **Districts and the way on.** The way on (`Sim::updateWayOn`) prefers an exit in a district other than the arrival one, so crossing a district is part of every level. | later |
+
+## Slice 1: districts
+
+- **Where a district is, is `World::district(cx, cz)`**, a pure function of
+  the chunk, `sseed()`, the level and the visit. Districts are drawn on a
+  grid of `DISTRICT_PITCH` (3) chunks: each grid square has one centre at a
+  hashed point inside it, in sixteenths of a chunk, and a chunk belongs to
+  the nearest centre among the 3 x 3 squares round its own. The centre's
+  hash picks the kind with `DISTRICT_WEIGHT` (4, 2, 2, 1 of 9). Neighbouring
+  chunks agree without reading each other, as the storey features do.
+- **Kinds** (Levels 0, 1 and LEVEL FUN; every other level is `Offices`):
+
+  | kind | template | solid edges | median / p90 sightline |
+  |---|---|---|---|
+  | Offices | unchanged: rooms of 3+ cells, 6% left whole | 20-22% | 4 / 18-20 m |
+  | Warren | rooms of 2+ cells, none left whole | 25-27% | 2 / 14-16 m |
+  | Corridors | the patch cut along one axis into strips 2-3 cells wide and 13 long, two doorways per strip wall; half the wall runs | 20-22% | 4 / 20-22 m |
+  | Hall | no partition, no baffles, 1-2 wall runs, a column on every cell whose world index is a multiple of 4 both ways, 1.5x the props | 2-3% | 10-18 / 40-66 m |
+
+  Measured over 256 chunks at seed 1337, visit 1. The axis of a Corridors
+  district comes from its centre's hash, so its strips line up from chunk
+  to chunk. A plaza chunk inside another district takes that district's
+  template.
+- **Offices chunks generate exactly as before**: the district is read after
+  every draw the old template made, and Offices adds none.
+- **The ring corridor, seam edges and the connectivity flood are
+  unchanged** in every kind, so chunks still meet at seams.
+- **Measured with mapdump** (`--cells 129 --visit 1`, seed 1337), main
+  against this slice: reached from the centre 97.05% / 97.06% on Level 0,
+  94.02% / 93.57% on Level 1, 94.70% / 94.67% on LEVEL FUN; largest
+  cut-off pocket 4, 10 and 11 cells (`CLOSET_MAX` 12); worst 3 x 3 box
+  count 23, 22 and 26 of 48.
+- **Hall columns clip a panel's corner on Level 0.** The 4 m light grid
+  puts a fitting corner within 0.2 m of every cell's pillar footprint, so
+  no column cell is clear of one; any pillar on Level 0 already did this.
+- **F3's debug line names the district** under the player.

@@ -815,7 +815,8 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         textC("P to resume", sw / 2, sh / 2 + hud(16), hud(18), { 165, 155, 120, 200 });
     }
     if (in.debug) {
-        text(fmt("%d fps  pos(%.0f, %.0f)  chunks %d  entity %s  d=%.0fm  hidden=%d  batt=%.2f", in.fps, sim.px, sim.pz,
+        text(fmt("%d fps  pos(%.0f, %.0f)  %s  chunks %d  entity %s  d=%.0fm  hidden=%d  batt=%.2f", in.fps, sim.px, sim.pz,
+                 districtName(sim.world.district(fdiv(cellOf(sim.px), CCELLS), fdiv(cellOf(sim.pz), CCELLS))),
                  (int)sim.world.chunks.size(),
                  sim.ent.st == EState::Hidden  ? "hidden"
                  : sim.ent.st == EState::Stalk ? "STALKING"

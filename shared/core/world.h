@@ -457,6 +457,27 @@ inline bool blocksLight(uint8_t wall) { return wall == WALL_SOLID || wall == WAL
 inline int fdiv(int a, int b) { return (a >= 0) ? a / b : -((-a + b - 1) / b); }
 inline int cellOf(float x) { return (int)floorf(x / CELL); }
 
+// A district: a region of chunks on Levels 0, 1 and LEVEL FUN that share one
+// room template (World::district). Offices is the template every chunk used
+// before districts; its chunks generate exactly as they did.
+enum class District : uint8_t {
+    Offices,     // BSP rooms of 3 cells or more, the ring corridor and baffles
+    Warren,      // BSP rooms of 2 cells or more, never left whole: short sightlines
+    Corridors,   // the patch cut along one axis into strips 2-3 cells wide
+    Hall,        // no partition: a column on every 4th cell both ways, more cartons
+    Count
+};
+// Districts are drawn on a grid of DISTRICT_PITCH chunks: each grid square
+// has one centre, jittered inside it, and a chunk belongs to the nearest
+// centre of the 3 x 3 squares round its own.
+constexpr int DISTRICT_PITCH = 3;
+// Of DISTRICT_WEIGHT_SUM district centres, how many take each kind.
+constexpr int DISTRICT_WEIGHT[(int)District::Count] = { 4, 2, 2, 1 };
+constexpr int DISTRICT_WEIGHT_SUM = 9;
+// Hall columns stand on cells whose gi and gk are multiples of HALL_COLUMN.
+constexpr int HALL_COLUMN = 4;
+const char *districtName(District d);
+
 // A chunk of one storey, for the stale-geometry list.
 struct ChunkRef { int storey, cx, cz; };
 
@@ -503,6 +524,10 @@ struct World {
     int featuresFor(int cx, int cz, int s, VertFeat *out, int cap);
     bool pairFeature(int cx, int cz, int p, VertFeat &out);   // the one feature joining p and p + 1, if any
     bool manilaChunk(int cx, int cz, int s);                  // does storey s hold a Manila Room here
+    // The district chunk (cx, cz) belongs to on storey qs. Offices on every
+    // level but 0, 1 and LEVEL FUN. A pure function of seed, level, visit and
+    // coordinates, so neighbouring chunks agree without reading each other.
+    District district(int cx, int cz) const;
     // The theater: chunk (cx, cz)'s auditorium, generating the chunk, or
     // false for a lobby or another level.
     bool auditorium(int cx, int cz, Auditorium &a);
