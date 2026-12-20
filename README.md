@@ -336,6 +336,12 @@ AGENTS.md has the module map file by file.
   1.6 s or let it get within 3 m. Walking away outpaces it, and it does not
   follow you while you are hidden or through a shut door. After 35 s unseen
   it goes away.
+- **Ambush.** A stalker 6-30 m behind a player who keeps moving looks for a
+  way round: a route through cells the player cannot see to a cell beside
+  the path ahead of them, which it reaches at 6 m/s at least 1.5 s before
+  the player would. It runs there out of sight (its steps can be heard
+  through the walls) and waits up to 14 s. Coming within 5 m of it in line
+  of sight starts the chase. Then 20 s before it tries again.
 - **The lunge.** The hunter has to start a lunge from within 2.5 m. The lunge
   plays a sound and lasts 0.6 s, and only a lunge in progress can hit you.
   Sprint out of reach and it has to reposition.

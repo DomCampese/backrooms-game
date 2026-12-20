@@ -711,6 +711,54 @@ shared/sim/hunters.cpp), on every level with a hunter.
   shifts everything after it. walk-l0-l2.trace has a stalk at frame 21 and
   was re-recorded.
 
+# The stalker's ambush (December 2026)
+
+A stalker walks at 1.5 m/s, so a player who kept walking was never caught:
+in a scratch test (40 seeds, a walker at 3.6 m/s pausing 2 s in 6 to look
+round, the stalker spawned 12 m behind) no stalk on Levels 0, 1 or LEVEL FUN
+became a chase. Now a stalker behind a moving player goes round to wait
+ahead of them (`Sim::planAmbush`, `ambushStep`, shared/sim/ambush.cpp;
+`AMBUSH_*` and `Sim::Ambush` in sim.h). Same test: 13 of 40 chases on
+Level 0 and 12 on LEVEL FUN, about half met from in front; 3 plans and none
+taken on Level 1, where the lights bar the Smiler's routes.
+
+- **When**: in `hunterStalk`, not guarding, every `AMBUSH_SCAN` (0.5 s),
+  with the player `AMBUSH_MIN_D`..`AMBUSH_MAX_D` (6-30 m) away, their
+  velocity smoothed over about 1 s (`trackVx/trackVz`, updated in
+  `updateEntity`) over `AMBUSH_MOVING` (1.4 m/s), and him not ahead of them
+  (`AMBUSH_BEHIND_COS`, 0.3). After one ends, `AMBUSH_REST` (20 s).
+- **The route ahead** is a breadth-first search over `canStep` from the
+  player's cell (window `AMBUSH_CELLS`, 18 cells either way) and the path to
+  the reached cell nearest the point `AMBUSH_LOOK` (34 m) along their
+  heading.
+- **His way there** is a breadth-first search from his cell through cells
+  more than `AMBUSH_CLEAR` (5 m) from the player, not indoors, and hidden
+  from them. The goal is the first cell beside the route (else on it) that
+  he reaches at `AMBUSH_SPEED` (6 m/s) `AMBUSH_MARGIN` (1.5 s) before the
+  player at their smoothed speed; it must also fail `World::lineOfSight`.
+  On the Smiler's levels the path is then refused if any cell on it is
+  `smilerBarred`.
+- **Hidden uses `cellSight`** (ambush.cpp), a cell walk that stops at
+  `blocksLight` edges and ignores pillars. `World::lineOfSight` samples every
+  0.22 m and gathers nine cells of boxes per sample; per cell of the search
+  it took 8 ms a plan. With `cellSight` a plan is 0.3 ms (worst 0.55 ms);
+  testing `smilerBarred` per cell instead of on the path cost 1.7 ms a plan
+  on Level 1.
+- **Running it** (`ambushStep`): cell centre to cell centre at 6 m/s through
+  `collideCircle`, while not watched (the stalk's hold applies), ending on a
+  door shut across the next edge, on the player going `AMBUSH_DRIFT` (8 m)
+  farther from the goal than at the plan, or `AMBUSH_MAX_D` from him. At the
+  goal he stands for `AMBUSH_WAIT` (14 s). `STALK_TIME` does not send him
+  away while an ambush is planned.
+- **The chase**: within `AMBUSH_SPRING` (5 m) of him while he waits, in line
+  of sight and not hidden, as well as the stalk's other rules.
+- **His running is heard**: the footfalls are the gait's, by distance, so at
+  6 m/s through a wall they are `EntStepThrough` at four steps a second. No
+  new `Sfx`.
+- `spawnHunter`, F3's E and any state but Stalk clear it. No rng of its own,
+  but a moving hunter's footfalls draw from `grng`; walk-l0-l2.trace never
+  plans one and plays back unchanged. No core change.
+
 # The Smiler keeps to the dark (November 2026)
 
 On the Smiler's levels (`smilerLevel`: Level 1, the theater, the casino) the
