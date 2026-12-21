@@ -117,7 +117,7 @@ plan (docs/run-structure.md) is finished; this one follows it.
   visits 0-2, seeds 1337, 7 and 99, storeys -2 to 2 on Levels 0 and 94, with
   and without `BACKROOMS_EXITS` and `BACKROOMS_MANILA`) hashed the same as on
   #262's branch, apart from the Manila Room's `prot` bits. The contract
-  goldens, walk-l0-l2.trace and mapdump's output for Levels 0, 1, LEVEL FUN
-  and 94 are unchanged. Generation time is the same within noise (1.9-2.1 s
+  goldens, walk-l0-l2.trace and mapdump's output for Levels 0, 1 and LEVEL FUN
+  are unchanged. Generation time is the same within noise (1.9-2.1 s
   for the 82,350 chunks either way).
 
