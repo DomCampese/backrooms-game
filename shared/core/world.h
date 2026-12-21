@@ -506,7 +506,7 @@ struct World {
     static uint64_t key(int cx, int cz) { return ((uint64_t)(uint32_t)cx << 32) | (uint32_t)cz; }
 
     ChunkData &data(int cx, int cz);
-    void generate(ChunkData &d, int cx, int cz);
+    void generate(ChunkData &d, int cx, int cz);   // runs GEN_PASSES (generate.cpp)
     void furnishMotion(ChunkData &d, int cx, int cz, Rng &rng);   // Level 94's hills, houses and rooms
     void furnishMotionUpstairs(ChunkData &d, int cx, int cz);       // and its storey 1
     // The chunk map for storey s (the live one for the storey you are on).
@@ -528,6 +528,9 @@ struct World {
     // level but 0, 1 and LEVEL FUN. A pure function of seed, level, visit and
     // coordinates, so neighbouring chunks agree without reading each other.
     District district(int cx, int cz) const;
+    // Which axis a Corridors district cuts its strips along: true for x.
+    // One answer for the whole district, so the strips line up across chunks.
+    bool districtAlongX(int cx, int cz) const;
     // The theater: chunk (cx, cz)'s auditorium, generating the chunk, or
     // false for a lobby or another level.
     bool auditorium(int cx, int cz, Auditorium &a);
