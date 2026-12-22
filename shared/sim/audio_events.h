@@ -99,6 +99,11 @@ enum class Sfx : uint8_t {
     RouletteSpin,     // a roulette ball circling the wheel and dropping into a pocket (Sim::betRoulette)
     AtmBeep,          // an ATM's keypad: a deposit, or (pitched down) a refusal (Sim::useAtm)
     AtmCash,          // an ATM counting doubloons out into its tray (Sim::useAtm)
+    // A district's landmark machine (Sim::updateLandmarks), one per District.
+    LandmarkPrinter,  // 2: a teleprinter chattering out a line; 1 ends with the carriage return and bell
+    LandmarkClock,    // 2: a long-case clock's tick and tock; 1 strikes the hour over them
+    LandmarkFan,      // 2: an air handler's fan and rattling panel, alternated so they overlap
+    LandmarkEngine,   // 2: a diesel generator's beat, alternated so they overlap
 };
 
 // What the ambience synth (audio.cpp) chases. The rules write each field where

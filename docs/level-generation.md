@@ -28,10 +28,10 @@ plan (docs/run-structure.md) is finished; this one follows it.
 
 | slice | what | status |
 |---|---|---|
-| 1 | **Districts.** Regions of about 3 x 3 chunks that share a room template, so the layout changes as the player walks. | #262 |
-| 2 | **Passes as a list.** `World::generate` split into named passes per level, run from a table, each documenting what it reads and writes. The fix-up passes (door thinning, the second Manila stamp) become rules of the passes that caused them where they can. Checked byte-identical against the contract goldens. | this PR |
-| 3 | **District landmarks.** One feature per district that can be seen or heard from inside it (an atrium, a lit hall, a machine room), so a player can tell which district they are in and find their way back. | next |
-| 4 | **Districts and the way on.** The way on (`Sim::updateWayOn`) prefers an exit in a district other than the arrival one, so crossing a district is part of every level. | later |
+| 1 | **Districts.** Regions of about 3 x 3 chunks that share a room template, so the layout changes as the player walks. | done (#262) |
+| 2 | **Passes as a list.** `World::generate` split into named passes per level, run from a table, each documenting what it reads and writes. The fix-up passes (door thinning, the second Manila stamp) become rules of the passes that caused them where they can. Checked byte-identical against the contract goldens. | done (#264) |
+| 3 | **District landmarks.** One feature per district that can be seen or heard from inside it (an atrium, a lit hall, a machine room), so a player can tell which district they are in and find their way back. | this PR |
+| 4 | **Districts and the way on.** The way on (`Sim::updateWayOn`) prefers an exit in a district other than the arrival one, so crossing a district is part of every level. | next |
 
 ## Slice 1: districts
 
@@ -121,3 +121,47 @@ plan (docs/run-structure.md) is finished; this one follows it.
   are unchanged. Generation time is the same within noise (1.9-2.1 s
   for the 82,350 chunks either way).
 
+
+## Slice 3: district landmarks
+
+- **Each district has one machine**, in the chunk that holds its centre
+  (`World::landmarkCell`, a pure function like `district`). The kind is the
+  district's: a teleprinter (Offices), a long-case clock (Warren), an air
+  handler (Corridors) or a generator (Hall). It is `PROP_LANDMARK`, with the
+  kind in `propRot` bits 4-5 (`landmarkKind`), and its box is
+  `LANDMARK_SHAPES` (`landmarkBox`).
+- **The landmark pass** (generate.cpp, after the Manila Room and before
+  connectivity, on Levels 0, 1 and LEVEL FUN) looks for a 3 x 3 block of
+  plain floor at one height, with no storey flag, pool or Manila Room, as
+  near the centre cell as it can, out to 4 cells. It clears the block's
+  inner edges, pillars and props and stands the machine in the middle. It
+  draws nothing from the chunk's `Rng`. Clearing only opens the block, and
+  the eight cells round the machine stay joined, so it cannot cut anything
+  off. It skips the spawn chunk, which the spawn pass clears later.
+- **Measured** over 121 districts each at seeds 1337, 7 and 99, visit 1: a
+  machine in 96% of districts on Level 0 (stairwells, atria and the Manila
+  Room take the rest), 99% on Level 1 and 100% on LEVEL FUN, every one of
+  its district's kind, a mean 0.65, 0.14 and 0 cells from the centre cell.
+  mapdump (`--cells 129 --visit 1`, seed 1337), slice 2 against this one:
+  reached from the centre 97.06% / 97.03% on Level 0, 93.57% / 93.66% on
+  Level 1, 94.67% / 94.66% on LEVEL FUN; largest pocket 4, 10 and 11 cells
+  and worst box count 23, 22 and 26 of 48, all unchanged.
+- **The contract goldens changed only in chunks with a machine**: their
+  walls, pillars and props, the layout's prop line (with ` landmark N`, a
+  field printed only for this prop) and the fixtures and openings on the
+  cleared edges, and the occupancy and path queries that cross them. No
+  lock, exit, elevation or storey flag moved.
+- **The sim** (`Sim::updateLandmarks`, shared/sim/landmarks.cpp) lists the
+  machines in the 5 x 5 chunks round the player every 0.25 s, nearest first,
+  and plays the nearest one's sound out to `LANDMARK_HEAR` (56 m) at
+  (1 - d / 56)^2, times `LANDMARK_THROUGH` (0.45) with no line of sight. The
+  fan's and the generator's two 3 s clips alternate every 2.6 s, so they
+  overlap and never stop. Within `LANDMARK_MASK_R` (7 m) `loudestNoise`
+  scales the footstep radius by `LANDMARK_MASK` (0.75, 1, 0.6, 0.5 by kind).
+  Walking into a district names it on the note line, but not on the first
+  tick of a level or storey. A machine is a hide spot.
+- **The bodies are the mesher's** (`addProp`), the moving parts
+  `sceneDraws`': the print head, the pendulum and the clock's hands (the
+  second hand ticks), the fan's blades, the beacon's beam and the exhaust.
+  Lamps are vertex alpha 60 and the glows additive, so a machine shows in a
+  blackout.

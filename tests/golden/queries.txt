@@ -118,10 +118,10 @@ findOpenSpot from cell (-4,-10) -> (-9,-21)
 findOpenSpot from cell (2,-12) -> (5,-23)
 
 ## buildOccupancy L0 v1 origin (-24,-24) n 48
-occupancy cells=b88aa94f96f8203a masks=758e4c438c785a65
+occupancy cells=5476fb272cba7a37 masks=758e4c438c785a65
   byte0 bit0=486 bit1=396 bit2=75 bit3=75 bit4=49 bit5=54 bit6=1240
-  byte1 bit0=601 bit1=585 bit2=53 bit3=54 bit4=25 bit5=24 bit6=949
-  byte2 bit0=568 bit1=521 bit2=50 bit3=110 bit4=68 bit5=75 bit6=1375
+  byte1 bit0=597 bit1=585 bit2=52 bit3=54 bit4=25 bit5=24 bit6=949
+  byte2 bit0=563 bit1=519 bit2=50 bit3=110 bit4=68 bit5=75 bit6=1375
 
 ## doors, L1 v0
 gatherCellAABBs door cell (-15,-15) props=1 -> 3
@@ -228,7 +228,7 @@ canStep from (18,7) north south west east -> 1111
 canStep from (0,-12) north south west east -> 1110
 canStep from (38,25) north south west east -> 1000
 canStep from (34,10) north south west east -> 0111
-canStep from (-5,28) north south west east -> 0111
+canStep from (-5,28) north south west east -> 0110
 canStep from (-9,-6) north south west east -> 1111
 canStep from (-9,18) north south west east -> 1110
 canStep from (33,-12) north south west east -> 1001
@@ -359,7 +359,7 @@ pathStep (-14,-9) to (-10,-16) -> (-14,-8)
 pathStep (-5,-14) to (-6,-12) -> (-5,-13)
 pathStep (30,28) to (33,36) -> (30,29)
 pathStep (25,-12) to (19,-23) -> (24,-12)
-pathStep (27,4) to (33,0) -> (27,5)
+pathStep (27,4) to (33,0) -> (28,4)
 pathStep (-4,0) to (-14,2) -> none
 pathStep (25,-11) to (16,-12) -> (26,-11)
 pathStep (12,6) to (12,13) -> (12,7)

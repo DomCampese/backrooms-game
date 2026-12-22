@@ -2366,11 +2366,12 @@ Level 1 follows the wiki's "Habitable Zone" article (CREDITS.md).
 Level 0 follows the wiki's "Threshold" article, the Manila Room entry, and
 the 2002 photograph (CREDITS.md).
 
-- **Empty rooms.** Level 0 furniture is cartons and fallen tiles only.
-  Windows are still drawn from the rng and discarded, so the random stream
-  stays aligned. The regression asserts zero furnished cells and zero windows.
-  Cartons are the level's only cover from Clark, so check `hide spot` in
-  mapdump before thinning them.
+- **Empty rooms.** Level 0 furniture is cartons and fallen tiles only, and
+  one landmark machine per district (`PROP_LANDMARK`, which the regression
+  allows). Windows are still drawn from the rng and discarded, so the random
+  stream stays aligned. The regression asserts zero other furnished cells and
+  zero windows. Cartons are nearly all the level's cover from Clark, so check
+  `hide spot` in mapdump before thinning them.
 - **Light grid.** Level 0's `ls` is 4 m (was 8). The panel mesher reads
   `LEVEL_RULES[].ls`; it used to hardcode `level == 1 ? 12 : 8` and would
   have drawn fittings where no light came from. `vary` and `faulty`
@@ -3481,6 +3482,40 @@ A revolver round that reaches a ceiling fitting breaks it
 - No rng (the burst's shapes are a hash), no new `Sfx`, nothing in the trace
   digest. walk-l0-l2.trace fires no round at a fitting and replays
   unchanged.
+
+# District landmarks (December 2026)
+
+Each district on Levels 0, 1 and LEVEL FUN has one machine near its centre,
+heard across the district (slice 3 of docs/level-generation.md, which has the
+numbers; `ChunkGen::landmark`, shared/core/generate.cpp;
+`Sim::updateLandmarks`, shared/sim/landmarks.cpp).
+
+- **Where it stands is core's** `World::landmarkCell` (the chunk that holds
+  the district's centre, if the chunk belongs to that district) and the
+  landmark pass, which clears a 3 x 3 block of plain floor within 4 cells of
+  it. The kind is the district's, in `propRot` bits 4-5 (`landmarkKind`);
+  anything that reads `propRot` as a turn already masks it with `& 3`.
+- **The pass draws no rng and runs before connectivity**, so only chunks
+  with a machine changed in the goldens. Moved after the exit or lock pass,
+  it would clear cells those passes had already used (an exit's landing, a
+  key).
+- **Its collision box is `landmarkBox`**, centred on the cell and turned
+  with it; `PROP_SHAPES` has an empty entry for it. A body pushed into a
+  quarter-turned machine comes out sideways, not along z: the regression's
+  check measures both axes.
+- **The layout's `PropPlacement::landmark` is printed only on a landmark's
+  line** (` landmark N`), so no other prop line in the golden changed.
+- **Sounds** (`LandmarkPrinter`, `LandmarkClock`, `LandmarkFan`,
+  `LandmarkEngine`, 2 variants each) are the last `Sfx` values; no PR was
+  open to conflict with. Their resonator (`Ring` in port/sounds.cpp) scales
+  its input by sin(w), or a 140 Hz thump rings twenty times louder than a
+  2 kHz click and swamps the clip.
+- **walk-l0-l2.trace was re-recorded** (KEY_HOLD=2; 271 frames on Level 0,
+  114 on Level 1, 34 on Level 2): its Level 1 walk is in earshot of a
+  machine, and the old recording's `audioHash` failed at frame 285. Its
+  positions still matched.
+- The HUD's cover line names the machine within `LANDMARK_NEAR` (4 m) and
+  says what it covers. No new texture or input.
 
 # Level 94 (November 2026)
 

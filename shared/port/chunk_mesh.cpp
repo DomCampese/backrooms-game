@@ -695,6 +695,88 @@ static void addProp(const PropPlacement &site, int level, MB &pr, MB &ce, MB &ao
         roundPart(1.00f, 1.40f, 0.035f, 0.035f, ey + 1.18f, ey + 1.30f, { 230, 226, 214, 254 });
         break;
     }
+    case PROP_LANDMARK: {   // a district's machine, its front at local -z (LANDMARK_SHAPES)
+        // The bodies only; what moves (the print head, the pendulum and
+        // hands, the fan, the beacon) is drawn by sceneDraws. Every part on a
+        // face stands at least 8 mm off it. Lamps are vertex alpha 60, the
+        // shader's plain emissive path, so a machine shows in a blackout.
+        const LandmarkShape &ls = LANDMARK_SHAPES[(int)site.landmark];
+        const Rgba dark = { 34, 34, 36, 254 }, steel = { 150, 152, 156, 254 };
+        blob(ls.hw + 0.08f, ls.hd + 0.08f);
+        switch (site.landmark) {
+        case District::Offices: {   // a teleprinter on a steel stand, paper spilling off the back
+            const Rgba beige = { 198, 188, 160, 255 }, paper = { 236, 232, 218, 254 };
+            for (int sx = -1; sx <= 1; sx += 2)
+                for (int sz = -1; sz <= 1; sz += 2)
+                    part(sx * 0.36f, sz * 0.24f, 0.02f, 0.02f, ey, ey + 0.66f, Surface::Metal, dark);   // legs
+            part(0, 0, 0.40f, 0.28f, ey + 0.62f, ey + 0.68f, Surface::Metal, dark);                    // the stand's top
+            part(0, 0.04f, 0.40f, 0.24f, ey + 0.68f, ey + 0.96f, Surface::Metal, beige);               // the cabinet
+            part(0, -0.22f, 0.38f, 0.06f, ey + 0.68f, ey + 0.80f, Surface::Metal, beige);              // the keyboard shelf
+            for (int row = 0; row < 3; row++)                                                         // keys
+                for (int col = 0; col < 10; col++)
+                    part(-0.30f + col * 0.0667f, -0.26f + row * 0.035f, 0.012f, 0.012f,
+                         ey + 0.80f, ey + 0.815f + row * 0.01f, Surface::Metal, { 52, 50, 46, 254 });
+            part(0, 0.10f, 0.34f, 0.12f, ey + 0.96f, ey + 1.06f, Surface::Metal, { 172, 162, 136, 255 });   // the platen cover
+            part(0, -0.11f, 0.30f, 0.008f, ey + 0.96f, ey + 1.00f, Surface::Metal, dark);              // the slot the head runs in
+            part(0, 0.16f, 0.27f, 0.004f, ey + 1.06f, ey + 1.30f, Surface::Metal, paper);              // paper out of the top
+            part(0, 0.30f, 0.27f, 0.004f, ey + 0.05f, ey + 0.96f, Surface::Metal, paper);              // hanging down the back
+            part(0, 0.50f, 0.27f, 0.18f, ey, ey + 0.04f, Surface::Metal, paper);                       // in a heap on the floor
+            part(0.32f, -0.13f, 0.02f, 0.012f, ey + 0.90f, ey + 0.93f, Surface::Metal, { 120, 255, 150, 60 });   // power lamp
+            break;
+        }
+        case District::Warren: {   // a long-case clock in dark wood
+            const Rgba wood = { 112, 68, 40, 255 }, darkWood = { 74, 44, 26, 255 };
+            part(0, 0, 0.30f, 0.21f, ey, ey + 0.30f, Surface::Wood, darkWood);                         // plinth
+            part(0, 0, 0.24f, 0.17f, ey + 0.30f, ey + 1.46f, Surface::Wood, wood);                     // trunk
+            part(0, -0.178f, 0.14f, 0.008f, ey + 0.42f, ey + 1.34f, Surface::Metal, { 26, 20, 16, 254 });   // the trunk's window, dark
+            part(0, -0.19f, 0.16f, 0.006f, ey + 1.34f, ey + 1.37f, Surface::Wood, darkWood);           // its frame, top and bottom
+            part(0, -0.19f, 0.16f, 0.006f, ey + 0.39f, ey + 0.42f, Surface::Wood, darkWood);
+            part(0, 0, 0.28f, 0.20f, ey + 1.46f, ey + 2.00f, Surface::Wood, wood);                     // hood
+            part(0, -0.208f, 0.19f, 0.006f, ey + 1.53f, ey + 1.91f, Surface::Metal, { 232, 220, 190, 254 });   // dial
+            for (int hr = 0; hr < 12; hr++) {                                                          // hour marks
+                const float a = hr * TAU / 12.0f;
+                part(0.15f * sinf(a), -0.217f, 0.008f, 0.003f, ey + 1.72f + 0.15f * cosf(a) - 0.008f,
+                     ey + 1.72f + 0.15f * cosf(a) + 0.008f, Surface::Metal, { 40, 34, 28, 254 });
+            }
+            part(0, 0, 0.30f, 0.22f, ey + 2.00f, ey + 2.06f, Surface::Wood, darkWood);                 // cornice
+            part(0, 0, 0.18f, 0.12f, ey + 2.06f, ey + 2.16f, Surface::Wood, wood);                     // the crown
+            break;
+        }
+        case District::Corridors: {   // an air handler: a steel cabinet with a fan behind a grille
+            const Rgba body = { 116, 128, 122, 255 };
+            part(0, 0, 0.74f, 0.48f, ey, ey + 0.10f, Surface::Metal, dark);                            // base rails
+            part(0, 0, 0.72f, 0.46f, ey + 0.10f, ey + 1.70f, Surface::Metal, body);                    // cabinet
+            part(0, 0.06f, 0.44f, 0.30f, ey + 1.70f, ey + 1.78f, Surface::Metal, steel);               // the duct collar
+            part(-0.10f, -0.468f, 0.46f, 0.008f, ey + 0.34f, ey + 1.26f, Surface::Metal, dark);        // the fan's opening
+            for (int b2 = 0; b2 < 9; b2++)                                                             // the grille's bars
+                part(-0.10f, -0.50f, 0.46f, 0.006f, ey + 0.38f + b2 * 0.105f, ey + 0.392f + b2 * 0.105f,
+                     Surface::Metal, steel);
+            part(-0.10f, -0.50f, 0.008f, 0.006f, ey + 0.34f, ey + 1.26f, Surface::Metal, steel);       // and its upright
+            part(0.56f, -0.47f, 0.10f, 0.008f, ey + 1.20f, ey + 1.40f, Surface::Metal, { 214, 180, 40, 254 });   // warning label
+            part(0.56f, -0.47f, 0.10f, 0.008f, ey + 0.50f, ey + 0.90f, Surface::Metal, { 70, 76, 74, 254 });     // the control box
+            part(0.56f, -0.482f, 0.02f, 0.006f, ey + 0.82f, ey + 0.85f, Surface::Metal, { 140, 200, 255, 60 });  // running lamp
+            break;
+        }
+        case District::Hall:
+        default: {   // a diesel generator on its skid, exhaust stack and beacon
+            const Rgba yellow = { 204, 158, 42, 255 }, grey = { 96, 98, 100, 254 };
+            part(0, 0, 0.88f, 0.52f, ey, ey + 0.12f, Surface::Metal, dark);                            // skid
+            part(0.12f, 0, 0.70f, 0.44f, ey + 0.12f, ey + 1.10f, Surface::Metal, yellow);              // engine housing
+            part(0.12f, 0, 0.72f, 0.46f, ey + 1.10f, ey + 1.16f, Surface::Metal, { 176, 134, 34, 255 });   // its roof
+            part(-0.70f, 0, 0.16f, 0.36f, ey + 0.12f, ey + 0.96f, Surface::Metal, grey);               // alternator
+            for (int v = 0; v < 7; v++)                                                                // louvres
+                part(0.12f, -0.452f, 0.56f, 0.008f, ey + 0.30f + v * 0.09f, ey + 0.33f + v * 0.09f,
+                     Surface::Metal, { 120, 92, 24, 254 });
+            part(0.54f, -0.46f, 0.16f, 0.01f, ey + 0.84f, ey + 1.04f, Surface::Metal, dark);          // control panel
+            part(0.48f, -0.474f, 0.02f, 0.004f, ey + 0.95f, ey + 0.98f, Surface::Metal, { 120, 255, 120, 60 });   // its lamps
+            part(0.60f, -0.474f, 0.02f, 0.004f, ey + 0.95f, ey + 0.98f, Surface::Metal, { 255, 80, 50, 60 });
+            roundPart(-0.36f, 0.26f, 0.05f, 0.05f, ey + 1.16f, ey + 1.62f, dark);                      // exhaust stack
+            roundPart(0.56f, 0, 0.07f, 0.07f, ey + 1.16f, ey + 1.22f, dark);                           // the beacon's base
+            break;
+        }
+        }
+        break;
+    }
     case PROP_BED: {   // a single bed along z, the headboard and pillow at local +z (turn 0 or 2)
         blob(0.62f, 0.92f);
         const Rgba frame = { 122, 82, 54, 255 }, sheet = { 236, 230, 214, 255 };

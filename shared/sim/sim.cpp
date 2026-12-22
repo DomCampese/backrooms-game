@@ -49,6 +49,7 @@ void Sim::step(const InputFrame &given, float dt, double now) {
     updateTiles(dt, now);
     updateMoths(dt, now);   // before the hunter, which hears a swarm that is out
     updateCameras(dt, now);   // before the hunter, which a camera calls
+    updateLandmarks(dt);      // before the hunter, which hears through loudestNoise
     AudioEvent &loops = audioEvent(AudioEvent::LOOPS);
     loops.loops = loopCue();
     loops.dt = dt;

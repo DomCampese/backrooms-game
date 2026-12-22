@@ -586,9 +586,13 @@ void layoutChunk(Golden &g, World &w, int level, unsigned visit, int storey, int
     chunkLabel(g, level, visit, storey, cx, cz);
     g.put(" layout: %zu props, %zu fixtures, %zu fittings, %zu openings\n", L.props.size(), L.fixtures.size(),
           L.fittings.size(), L.openings.size());
-    for (const PropPlacement &p : L.props)
-        g.put("prop kind %d cell %d,%d global %d,%d at %.9g %.9g floor %.9g turn %d yaw %.9g against %d hash %08x %08x\n",
+    for (const PropPlacement &p : L.props) {
+        g.put("prop kind %d cell %d,%d global %d,%d at %.9g %.9g floor %.9g turn %d yaw %.9g against %d hash %08x %08x",
               p.kind, p.i, p.k, p.gi, p.gk, p.x, p.z, p.floorY, p.turn, p.yaw, p.againstWall ? 1 : 0, p.hash, p.hash2);
+        // Only a landmark's line carries its kind, so no other line changed.
+        if (p.kind == PROP_LANDMARK) g.put(" landmark %d", (int)p.landmark);
+        g.put("\n");
+    }
     for (const Fixture &f : L.fixtures) {
         g.put("fixture kind %d cell %d,%d", (int)f.kind, f.i, f.k);
         putVec(g, "pos", f.pos); putVec(g, "end", f.end); putVec(g, "normal", f.normal);

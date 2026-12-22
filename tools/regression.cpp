@@ -329,6 +329,33 @@ int main() {
                                                     (int32_t)(entry.first>>32),(int32_t)entry.first);
         if(baked) for(const auto &mesh:baked->meshes) CHECK(mesh.vertexCount<=65535);
     }
+    // ---- District landmarks (docs/level-generation.md, slice 3): on each
+    // district level, every machine is its district's kind, stands in the
+    // middle of a cleared 3 x 3 block (no inner wall, pillar or other prop),
+    // and blocks a body; the eight cells round it are walkable to each other.
+    for(int lv:{0,1,(int)LEVEL_FUN}) {
+        sim.applyLevel(lv,GetTime());
+        int machines=0;
+        for(int x=-100;x<100;++x) for(int z=-100;z<100;++z) {
+            if(sim.world.propAt(x,z)!=PROP_LANDMARK) continue;
+            machines++;
+            const int cx=fdiv(x,CCELLS), cz=fdiv(z,CCELLS);
+            const uint8_t rb=sim.world.propRotAt(x,z);
+            CHECK(landmarkKind(rb)==sim.world.district(cx,cz));
+            for(int a=x-1;a<=x+1;++a) for(int b=z-1;b<=z+1;++b) {
+                if(a==x && b==z) continue;
+                CHECK(sim.world.propAt(a,b)==PROP_NONE && !sim.world.pillarAt(a,b));
+            }
+            CHECK(!blocksEdge(sim.world.wallNVal(x-1,z)) && !blocksEdge(sim.world.wallWVal(x,z-1)));
+            CHECK(sim.world.canStep(x-1,z-1,x,z-1) && sim.world.canStep(x+1,z+1,x+1,z));
+            CHECK(!sim.world.canStep(x,z-1,x,z));   // the machine's own cell
+            float bx=x*CELL+1.0f, bz=z*CELL+1.0f-0.2f;   // a body pushed into it comes out
+            sim.world.collideCircle(bx,bz,0.3f,sim.world.floorY(x,z));
+            CHECK(hypotf(bx-(x*CELL+1.0f),bz-(z*CELL+1.0f))>0.4f);
+        }
+        printf("Level %d: %d landmark machines in 200 x 200 cells\n",lv,machines);
+        CHECK(machines>=8);
+    }
     // ---- Level 0 rules: only cartons and fallen ceiling tiles, no windows, and
     // the Manila Room as the wiki describes it: 8x8 m, a door in each wall, a
     // table in the middle, a wooden floor and no tubes over it.
@@ -337,7 +364,8 @@ int main() {
         int bad=0, windows=0, manilas=0;
         for(int x=-80;x<80;++x) for(int z=-80;z<80;++z) {
             uint8_t pk=sim.world.propAt(x,z);
-            if(pk && pk!=PROP_BOXES && pk!=PROP_FALLEN_TILE && pk!=PROP_MANILA_TABLE) bad++;
+            // A district's landmark machine (ChunkGen::landmark) is the one other thing.
+            if(pk && pk!=PROP_BOXES && pk!=PROP_FALLEN_TILE && pk!=PROP_MANILA_TABLE && pk!=PROP_LANDMARK) bad++;
             if(sim.world.wallNVal(x,z)==WALL_WINDOW || sim.world.wallWVal(x,z)==WALL_WINDOW) windows++;
         }
         for(auto &entry:sim.world.chunks) manilas+=entry.second.manila;

@@ -159,6 +159,7 @@ struct ChunkGen {
     void storeys();
     void sky();
     void manila();
+    void landmark();
     void connectivity();
     void thinning();
     void lock();
@@ -719,6 +720,49 @@ void ChunkGen::manila() {
     d.prop[7][7] = PROP_MANILA_TABLE; d.propRot[7][7] = 0;
 }
 
+// The district's landmark, in the chunk that holds its centre: a 3 x 3 block
+// of plain floor at one height, as near the centre as can be found within
+// LANDMARK_SEARCH cells, cleared of walls, pillars and props, with the machine
+// in its middle. Not in the spawn chunk, which the spawn pass clears later.
+// It runs before connectivity: clearing only opens the block, and the eight
+// cells round the machine stay joined to each other, so nothing that reached
+// the middle cell before is cut off.
+// Reads: vflag, pool, elev, manila, the district. Writes: wallN, wallW,
+// pillar, prop, propRot.
+void ChunkGen::landmark() {
+    const int LANDMARK_SEARCH = 4;
+    int ci, ck;
+    if ((cx == 0 && cz == 0) || !world.landmarkCell(cx, cz, ci, ck)) return;
+    auto blockFits = [&](int bi, int bk) {
+        if (bi < 2 || bk < 2 || bi > CCELLS - 3 || bk > CCELLS - 3) return false;
+        for (int x = bi - 1; x <= bi + 1; x++)
+            for (int z = bk - 1; z <= bk + 1; z++) {
+                if (d.vflag[x][z] || d.pool[x][z] || d.elev[x][z] != d.elev[bi][bk]) return false;
+                if (d.manila && x >= MANILA_LO - 2 && x <= MANILA_HI + 2 && z >= MANILA_LO - 2 && z <= MANILA_HI + 2)
+                    return false;
+            }
+        return true;
+    };
+    // Rings out from the centre cell, nearest first along each ring.
+    int bi = -1, bk = -1;
+    for (int r = 0; r <= LANDMARK_SEARCH && bi < 0; r++)
+        for (int dz = -r; dz <= r && bi < 0; dz++)
+            for (int dx = -r; dx <= r && bi < 0; dx++) {
+                if (std::max(abs(dx), abs(dz)) != r) continue;
+                if (blockFits(ci + dx, ck + dz)) { bi = ci + dx; bk = ck + dz; }
+            }
+    if (bi < 0) return;
+    for (int x = bi - 1; x <= bi + 1; x++)
+        for (int z = bk - 1; z <= bk + 1; z++) {
+            d.pillar[x][z] = 0; d.prop[x][z] = PROP_NONE; d.propRot[x][z] = 0;
+            if (z > bk - 1) d.wallN[x][z] = WALL_NONE;   // the block's inner edges
+            if (x > bi - 1) d.wallW[x][z] = WALL_NONE;
+        }
+    const uint32_t h = ih(cx * CCELLS + bi, cz * CCELLS + bk, sseed() ^ 0x1A4D3A4Bu);
+    d.prop[bi][bk] = PROP_LANDMARK;
+    d.propRot[bi][bk] = (uint8_t)((h & 3) | ((int)dist << PROP_LANDMARK_SHIFT));
+}
+
 // Connectivity: a doorway across any edge with separate regions either side,
 // and up to three doorways on each of the chunk's two seams.
 // Reads: wallN, wallW, pillar, prop, vflag, prot. Writes: wallN, wallW.
@@ -1115,6 +1159,7 @@ const GenPass GEN_PASSES[] = {
     { "storeys",        ALL,                                   &ChunkGen::storeys },
     { "open sky",       ON(MOTION),                            &ChunkGen::sky },
     { "manila room",    ON(0),                                 &ChunkGen::manila },
+    { "landmark",       ON(0) | ON(1) | ON(LEVEL_FUN),         &ChunkGen::landmark },
     { "connectivity",   ALL,                                   &ChunkGen::connectivity },
     { "door thinning",  ALL,                                   &ChunkGen::thinning },
     { "locked door",    ALL & ~ON(POOLROOMS) & ~ON(MOTION),    &ChunkGen::lock },
