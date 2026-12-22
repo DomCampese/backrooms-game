@@ -40,6 +40,8 @@ const NoteText NOTES_L0[] = {
     { { "the cash machines sell supplies.", "each one sells one thing.",
         "almond water, batteries, flares, tapes.", "the rare one sells a key." } },
     { { "with a key, crouch at a door and lock it.", "he can't open a locked door.", "", "" } },
+    { { "a bullet puts a light out. it does not come back on.", "the glass it drops crunches.",
+        "he sees less in the dark.", "" } },
 };
 
 const NoteText NOTES_L1[] = {
@@ -56,6 +58,7 @@ const NoteText NOTES_L1[] = {
     { { "the cash machines sell supplies", "for doubloons. spend them.", "", "" } },
     { { "sometimes the power is already out when you come in.", "it stays out a long time.",
         "find a breaker panel and turn it back on.", "" } },
+    { { "don't shoot the lamps.", "a broken one never comes back on,", "and the smiling one walks right in.", "" } },
 };
 
 const NoteText NOTES_L2[] = {

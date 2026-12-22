@@ -1019,6 +1019,28 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
                           w, 0.004f, w * (0.4f + 0.6f * (float)((h >> 5) & 15) / 15.0f), glass));
         }
     }
+    // A light just shot out (Sim::lightBursts): 18 pieces of lens fall from it
+    // under gravity (9.8 m/s2), each 2-6 cm across with a hashed start within
+    // the lens and a sideways speed of 0.2-1.2 m/s, and vanish at the floor,
+    // where the mesh's floor glass already lies.
+    for (const Sim::LightBurst &b : sim.lightBursts) {
+        if (b.storey != sim.world.storey) continue;
+        const float lum = propLum(b.pos.x, b.floorY + 1.0f, b.pos.z);
+        for (int s = 0; s < 18; s++) {
+            const uint32_t h = b.seed ^ ((uint32_t)s * 2246822519u);
+            const float t = b.t - 0.02f * (float)(h & 7);   // they let go over 0.14 s
+            if (t < 0) continue;
+            const float y = b.pos.y - 4.9f * t * t;
+            if (y <= b.floorY + 0.01f) continue;
+            const float ang = (float)((h >> 3) & 1023) / 1023.0f * TAU, v = 0.2f + (float)((h >> 13) & 255) / 255.0f;
+            const float ox = PANEL_HALF * ((float)((h >> 21) & 63) / 63.0f - 0.5f);
+            const float oz = PANEL_HALF * ((float)((h >> 27) & 31) / 31.0f - 0.5f);
+            const float w = 0.02f + 0.04f * (float)((h >> 9) & 15) / 15.0f;
+            const Rgba glass = lit({ 214, 226, 230, 255 }, lum * 1.2f);
+            put(out, cube({ b.pos.x + ox + cosf(ang) * v * t, y, b.pos.z + oz + sinf(ang) * v * t },
+                          w, 0.004f, w * 0.6f, glass));
+        }
+    }
     if (sim.wayOpen()) {   // enough doubloons: exits glow green
         float pulse = 0.7f + 0.3f * sinf(now * 3.0f);
         for (int dx = -6; dx <= 6; dx++) for (int dz = -6; dz <= 6; dz++) {

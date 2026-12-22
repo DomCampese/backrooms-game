@@ -630,6 +630,16 @@ AGENTS.md has the module map file by file.
   is in the room sends it away. Every light is on again on a new level.
 
   <p align="center"><img src="docs/light_switch.png" width="720" alt="A Level 0 room with its lights on, and the same room after its switch is turned off"></p>
+- **Shooting out the lights.** A revolver round that hits a ceiling fitting
+  breaks it. The fitting gives no light for the rest of the visit, whatever
+  its switch is set to. Its lens falls to the floor and stays there as broken
+  glass, which is loud to walk on unless you crouch. On Level 0 and LEVEL FUN
+  this makes shadow for you to hide in. On the Smiler's levels it removes the
+  light that keeps the Smiler out, so it can come in. A swarm of moths
+  resting under a light you shoot comes off it at you. Every light is whole
+  again on a new level.
+
+  <p align="center"><img src="docs/shot_light.png" width="720" alt="A Level 1 hall lit by one batten, and the same hall after the batten is shot out"></p>
 - **Three card poker and roulette.** The casino's card tables hold one of
   three games. At a poker table E antes one doubloon and deals three
   cards; E again plays one more doubloon and shows the dealer's hand, and

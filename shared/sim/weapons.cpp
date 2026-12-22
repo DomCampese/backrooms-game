@@ -139,10 +139,12 @@ void Sim::updateBullets(float dt) {
         Ray3 ray{bullet.pos, bullet.direction};
         float nearest = travel;
         bool hit = false;
-        int target = -1;             // -1 level geometry, 0 the hunter, 1 the Mannequin, 2 the Usher, 3 the parrot, 4 the lurker, 5 a camera (camHit), -2 a balloon
+        int target = -1;             // -1 level geometry, 0 the hunter, 1 the Mannequin, 2 the Usher, 3 the parrot, 4 the lurker, 5 a camera (camHit), 6 a light fitting (fitHit), -2 a balloon
         int camHit = -1;
+        World::FittingRef fitHit{ 0, 0, 0 };
         Vec3 normal = negate(bullet.direction);
         if (tracer && tracer->nearestSolid(ray, nearest, normal)) hit = true;
+        if (rayHitsFitting(ray, nearest, normal, fitHit)) { hit = true; target = 6; }
         auto body = [&](float x, float z, float y, float h, float radius, int id) {
             RayHit c = rayBox(ray, {{x - radius, y, z - radius}, {x + radius, y + h, z + radius}});
             if (c.hit && c.distance >= 0 && c.distance <= nearest) {
@@ -181,13 +183,15 @@ void Sim::updateBullets(float dt) {
         bullet.fade = 0.055f;
         if (!hit) continue;
         bullet.remaining = 0;
-        bulletImpacts.push_back({add(bullet.pos, scale(normal, 0.012f)), normal, 0.24f, target >= 0});
+        // A body (0-4) bleeds; a camera or a fitting sparks like a wall.
+        bulletImpacts.push_back({add(bullet.pos, scale(normal, 0.012f)), normal, 0.24f, target >= 0 && target <= 4});
         if (target == 0) bulletHitsHunter();
         else if (target == 1) mannequin.stagger = 1.2f;
         else if (target == 2) bulletHitsUsher();
         else if (target == 3) bulletHitsParrot();
         else if (target == 4) bulletHitsLurker();
         else if (target == 5) bulletHitsCamera(camHit);
+        else if (target == 6) bulletHitsFitting(fitHit);
     }
     bullets.erase(std::remove_if(bullets.begin(), bullets.end(),
         [](const Bullet &b) { return b.remaining <= 0 && b.fade <= 0; }), bullets.end());
