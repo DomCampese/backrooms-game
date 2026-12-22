@@ -636,6 +636,21 @@ struct World {
     // Replace the set, and rebake the chunk of every fitting on this storey
     // that turned on or off.
     void setLightsOff(const std::vector<FittingRef> &off);
+    // Fittings the player has shot out (Sim::bulletHitsFitting,
+    // shared/sim/lights.cpp). fittingFor reports them FittingGap::Broken, which
+    // wins over SwitchedOff, so they stay dark whatever the switches do; the
+    // mesher draws the frame without its lens, floorGlass puts glass on the
+    // four cells round the centre, and buildOccupancy marks them OCC_NO_FITTING
+    // as it does a switched-off one. Cleared with the level (unloadAll).
+    std::vector<FittingRef> lightsBroken;
+    std::unordered_set<uint64_t> lightsBrokenKeys;
+    bool fittingBroken(int gx, int gz) const {
+        return !lightsBrokenKeys.empty() && lightsBrokenKeys.count(fittingKey(gx, gz, qs)) != 0;
+    }
+    // Add one, and rebake the chunk it is drawn in. A centre is never on a
+    // chunk edge (CHUNK is 32 m, and (g + 0.5) * ls is never a multiple of it
+    // for ls 4, 8 or 12), so its four glass cells are in the same chunk.
+    void breakLight(const FittingRef &f);
     // Edges are per storey: the edge directly above is a different edge. Storey
     // 0 keys as a one-storey world did.
     uint64_t edgeKey(int ci, int ck, bool west) const {

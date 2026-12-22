@@ -14,7 +14,10 @@ bool Sim::cameraAt(int gx, int gz, SecurityCam &out) {
     if (level != CASINO) return false;
     if (ih(gx, gz, pickupSalt() ^ 0xCA3E0u) % CAM_ODDS != 0) return false;
     const LightFitting f = fittingAt(world, gx, gz);
-    if (f.gap != FittingGap::None || f.dead) return false;
+    // A light switched off or shot out keeps its camera: it is fixed to the
+    // ceiling beside the fitting, not to the fitting.
+    if ((f.gap != FittingGap::None && f.gap != FittingGap::SwitchedOff && f.gap != FittingGap::Broken) || f.dead)
+        return false;
     // The cell to the fitting's +x +z: the fitting's centre is its -x -z corner.
     const int ci = cellOf(f.pos.x + 0.5f * CELL), ck = cellOf(f.pos.z + 0.5f * CELL);
     if (!cellHasFloor(world, ci, ck) || world.pillarAt(ci, ck)) return false;

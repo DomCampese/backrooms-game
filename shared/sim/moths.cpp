@@ -144,14 +144,7 @@ void Sim::updateMoths(float dt, double now) {
             stir = lamp && d < MOTH_LAMP_R;   // settled in the dark: only a torch wakes it
         }
         if (stir) {
-            moths.mode = MothMode::Chase;
-            moths.gx = gx; moths.gz = gz;
-            moths.home = home; moths.pos = home;
-            moths.t = MOTH_CHASE; moths.lostT = 0; moths.flare = -1;
-            mothsNear = false;
-            fear = fmaxf(fear, 0.7f);
-            deckNoteT = 2.6f; deckNote = "the moths come off the light.";
-            mothBuzzT = 0;
+            stirMoths(gx, gz, home);
             return;
         }
     }
@@ -163,4 +156,16 @@ void Sim::updateMoths(float dt, double now) {
             .atPitch(1.15f)
             .atVolume(0.2f * k * k);
     }
+}
+
+// A resting swarm comes off its light at the player.
+void Sim::stirMoths(int gx, int gz, const Vec3 &home) {
+    moths.mode = MothMode::Chase;
+    moths.gx = gx; moths.gz = gz;
+    moths.home = home; moths.pos = home;
+    moths.t = MOTH_CHASE; moths.lostT = 0; moths.flare = -1;
+    mothsNear = false;
+    fear = fmaxf(fear, 0.7f);
+    deckNoteT = 2.6f; deckNote = "the moths come off the light.";
+    mothBuzzT = 0;
 }

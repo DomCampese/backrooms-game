@@ -1705,11 +1705,39 @@ static void addFitting(MB &pr, MB &ce, const LightFitting &lf, int level) {
     // opal diffuser (vertex alpha 254, lit by the room) in the props slot, so
     // the shader's panel path does not light them.
     const bool off = lf.gap == FittingGap::SwitchedOff;
+    // A fitting the player has shot out (World::lightsBroken) keeps its frame
+    // and loses its lens: the luminous faces are not drawn, a dark face stands
+    // for the empty tray, and a few jagged pieces of lens are left in the frame.
+    const bool broken = lf.gap == FittingGap::Broken;
+    Rng shards(hash64(((uint64_t)(uint32_t)lf.gx << 32) ^ (uint32_t)lf.gz ^ 0xB80CE7ULL));
+    const Rgba hollow = { 30, 29, 27, 254 }, remnant = { 214, 214, 206, 254 };
     auto lens = [&](Vec3 a, Vec3 b, Vec3 c, Vec3 d, Vec3 n) {
+        if (broken) return;
         if (off) pr.quad(a, b, c, d, n, PLAIN_UV, PLAIN_UV, PLAIN_UV, PLAIN_UV, Rgba{ 208, 208, 200, 254 });
         else ce.quad(a, b, c, d, n, {0,0},{0,1},{1,1},{1,0}, panel);
     };
     const float lx = lf.pos.x, lz = lf.pos.z, hp = PANEL_HALF;
+    // The empty tray of a broken square lens at height y: a dark face `back`
+    // metres above the lens plane, and 2-3 pieces of lens 3 mm thick along each
+    // side of the frame, 6-30 cm long and 2-9 cm deep, at the lens plane.
+    auto brokenTray = [&](float y, float back) {
+        pr.quad({lx-hp,y+back,lz-hp},{lx-hp,y+back,lz+hp},{lx+hp,y+back,lz+hp},{lx+hp,y+back,lz-hp},{0,-1,0},
+                PLAIN_UV, PLAIN_UV, PLAIN_UV, PLAIN_UV, hollow);
+        for (int side = 0; side < 4; side++) {
+            const int n = 2 + (int)(shards.f01() * 2.0f);
+            for (int p = 0; p < n; p++) {
+                const float len = 0.06f + shards.f01() * 0.24f, dep = 0.02f + shards.f01() * 0.07f;
+                const float at = -hp + len * 0.5f + shards.f01() * (2.0f * hp - len);
+                const float a0 = at - len * 0.5f, a1 = at + len * 0.5f;
+                // Each piece a little higher than the last, so overlapping pieces share no plane.
+                const float y0 = y + 0.001f * p, y1 = y0 + 0.003f;
+                if (side == 0)      addSolidBox(pr, lx + a0, y0, lz - hp, lx + a1, y1, lz - hp + dep, remnant);
+                else if (side == 1) addSolidBox(pr, lx + a0, y0, lz + hp - dep, lx + a1, y1, lz + hp, remnant);
+                else if (side == 2) addSolidBox(pr, lx - hp, y0, lz + a0, lx - hp + dep, y1, lz + a1, remnant);
+                else                addSolidBox(pr, lx + hp - dep, y0, lz + a0, lx + hp, y1, lz + a1, remnant);
+            }
+        }
+    };
     // The fitting hangs in the ceiling of the cell it is centred in. The 1.38 m
     // tray can overhang a neighbour at another height; that neighbour's soffit is
     // what it meets.
@@ -1734,6 +1762,15 @@ static void addFitting(MB &pr, MB &ce, const LightFitting &lf, int level) {
         box(0.78f, yt - 0.01f, -0.16f, 0.84f, yt + 0.075f, 0.16f, rod);
         box(-0.55f, yt + 0.075f, -0.008f, -0.534f, wallTop, 0.008f, rod);     // hanger rods
         box(0.534f, yt + 0.075f, -0.008f, 0.55f, wallTop, 0.008f, rod);
+        if (broken) {   // two stubs of tube left in the end caps, 4-12 cm long
+            for (int t = -1; t <= 1; t += 2)
+                for (int e = -1; e <= 1; e += 2) {
+                    const float len = 0.04f + shards.f01() * 0.08f, c = t * 0.07f;
+                    const float a0 = e < 0 ? -0.78f : 0.78f - len, a1 = e < 0 ? -0.78f + len : 0.78f;
+                    box(a0, yt, c - 0.014f, a1, yt + 0.028f, c + 0.014f, remnant);
+                }
+            return;
+        }
         for (int t = -1; t <= 1; t += 2) {                                     // the two tubes
             float c0 = t * 0.07f - 0.028f, c1 = t * 0.07f + 0.028f;
             Vec3 a, b, c, d2;
@@ -1758,6 +1795,7 @@ static void addFitting(MB &pr, MB &ce, const LightFitting &lf, int level) {
         addSolidBox(pr, lx-hp, yf-0.008f, lz-outer, lx+hp, wallTop, lz-hp, frame);
         addSolidBox(pr, lx-hp, yf-0.008f, lz+hp, lx+hp, wallTop, lz+outer, frame);
         lens({lx-hp,yf,lz-hp},{lx-hp,yf,lz+hp},{lx+hp,yf,lz+hp},{lx+hp,yf,lz-hp},{0,-1,0});
+        if (broken) brokenTray(yf, 0.006f);   // under the ceiling, which is at yf + 0.010
         return;
     }
     addSolidBox(pr, lx-outer, yq-lip, lz-outer, lx-hp, wallTop, lz+outer, rim);
@@ -1765,6 +1803,7 @@ static void addFitting(MB &pr, MB &ce, const LightFitting &lf, int level) {
     addSolidBox(pr, lx-hp, yq-lip, lz-outer, lx+hp, wallTop, lz-hp, rim);
     addSolidBox(pr, lx-hp, yq-lip, lz+hp, lx+hp, wallTop, lz+outer, rim);
     lens({lx-hp,yq,lz-hp},{lx-hp,yq,lz+hp},{lx+hp,yq,lz+hp},{lx+hp,yq,lz-hp},{0,-1,0});
+    if (broken) brokenTray(yq, 0.06f);
 }
 
 // A fallen tube's glass on the floor (floorGlass): 22 flat shards 2-7 cm
@@ -2012,7 +2051,8 @@ void bakeChunkGeometry(World &w, int cx, int cz, ChunkGeometry &out) {
     // same panels, uRoomMask) and any whose tray would overhang an opening into the
     // storey above (occupancy bit 3).
     for (const LightFitting &lf : L.fittings)
-        if (lf.gap == FittingGap::None || lf.gap == FittingGap::SwitchedOff) addFitting(pr, ce, lf, w.level);
+        if (lf.gap == FittingGap::None || lf.gap == FittingGap::SwitchedOff || lf.gap == FittingGap::Broken)
+            addFitting(pr, ce, lf, w.level);
     // A rail on one cell edge, as the layout shapes it. Between two holes nothing
     // is drawn (the storey below draws that flight's balustrade); the edge is
     // collision only.

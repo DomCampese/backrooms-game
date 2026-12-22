@@ -5,6 +5,7 @@
 // put out a light that bars its way (smilerToSwitch).
 #include "../core/fp_strict.h"
 #include "sim.h"
+#include <algorithm>
 #include <cmath>
 #include <unordered_map>
 #include <unordered_set>
@@ -110,7 +111,9 @@ void Sim::switchRoom(const LightSwitch &s, std::vector<World::FittingRef> &out) 
                 if (n < 2) continue;
                 const int gx = (int)floorf((float)(x - half) / (float)L), gz = (int)floorf((float)(z - half) / (float)L);
                 const FittingGap gap = fittingAt(world, gx, gz).gap;
-                if (gap == FittingGap::None || gap == FittingGap::SwitchedOff) out.push_back({ gx, gz, world.storey });
+                // A broken one stays in the room, so shooting it does not take the switch off the wall.
+                if (gap == FittingGap::None || gap == FittingGap::SwitchedOff || gap == FittingGap::Broken)
+                    out.push_back({ gx, gz, world.storey });
             }
 }
 
@@ -185,7 +188,11 @@ void Sim::updateSwitches(float dt) {
         switchEntry = levelEntries;
         switchesOff.clear();
         smilerSwitch = SmilerSwitch{};
+        lightBursts.clear();
     }
+    for (LightBurst &b : lightBursts) b.t += dt;
+    lightBursts.erase(std::remove_if(lightBursts.begin(), lightBursts.end(),
+        [](const LightBurst &b) { return b.t > LIGHT_BURST_TIME; }), lightBursts.end());
     switchNoiseT = fmaxf(0.0f, switchNoiseT - dt);
     switchHeardT = fmaxf(0.0f, switchHeardT - dt);
     if (ent.st == EState::Hidden) smilerSwitch.active = false;
@@ -247,4 +254,62 @@ bool Sim::smilerToSwitch(float &tx, float &tz, float dt, bool blocked, float bx,
     tx = g.sw.pos.x + g.sw.normal.x * SWITCH_STAND;
     tz = g.sw.pos.z + g.sw.normal.z * SWITCH_STAND;
     return true;
+}
+
+// The nearest fitting on this storey that the round's segment reaches before
+// `nearest`, as a box round its lens (FIT_BOX_BELOW under the lens plane up to
+// the ceiling). Only fittings that are there: not over an opening, in the
+// Manila Room or an auditorium, on Level 94 or already broken. Dead ones break
+// too; they just had no light to lose.
+bool Sim::rayHitsFitting(const Ray3 &ray, float &nearest, Vec3 &normal, World::FittingRef &hit) {
+    const float ls = LEVEL_RULES[level].ls;
+    if (ls <= 0) return false;
+    const Vec3 a = ray.position, b = add(ray.position, scale(ray.direction, nearest));
+    const int x0 = (int)floorf(fminf(a.x, b.x) / ls) - 1, x1 = (int)floorf(fmaxf(a.x, b.x) / ls) + 1;
+    const int z0 = (int)floorf(fminf(a.z, b.z) / ls) - 1, z1 = (int)floorf(fmaxf(a.z, b.z) / ls) + 1;
+    bool found = false;
+    for (int gx = x0; gx <= x1; gx++) for (int gz = z0; gz <= z1; gz++) {
+        const LightFitting f = fittingAt(world, gx, gz);
+        if (f.gap != FittingGap::None && f.gap != FittingGap::SwitchedOff) continue;
+        float hx = PANEL_HALF, hz = PANEL_HALF;
+        // Level 0's troffer is flush: its lens is 1 cm under the ceiling, not on the light plane.
+        float y0 = level == 0 ? f.ceilingY - 0.01f - FIT_BOX_BELOW : f.pos.y - FIT_BOX_BELOW;
+        if (level == 1) {   // the batten hangs on rods: tubes and reflector only
+            hx = f.turned ? BATTEN_HALF_LEN : BATTEN_HALF_W;
+            hz = f.turned ? BATTEN_HALF_W : BATTEN_HALF_LEN;
+        }
+        const float y1 = level == 1 ? f.pos.y + 0.075f : f.ceilingY - 0.002f;
+        const RayHit c = rayBox(ray, { { f.pos.x - hx, y0, f.pos.z - hz }, { f.pos.x + hx, y1, f.pos.z + hz } });
+        if (!c.hit || c.distance < 0 || c.distance > nearest) continue;
+        nearest = c.distance;
+        normal = c.normal;
+        hit = { gx, gz, world.storey };
+        found = true;
+    }
+    return found;
+}
+
+void Sim::bulletHitsFitting(const World::FittingRef &f) {
+    const LightFitting lf = fittingAt(world, f.gx, f.gz);
+    // A swarm resting under it comes off at the player; once home it is gone
+    // with the light (mothSwarmAt needs a working fitting).
+    Vec3 home;
+    const bool swarm = moths.mode == MothMode::Off && mothSwarmAt(f.gx, f.gz, home) && !mothRestingAt(f.gx, f.gz);
+    world.breakLight(f);
+    if (swarm) stirMoths(f.gx, f.gz, home);
+    shadowsStale = true;
+    play(Sfx::GlassBreak).atPitch(1.25f).atVolume(0.75f);
+    if ((int)lightBursts.size() >= LIGHT_BURSTS) lightBursts.erase(lightBursts.begin());
+    LightBurst b;
+    b.pos = { lf.pos.x, level == 0 ? lf.ceilingY - 0.01f : lf.pos.y, lf.pos.z };
+    b.floorY = world.floorY(cellOf(lf.pos.x), cellOf(lf.pos.z));
+    b.storey = world.storey;
+    b.seed = ih((uint32_t)f.gx, (uint32_t)f.gz, pickupSalt() ^ 0xB0257u);
+    lightBursts.push_back(b);
+    if (shotNoteEntry != levelEntries && !lf.dead && !swarm) {   // once a visit
+        shotNoteEntry = levelEntries;
+        deckNoteT = 3.5f;
+        deckNote = smilerLevel() ? "the light is out. it can come in there now."
+                                 : "the light is out. that corner is in shadow.";
+    }
 }

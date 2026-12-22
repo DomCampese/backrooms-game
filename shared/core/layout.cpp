@@ -449,6 +449,8 @@ LightFitting fittingFor(World &w, const ChunkData &d, int cx, int cz, int gx, in
             f.gap = FittingGap::UnderOpening;
     }
     if (f.gap == FittingGap::None && w.fittingOff(gx, gz)) f.gap = FittingGap::SwitchedOff;
+    if ((f.gap == FittingGap::None || f.gap == FittingGap::SwitchedOff) && w.fittingBroken(gx, gz))
+        f.gap = FittingGap::Broken;
     f.ceilingY = w.ceilY((int)floorf(lx / CELL), (int)floorf(lz / CELL));
     f.pos = { lx, f.ceilingY - LIGHT_DROP, lz };
     f.turned = (ih((int)floorf(lx / ls), (int)floorf(lz / ls), w.sseed() ^ 0xBA77u) & 1) != 0;
@@ -653,7 +655,6 @@ bool cellHasCeiling(World &w, int gi, int gk) {
 }
 
 bool floorGlass(World &w, int gi, int gk) {
-    if (!DECOR[w.level].fittings) return false;
     const float ls = LEVEL_RULES[w.level].ls;
     // The fitting whose centre is a corner of this cell, if any: centres are at
     // (g + 0.5) * ls, which is a cell corner on every level's grid.
@@ -661,13 +662,20 @@ bool floorGlass(World &w, int gi, int gk) {
     const int gx = (int)floorf(cx / ls), gz = (int)floorf(cz / ls);
     const float lx = (gx + 0.5f) * ls, lz = (gz + 0.5f) * ls;
     if (fabsf(cx - lx) > CELL * 0.5f + 0.01f || fabsf(cz - lz) > CELL * 0.5f + 0.01f) return false;
-    const uint32_t h = ih((uint32_t)gx, (uint32_t)gz, w.sseed() ^ 0x61A55u);
-    if (h % (ls < 8.0f ? GLASS_ODDS_DENSE : GLASS_ODDS) != 0) return false;
-    // Which of the four cells round the centre: bit 4 east or west, bit 5 north or south.
-    if (((h >> 4) & 1) != (cx > lx ? 1u : 0u) || ((h >> 5) & 1) != (cz > lz ? 1u : 0u)) return false;
+    // A fitting the player has shot out drops its lens on all four cells round
+    // its centre, on any level with fittings.
+    const bool shot = w.fittingBroken(gx, gz);
+    if (!shot) {
+        if (!DECOR[w.level].fittings) return false;
+        const uint32_t h = ih((uint32_t)gx, (uint32_t)gz, w.sseed() ^ 0x61A55u);
+        if (h % (ls < 8.0f ? GLASS_ODDS_DENSE : GLASS_ODDS) != 0) return false;
+        // Which of the four cells round the centre: bit 4 east or west, bit 5 north or south.
+        if (((h >> 4) & 1) != (cx > lx ? 1u : 0u) || ((h >> 5) & 1) != (cz > lz ? 1u : 0u)) return false;
+    }
     if (!cellHasFloor(w, gi, gk) || w.propAt(gi, gk) != PROP_NONE || w.pillarAt(gi, gk) || w.poolAt(gi, gk)
         || w.softAt(gi, gk))
         return false;
+    if (shot) return true;
     const LightFitting f = fittingAt(w, gx, gz);
     return f.dead && f.gap == FittingGap::None;
 }

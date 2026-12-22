@@ -706,6 +706,19 @@ struct Sim {
     static constexpr float SWITCH_STAND = 0.55f, SMILER_SWITCH_REACH = 0.9f;
     static constexpr float SMILER_SWITCH_GAP = 6.0f, SMILER_SWITCH_GIVEUP = 15.0f;
     static constexpr float SWITCH_HEARD_TIME = 3.0f;   // the HUD's "a switch clicked" line
+    // Shooting out a light (lights.cpp, bulletHitsFitting). A round that
+    // reaches a fitting on this storey breaks it (World::breakLight): it gives
+    // no light for the rest of the visit, whatever the switches do, and its
+    // lens lies on the four cells round its centre as floor glass, which the
+    // footfall test reads (GLASS_NOISE). The round hits the fitting's box:
+    // PANEL_HALF square from FIT_BOX_BELOW m under the lens plane to the
+    // ceiling, or Level 1's batten, BATTEN_HALF_LEN by BATTEN_HALF_W.
+    // LIGHT_BURST_TIME s of falling glass are drawn (sceneDraws), at most
+    // LIGHT_BURSTS at once.
+    static constexpr float FIT_BOX_BELOW = 0.035f;
+    static constexpr float BATTEN_HALF_LEN = 0.84f, BATTEN_HALF_W = 0.165f;
+    static constexpr float LIGHT_BURST_TIME = 1.1f;
+    static constexpr int   LIGHT_BURSTS = 8;
     // Walls shift within this many cells of the player, more often as the slide
     // deepens.
     static constexpr int   SHIFT_RING = 8;
@@ -1070,6 +1083,11 @@ struct Sim {
         std::vector<World::FittingRef> fittings;
     };
     std::vector<SwitchOff> switchesOff;
+    // A fitting just shot out, for the falling glass (sceneDraws): the lens
+    // centre, the floor under it, its age in s and its storey.
+    struct LightBurst { Vec3 pos; float floorY = 0, t = 0; int storey = 0; uint32_t seed = 0; };
+    std::vector<LightBurst> lightBursts;
+    unsigned shotNoteEntry = ~0u;       // the levelEntries the first shot-out light was noted in
     unsigned switchEntry = ~0u;         // the levelEntries switchesOff was cleared for
     bool switchNear = false;            // a switch is in reach of the use key
     bool switchNearOff = false;         // ...and it is off
@@ -1449,6 +1467,7 @@ struct Sim {
     bool mothsNear = false;            // a resting swarm the player is close to disturbing, for the HUD
     uint32_t mothOdds() const;
     bool mothSwarmAt(int gx, int gz, Vec3 &home);
+    void stirMoths(int gx, int gz, const Vec3 &home);
     bool mothRestingAt(int gx, int gz) const;
     void updateMoths(float dt, double now);
 
@@ -1494,6 +1513,8 @@ struct Sim {
     float cameraYaw(int gx, int gz) const;
     void updateCameras(float dt, double now);
     void bulletHitsCamera(int index);
+    bool rayHitsFitting(const Ray3 &ray, float &nearest, Vec3 &normal, World::FittingRef &hit);
+    void bulletHitsFitting(const World::FittingRef &f);
 
     // ---- tallies and what the HUD shows
     int deathCount = 0, escapeCount = 0, killCount = 0, winCount = 0;

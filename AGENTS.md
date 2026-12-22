@@ -3302,7 +3302,7 @@ a player learns them.
   Over 64 chunks at seeds 1337, 7 and 99: 0.33-0.70 a chunk on every level.
   The Poolrooms have few walls, hence 14.
 - **The text is `(h >> 16) % wallNoteCount(level)`** into that level's list
-  in notes.cpp (16 on Level 0, 4-10 elsewhere), four lines each, read by
+  in notes.cpp (17 on Level 0, 4-11 elsewhere), four lines each, read by
   `wallNoteLine`. Every line states a rule the sim has; a rule that changes
   changes its note.
 - **The use key reads one** within `NOTE_REACH` (1.3 m), in front of it,
@@ -3415,6 +3415,71 @@ keeps it out (`Sim::switchAt`, `switchRoom`, `flipSwitch`,
 - None of it draws from `grng` and the new fields are not in the trace digest;
   walk-l0-l2.trace presses no use key at a switch and plays back unchanged.
   `lightsOff` is empty unless a switch is off, so the contract goldens are
+  unchanged.
+
+# Shooting out lights (December 2026)
+
+A revolver round that reaches a ceiling fitting breaks it
+(`Sim::rayHitsFitting`, `bulletHitsFitting`, shared/sim/lights.cpp;
+`World::breakLight`, core/world.cpp).
+
+- **The hit test is a box round the lens**, in `updateBullets` as target 6,
+  in the same nearest-hit race as the actors: `PANEL_HALF` square from
+  `FIT_BOX_BELOW` (3.5 cm) under the lens plane to 2 mm under the ceiling;
+  on Level 0 the lens is flush, 1 cm under the ceiling, so the box starts
+  there; on Level 1 it is the batten, `BATTEN_HALF_LEN` (0.84 m) by
+  `BATTEN_HALF_W` (0.165 m), up to the reflector. It runs before the body
+  tests and its bottom face is below the lens quad, so it wins over the
+  tracer's ceiling hit. Only fittings with no gap or `SwitchedOff`, on the
+  current storey; dead ones break too. Scratch test, seed 1337: every
+  fitting aimed at within 6 grid steps of spawn was hit, on six levels, and
+  every round fired straight up between fittings missed.
+- **Which fittings are broken is core's `World::lightsBroken`**, by grid index
+  and absolute storey, like `lightsOff`. `fittingFor` reports one as
+  `FittingGap::Broken`, which wins over `SwitchedOff`, so a switch cannot
+  turn it back on. Everything that skips a gap skips it: `lightAt` (so
+  `inShadow`, `smilerBarred` and the Smiler's burn), moths, and
+  `buildOccupancy`, which marks it `OCC_NO_FITTING` in the same loop as the
+  switched-off ones. `unloadAll` clears it.
+- **`switchRoom` keeps a broken fitting in its room**, and `cameraAt` keeps
+  a camera beside a switched-off or broken fitting. Without the first a
+  switch whose only working light was shot left the wall; without the
+  second a camera vanished from the ceiling when its light went out (this
+  was already true of the switches).
+- **A centre is never on a chunk edge** ((g + 0.5) x ls is not a multiple of
+  32 for ls 4, 8 or 12), so `breakLight` rebakes one chunk, which holds the
+  fitting and all four of its glass cells.
+- **The glass is `floorGlass`**: true on all four cells round a broken
+  fitting's centre that pass the plain-floor test, on any level with
+  fittings. So the mesher builds `addFloorGlass` there and the footfall test
+  plays `GlassStep` and `GLASS_NOISE`. With nothing broken `floorGlass`
+  returns what it did (the `DECOR` test moved after the corner test), so the
+  contract goldens are unchanged.
+- **The mesher draws it** (`addFitting`, `broken`): the frame or tray
+  without its luminous faces, a dark face (30, 29, 27) for the empty tray
+  6 mm (Level 0) or 6 cm over the lens plane, and 2-3 pieces of lens a side,
+  3 mm thick, each 1 mm higher than the last; Level 1's batten keeps two
+  stubs of tube in each end cap. The shapes are an `Rng` of the grid index.
+- **`Sim::lightBursts`** (at most `LIGHT_BURSTS`, 8, aged in `updateSwitches`
+  and cleared on a level entry): `sceneDraws` drops 18 pieces of lens from
+  it under 9.8 m/s2 for `LIGHT_BURST_TIME` (1.1 s), hidden at the floor.
+- **A swarm resting under it comes off at the player** (`stirMoths`, the
+  stir that walking past it does), since `mothSwarmAt` needs a working
+  fitting and the swarm would otherwise vanish.
+- **`BulletImpact::body` is set for targets 0-4 only**, so a fitting (and
+  a casino camera, which was drawn red before) sparks like a wall instead
+  of showing the red of a hit body.
+- It plays `Sfx::GlassBreak` at 1.25. The note line says once a visit "the
+  light is out. that corner is in shadow." (or, on the Smiler's levels, "it
+  can come in there now."). Level 0 and Level 1 have a wall note each.
+- **Captures: a rebuild of the shadow grid changes a Level 0 frame by
+  about 30% of its pixels** (seed 1337, `BACKROOMS_POS=15,15,0.8,0.35`, frame
+  100), whatever caused it: setting `shadowsStale` alone at frame 40 did the
+  same. So a before/after of anything that sets `shadowsStale` needs the
+  "before" capture to set it at the same frame. Against that, breaking the
+  fitting at (18, 18) changed 1.0% of pixels, round it (noise 0.22%).
+- No rng (the burst's shapes are a hash), no new `Sfx`, nothing in the trace
+  digest. walk-l0-l2.trace fires no round at a fitting and replays
   unchanged.
 
 # Level 94 (November 2026)
