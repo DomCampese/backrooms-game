@@ -126,7 +126,7 @@ bool Sim::hideSpotAt(int a, int b) {
     switch (world.propAt(a, b)) {
     case PROP_BOXES: case PROP_CABINET: case PROP_COUCH: case PROP_PARTY_TABLE:
     case PROP_DESK: case PROP_SHELVING: case PROP_SEATS: case PROP_CONCESSION:
-    case PROP_SLOTS: case PROP_CARD_TABLE: case PROP_BED: case PROP_TRUCK:
+    case PROP_SLOTS: case PROP_CARD_TABLE: case PROP_BED: case PROP_TRUCK: case PROP_LANDMARK:
         return true;
     default:
         return false;

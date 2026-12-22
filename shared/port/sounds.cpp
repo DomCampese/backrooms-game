@@ -2300,6 +2300,171 @@ Pcm makeAtmCash()
     return toPcm(d, 0.7f);
 }
 
+// The district landmarks (Sim::updateLandmarks). A two-pole resonator, struck
+// by whatever is fed to it: the shared piece of all four. Its input is scaled
+// by sin(w), so a unit impulse rings at about 1 whatever the pitch; without
+// it a 140 Hz thump came out twenty times louder than a 2 kHz click.
+namespace {
+struct Ring {
+    float a1 = 0, a2 = 0, g = 0, y1 = 0, y2 = 0;
+    Ring(float hz, float decay) {
+        const float r = expf(-decay / SAMPLE_RATE), w = TAU * hz / SAMPLE_RATE;
+        a1 = 2.0f * r * cosf(w); a2 = -r * r; g = sinf(w);
+    }
+    float step(float x) { const float y = g * x + a1 * y1 + a2 * y2; y2 = y1; y1 = y; return y; }
+};
+// Adds a struck click at sample i0: `ms` of noise into two resonators.
+void strike(std::vector<float> &out, int i0, float amp, float f1, float f2, float decay, Rng &r, float ms = 2.0f) {
+    Ring a(f1, decay), b(f2, decay * 1.3f);
+    const int n = (int)out.size(), burst = (int)(ms * 0.001f * SAMPLE_RATE);
+    const int len = (int)(6.0f / decay * SAMPLE_RATE);
+    for (int i = 0; i < len && i0 + i < n; i++) {
+        const float x = i < burst ? (r.f01() * 2.0f - 1.0f) : 0.0f;
+        out[i0 + i] += amp * (a.step(x) * 0.06f + b.step(x) * 0.04f);
+    }
+}
+}   // namespace
+
+// LandmarkPrinter: 2.4 s, a teleprinter typing a line at ten characters a
+// second. Each character is a 2 ms noise burst into resonators at 1.6-2.2 kHz
+// and 3.1-3.7 kHz (decay 260/s), words of 3-8 characters with 0.15-0.3 s
+// between, over the motor's 60 and 120 Hz hum. Variant 1 stops typing at
+// 1.5 s for the carriage return: 24 ratchet clicks over 0.35 s, a 1250 Hz
+// bell (decay 3/s) and a thump. roomTail (0.7 s), a quarter wet. Peak 0.7.
+Pcm makeLandmarkPrinter(int variant)
+{
+    const float len = 2.4f;
+    const int n = (int)(len * SAMPLE_RATE);
+    Rng r(0x7E1E7ULL + variant);
+    std::vector<float> near(n, 0.0f);
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE;
+        near[i] = 0.05f * sinf(TAU * 60.0f * t) + 0.03f * sinf(TAU * 120.0f * t + 0.4f);
+    }
+    const float stop = variant ? 1.5f : len - 0.15f;
+    float t = 0.05f;
+    while (t < stop) {
+        const int chars = 3 + (int)(r.f01() * 6.0f);
+        for (int c = 0; c < chars && t < stop; c++, t += 0.1f)
+            strike(near, (int)(t * SAMPLE_RATE), 0.8f + 0.4f * r.f01(), 1600.0f + 600.0f * r.f01(),
+                   3100.0f + 600.0f * r.f01(), 260.0f, r);
+        t += 0.15f + 0.15f * r.f01();
+    }
+    if (variant) {
+        for (int c = 0; c < 24; c++)
+            strike(near, (int)((1.55f + c * 0.0146f) * SAMPLE_RATE), 0.35f, 2600.0f, 4200.0f, 400.0f, r, 1.0f);
+        Ring bell(1250.0f, 3.0f), thud(140.0f, 30.0f);
+        const int i0 = (int)(1.92f * SAMPLE_RATE);
+        for (int i = i0; i < n; i++) {
+            const float x = i - i0 < 30 ? 1.0f : 0.0f;
+            near[i] += bell.step(x) * 0.3f + thud.step(x) * 0.5f;
+        }
+    }
+    const std::vector<float> room = roomTail(near, 0.7f);
+    std::vector<float> mix(n);
+    for (int i = 0; i < n; i++) mix[i] = near[i] * 0.75f + room[i] * 0.25f;
+    return toPcm(mix, 0.7f);
+}
+
+// LandmarkClock: a long-case clock. The tick at 0 s and the tock at 1 s are
+// each a 2 ms burst into resonators (2.4 and 4.1 kHz, decay 500/s; the tock
+// 0.85 times the pitch) over the case's 900 Hz knock (decay 120/s). Variant 1
+// is 4 s and strikes a gong at 0.25 s and 1.75 s: 196 Hz with partials at 2.0,
+// 2.76 and 5.4 times, decaying at 0.9-3/s. roomTail (0.8 s), a fifth wet.
+// Peak 0.75.
+Pcm makeLandmarkClock(int variant)
+{
+    const float len = variant ? 4.0f : 2.0f;
+    const int n = (int)(len * SAMPLE_RATE);
+    Rng r(0xC10CULL + variant);
+    std::vector<float> near(n, 0.0f);
+    for (int s = 0; s < 2; s++) {
+        const float k = s ? 0.85f : 1.0f;
+        const int i0 = (int)((0.01f + s * 1.0f) * SAMPLE_RATE);
+        strike(near, i0, 1.0f, 2400.0f * k, 4100.0f * k, 500.0f, r);
+        strike(near, i0, 0.8f, 900.0f * k, 1500.0f * k, 120.0f, r);
+    }
+    if (variant)
+        for (float at : { 0.25f, 1.75f }) {
+            const int i0 = (int)(at * SAMPLE_RATE);
+            const float parts[4] = { 1.0f, 2.0f, 2.76f, 5.4f }, amps[4] = { 0.5f, 0.25f, 0.18f, 0.08f };
+            const float decays[4] = { 0.9f, 1.4f, 2.0f, 3.0f };
+            for (int i = i0; i < n; i++) {
+                const float u = (float)(i - i0) / SAMPLE_RATE;
+                float v = 0;
+                for (int p = 0; p < 4; p++) v += amps[p] * sinf(TAU * 196.0f * parts[p] * u) * expf(-u * decays[p]);
+                near[i] += v * fminf(u / 0.002f, 1.0f) * 0.6f;
+            }
+        }
+    const std::vector<float> room = roomTail(near, 0.8f);
+    std::vector<float> mix(n);
+    for (int i = 0; i < n; i++) mix[i] = near[i] * 0.8f + room[i] * 0.2f;
+    return toPcm(mix, 0.75f);
+}
+
+// LandmarkFan: 3 s of an air handler, faded in and out over 0.4 s so two
+// plays 2.6 s apart cross. Noise low-passed at 500 Hz and swelling at the
+// blade rate (8 blades at 12 turns a second, 96 Hz), a 96 and 192 Hz tone,
+// a 40 Hz rumble, and a loose panel rattling on one turn in three. roomTail
+// (0.6 s), a fifth wet. Peak 0.6.
+Pcm makeLandmarkFan(int variant)
+{
+    const float len = 3.0f;
+    const int n = (int)(len * SAMPLE_RATE);
+    Rng r(0xFA4ULL + variant);
+    std::vector<float> near(n, 0.0f);
+    const float k = 1.0f - expf(-TAU * 500.0f / SAMPLE_RATE);
+    float a = 0, b = 0;
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE;
+        a += k * ((r.f01() * 2.0f - 1.0f) - a);
+        b += k * (a - b);
+        const float blade = 0.75f + 0.25f * sinf(TAU * 96.0f * t);
+        near[i] = b * 2.0f * blade + 0.10f * sinf(TAU * 96.0f * t) + 0.05f * sinf(TAU * 192.0f * t)
+                + 0.12f * sinf(TAU * 40.0f * t + variant);
+    }
+    for (int turn = 0; turn < 36; turn++)
+        if (r.f01() < 0.34f) strike(near, (int)((turn / 12.0f + 0.01f) * SAMPLE_RATE), 0.5f, 700.0f, 1900.0f, 180.0f, r);
+    const std::vector<float> room = roomTail(near, 0.6f);
+    std::vector<float> mix(n);
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE, edge = fminf(fminf(t, len - t) / 0.4f, 1.0f);
+        mix[i] = (near[i] * 0.8f + room[i] * 0.2f) * edge;
+    }
+    return toPcm(mix, 0.6f);
+}
+
+// LandmarkEngine: 3 s of a diesel generator at 1500 rpm, four cylinders:
+// 50 firings a second, each a 55 Hz thump (decay 40/s) and 4 ms of noise into
+// a 320 Hz resonator, at 0.75-1.0 by a draw, over a 400 Hz whine from the
+// alternator. Faded in and out over 0.4 s, as the fan. roomTail (0.7 s), a
+// quarter wet. Peak 0.7.
+Pcm makeLandmarkEngine(int variant)
+{
+    const float len = 3.0f;
+    const int n = (int)(len * SAMPLE_RATE);
+    Rng r(0xD1E5ULL + variant);
+    std::vector<float> near(n, 0.0f);
+    for (int f = 0; f < 150; f++) {
+        const int i0 = (int)((f / 50.0f) * SAMPLE_RATE);
+        const float amp = 0.75f + 0.25f * r.f01();
+        for (int i = i0; i < n && i < i0 + SAMPLE_RATE / 8; i++) {
+            const float u = (float)(i - i0) / SAMPLE_RATE;
+            near[i] += amp * 0.5f * sinf(TAU * 55.0f * u) * expf(-u * 40.0f);
+        }
+        strike(near, i0, amp * 1.4f, 320.0f, 760.0f, 90.0f, r, 4.0f);
+    }
+    for (int i = 0; i < n; i++) near[i] += 0.025f * sinf(TAU * 400.0f * i / SAMPLE_RATE);
+    const std::vector<float> room = roomTail(near, 0.7f);
+    std::vector<float> mix(n);
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE, edge = fminf(fminf(t, len - t) / 0.4f, 1.0f);
+        mix[i] = (near[i] * 0.75f + room[i] * 0.25f) * edge;
+    }
+    return toPcm(mix, 0.7f);
+}
+
+
 // Breaker: a main switch thrown, 0.9 s. The lever's impact at 0: a 6 ms
 // noise burst into three resonators at 410, 1130 and 2380 Hz (decay 22, 35
 // and 60 per second) over a 75 Hz thump decaying at 25 per second. The
@@ -2438,6 +2603,10 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::RouletteSpin: return { 1, 1.0f, 0.7f };
     case Sfx::AtmBeep:    return { 1, 1.0f, 0.6f };
     case Sfx::AtmCash:    return { 1, 1.0f, 0.7f };
+    case Sfx::LandmarkPrinter: return { 2, 1.0f, 0.8f };
+    case Sfx::LandmarkClock:   return { 2, 1.0f, 0.85f };
+    case Sfx::LandmarkFan:     return { 2, 1.0f, 0.7f };
+    case Sfx::LandmarkEngine:  return { 2, 1.0f, 0.8f };
     default:             return { 1, 1.0f, 1.0f };
     }
 }
@@ -2525,6 +2694,10 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::RouletteSpin:   return makeRouletteSpin();
     case Sfx::AtmBeep:        return makeAtmBeep();
     case Sfx::AtmCash:        return makeAtmCash();
+    case Sfx::LandmarkPrinter: return makeLandmarkPrinter(variant);
+    case Sfx::LandmarkClock:   return makeLandmarkClock(variant);
+    case Sfx::LandmarkFan:     return makeLandmarkFan(variant);
+    case Sfx::LandmarkEngine:  return makeLandmarkEngine(variant);
     }
     return {};
 }

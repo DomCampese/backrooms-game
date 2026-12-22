@@ -1088,6 +1088,33 @@ struct Sim {
     struct LightBurst { Vec3 pos; float floorY = 0, t = 0; int storey = 0; uint32_t seed = 0; };
     std::vector<LightBurst> lightBursts;
     unsigned shotNoteEntry = ~0u;       // the levelEntries the first shot-out light was noted in
+    // District landmarks (landmarks.cpp; docs/level-generation.md, slice 3):
+    // each district's machine, heard across the district and covering
+    // footsteps close to it.
+    static constexpr float LANDMARK_SCAN_GAP = 0.25f;   // s between scans of the chunks round the player
+    static constexpr float LANDMARK_HEAR = 56.0f;       // m: heard out to here, (1 - d / 56)^2
+    static constexpr float LANDMARK_THROUGH = 0.45f;    // the level with no line of sight at the last scan
+    static constexpr float LANDMARK_DRAW = 30.0f;       // m: sceneDraws animates machines within this
+    static constexpr float LANDMARK_MASK_R = 7.0f;      // m: inside this, its noise covers footsteps
+    // The footstep radius inside LANDMARK_MASK_R, by District: the clock is
+    // quiet and covers nothing; the generator covers most.
+    static constexpr float LANDMARK_MASK[4] = { 0.75f, 1.0f, 0.6f, 0.5f };
+    static constexpr float LANDMARK_NEAR = 4.0f;        // m: the HUD names the machine inside this
+    struct Landmark {
+        float x = 0, z = 0, floorY = 0;   // the cell's centre and floor
+        float yaw = 0;                    // its turn, radians (PROP_TURN)
+        District kind = District::Offices;
+        int gi = 0, gk = 0;
+    };
+    std::vector<Landmark> landmarks;    // within two chunks, on this storey, nearest first
+    float landmarkScanT = 0;            // s to the next scan
+    float landmarkSoundT = 0;           // s to its next sound
+    int landmarkPlays = 0;              // sounds played since arrival: picks each one's variant and gap
+    float landmarkDist = 1e9f;          // m to the nearest, this tick
+    bool landmarkSeen = false;          // line of sight to the nearest at the last scan
+    unsigned landmarkEntry = ~0u;       // the levelEntries the scan was reset for
+    uint32_t districtHere = 0;          // World::districtId under the player; 0 off the district levels
+    int districtStorey = 0;
     unsigned switchEntry = ~0u;         // the levelEntries switchesOff was cleared for
     bool switchNear = false;            // a switch is in reach of the use key
     bool switchNearOff = false;         // ...and it is off
@@ -1692,6 +1719,10 @@ struct Sim {
     void flipSwitch(const LightSwitch &s, bool bySmiler);
     bool switchInReach(LightSwitch &out);
     void updateSwitches(float dt);
+    void updateLandmarks(float dt);
+    void scanLandmarks();
+    // What the HUD says near a landmark, or "".
+    const char *landmarkLine() const;
     // The Smiler's way round the light: replaces its target with a switch's
     // standing point while it walks to one (hunters.cpp, lights.cpp).
     bool smilerToSwitch(float &tx, float &tz, float dt, bool blocked, float bx, float bz);

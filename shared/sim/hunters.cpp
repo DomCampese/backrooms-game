@@ -439,6 +439,8 @@ float Sim::loudestNoise(float &x, float &z) const {
     if (level == LEVEL_FUN && music.playing) noise *= MUSIC_MASK;   // the music covers footsteps
     if (filmLevel >= FILM_LOUD) noise *= FILM_MASK;                     // a loud scene covers them too
     else if (filmLevel >= 0 && filmLevel <= FILM_DARK) noise *= FILM_HUSH;   // and a quiet one carries them
+    if (!landmarks.empty() && landmarkDist < LANDMARK_MASK_R)           // so does a district's machine
+        noise *= LANDMARK_MASK[(int)landmarks[0].kind];
     if (deck.playing && TAPE_NOISE > noise) {
         noise = TAPE_NOISE;
         x = deck.carried ? px : deck.x;

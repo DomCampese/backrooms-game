@@ -63,19 +63,27 @@ const char *districtName(District d) {
 // The district centre nearest chunk (cx, cz), as its grid square and hash.
 // Each square's centre sits at a hashed point inside it, in sixteenths of a
 // chunk, so districts are irregular cells about DISTRICT_PITCH chunks across.
+// A district centre's position, in sixteenths of a chunk, from its grid
+// square's hash.
+static constexpr int DISTRICT_SUB = 16;
+static void districtCentre(int gx, int gz, uint32_t h, long long &px, long long &pz) {
+    px = (long long)gx * DISTRICT_PITCH * DISTRICT_SUB + (int)(h % (DISTRICT_PITCH * DISTRICT_SUB));
+    pz = (long long)gz * DISTRICT_PITCH * DISTRICT_SUB + (int)((h >> 12) % (DISTRICT_PITCH * DISTRICT_SUB));
+}
+
 static uint32_t nearestDistrict(int cx, int cz, uint32_t salt) {
     int gx = fdiv(cx, DISTRICT_PITCH), gz = fdiv(cz, DISTRICT_PITCH);
-    const int SUB = 16;
+    const int SUB = DISTRICT_SUB;
     int px = cx * SUB + SUB / 2, pz = cz * SUB + SUB / 2;
     uint32_t pick = 0;
     long long nearest = -1;
     for (int dz = -1; dz <= 1; dz++)
         for (int dx = -1; dx <= 1; dx++) {
             uint32_t h = ih(gx + dx, gz + dz, salt);
-            int ox = (int)(h % (DISTRICT_PITCH * SUB));
-            int oz = (int)((h >> 12) % (DISTRICT_PITCH * SUB));
-            long long ex = (long long)(gx + dx) * DISTRICT_PITCH * SUB + ox - px;
-            long long ez = (long long)(gz + dz) * DISTRICT_PITCH * SUB + oz - pz;
+            long long ox, oz;
+            districtCentre(gx + dx, gz + dz, h, ox, oz);
+            long long ex = ox - px;
+            long long ez = oz - pz;
             long long d2 = ex * ex + ez * ez;
             if (nearest < 0 || d2 < nearest) { nearest = d2; pick = h; }
         }
@@ -91,6 +99,34 @@ District World::district(int cx, int cz) const {
         w -= DISTRICT_WEIGHT[k];
     }
     return District::Offices;
+}
+
+bool World::landmarkCell(int cx, int cz, int &i, int &k) const {
+    if (level != 0 && level != 1 && level != LEVEL_FUN) return false;
+    uint32_t salt = sseed() ^ 0xD157u ^ ((uint32_t)level * 0x9E3779B1u) ^ (visit * 0x85EBCA6Bu);
+    const int gx = fdiv(cx, DISTRICT_PITCH), gz = fdiv(cz, DISTRICT_PITCH);
+    const uint32_t h = ih(gx, gz, salt);
+    long long px, pz;
+    districtCentre(gx, gz, h, px, pz);
+    // The centre's chunk, and whether this chunk is it.
+    const long long ccx = px >= 0 ? px / DISTRICT_SUB : -((-px + DISTRICT_SUB - 1) / DISTRICT_SUB);
+    const long long ccz = pz >= 0 ? pz / DISTRICT_SUB : -((-pz + DISTRICT_SUB - 1) / DISTRICT_SUB);
+    if (ccx != cx || ccz != cz) return false;
+    // A chunk belongs to the nearest centre measured from its own centre, so
+    // the chunk a centre lies in can, rarely, belong to a neighbour. That
+    // district then has no landmark.
+    if (nearestDistrict(cx, cz, salt) != h) return false;
+    i = (int)(px - (long long)cx * DISTRICT_SUB);
+    k = (int)(pz - (long long)cz * DISTRICT_SUB);
+    i = i < 2 ? 2 : i > CCELLS - 3 ? CCELLS - 3 : i;
+    k = k < 2 ? 2 : k > CCELLS - 3 ? CCELLS - 3 : k;
+    return true;
+}
+
+uint32_t World::districtId(int cx, int cz) const {
+    if (level != 0 && level != 1 && level != LEVEL_FUN) return 0;
+    uint32_t salt = sseed() ^ 0xD157u ^ ((uint32_t)level * 0x9E3779B1u) ^ (visit * 0x85EBCA6Bu);
+    return nearestDistrict(cx, cz, salt) | 1u;   // never 0
 }
 
 bool World::districtAlongX(int cx, int cz) const {
@@ -1083,6 +1119,13 @@ int World::gatherCellAABBs(int ci, int ck, AABB *out, int cap, int cnt, bool inc
                 float bx0, bz0, bx1, bz1;
                 slotBox(propRotAt(ci, ck), x0, z0, bx0, bz0, bx1, bz1);
                 out[cnt++] = { bx0, bz0, bx1, bz1, ey + SLOT_TOP };
+                break;
+            }
+            case PROP_LANDMARK: {
+                float bx0, bz0, bx1, bz1;
+                const uint8_t rb = propRotAt(ci, ck);
+                landmarkBox(rb, x0, z0, bx0, bz0, bx1, bz1);
+                out[cnt++] = { bx0, bz0, bx1, bz1, ey + LANDMARK_SHAPES[(int)landmarkKind(rb)].top };
                 break;
             }
             case PROP_VENDING: {   // wherever vendFootprint stood it

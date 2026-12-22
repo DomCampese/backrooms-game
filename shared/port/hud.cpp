@@ -654,6 +654,9 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         coverLine = sim.crouchCur >= Sim::AUDIENCE_CROUCH || sim.hidden ? "[ quiet scene · your steps carry ]"
                                                                         : "[ dark scene · the audience is turning · crouch ]";
         coverCol = { 220, 150, 120, 170 };
+    } else if (sim.landmarkLine()[0]) {   // a district's machine (landmarks.cpp): what its noise covers
+        coverLine = sim.landmarkLine();
+        coverCol = { 200, 196, 176, 150 };
     } else if (sim.inSmilerLight) {   // the Smiler will not come into the light
         coverLine = "[ in the light · it will not come in ]";
         coverCol = { 236, 224, 170, 190 };

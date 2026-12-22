@@ -739,6 +739,7 @@ ChunkLayout chunkLayout(World &w, int cx, int cz) {
         p.yaw = p.turn * PROP_TURN;
         p.againstWall = (d.propRot[i][kk] & PROP_AGAINST_WALL) != 0;
         p.snack = kind == PROP_VENDING && w.snackAt(gi, gk);
+        p.landmark = kind == PROP_LANDMARK ? landmarkKind(d.propRot[i][kk]) : District::Offices;
         p.hash = ih(gi, gk, seed ^ PROP_HASH_SALT);
         p.hash2 = ih(gi, gk, seed ^ 0xCAFEu);
         L.propAt[i][kk] = (int16_t)L.props.size();

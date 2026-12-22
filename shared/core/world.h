@@ -88,9 +88,12 @@ enum PropKind : uint8_t {
     // its turn (it faces -z, +x, +z, -x); the back's has the same turn plus
     // PROP_TRUCK_BACK. The cab's cell builds the whole truck.
     PROP_TRUCK,
+    // 20 a district's landmark machine (World::landmarkCell). propRot bits 4-5
+    // hold the district kind, which picks the machine (landmarkKind).
+    PROP_LANDMARK,
 };
 
-constexpr int PROP_KINDS = PROP_TRUCK + 1;
+constexpr int PROP_KINDS = PROP_LANDMARK + 1;
 constexpr uint8_t PROP_TRUCK_BACK = 8;
 
 // A prop's collision box, as offsets from its cell's min corner, and its top
@@ -125,6 +128,7 @@ constexpr PropShape PROP_SHAPES[PROP_KINDS] = {
     { true, 0.22f, 0.40f, 1.78f, 1.60f, 0.92f, false },   // PROP_CARD_TABLE: the felt
     { true, 0.40f, 0.10f, 1.60f, 1.90f, 0.55f, false },   // PROP_BED: the mattress
     { true, 0.12f, 0.12f, 1.88f, 1.88f, 2.30f, false },   // PROP_TRUCK: each half, the gap between them too narrow to pass
+    {},                                                    // PROP_LANDMARK: sized by its kind (landmarkBox)
 };
 // Where things lie on the Manila Room's table: its notes and its can, 2 mm
 // over the top (0.785) so they do not fight it for depth.
@@ -478,6 +482,32 @@ constexpr int DISTRICT_WEIGHT_SUM = 9;
 constexpr int HALL_COLUMN = 4;
 const char *districtName(District d);
 
+// A district's landmark: one machine near the district's centre that can be
+// heard across the district (docs/level-generation.md, slice 3). The kind of
+// machine is the district's: a teleprinter in the offices, a long-case clock
+// in the warren, an air handler in the corridors, a generator in a hall.
+// The machine stands in the middle of a 3 x 3 block cleared of walls,
+// pillars and props, so it can be walked round and seen from every side.
+constexpr int PROP_LANDMARK_SHIFT = 4;      // propRot bits 4-5: the District
+inline District landmarkKind(uint8_t rotByte) { return (District)((rotByte >> PROP_LANDMARK_SHIFT) & 3); }
+// Each machine's half-width across its front, half-depth and top, in metres.
+// The mesher builds to these and collision boxes them.
+struct LandmarkShape { float hw, hd, top; };
+constexpr LandmarkShape LANDMARK_SHAPES[(int)District::Count] = {
+    { 0.42f, 0.30f, 1.06f },   // Offices: a teleprinter on its stand
+    { 0.30f, 0.21f, 2.16f },   // Warren: a long-case clock
+    { 0.72f, 0.46f, 1.78f },   // Corridors: an air handler
+    { 0.88f, 0.52f, 1.46f },   // Hall: a generator (its beacon is not boxed)
+};
+// The box of a landmark in the cell whose min corner is (x0, z0), centred on
+// the cell and turned with it.
+inline void landmarkBox(uint8_t rotByte, float x0, float z0, float &bx0, float &bz0, float &bx1, float &bz1) {
+    const LandmarkShape &s = LANDMARK_SHAPES[(int)landmarkKind(rotByte)];
+    const bool across = (rotByte & 1) != 0;   // turned a quarter: its width runs along z
+    const float hx = across ? s.hd : s.hw, hz = across ? s.hw : s.hd;
+    bx0 = x0 + 1.0f - hx; bx1 = x0 + 1.0f + hx; bz0 = z0 + 1.0f - hz; bz1 = z0 + 1.0f + hz;
+}
+
 // A chunk of one storey, for the stale-geometry list.
 struct ChunkRef { int storey, cx, cz; };
 
@@ -531,6 +561,15 @@ struct World {
     // Which axis a Corridors district cuts its strips along: true for x.
     // One answer for the whole district, so the strips line up across chunks.
     bool districtAlongX(int cx, int cz) const;
+    // Which district chunk (cx, cz) belongs to, as its centre's hash: equal
+    // for two chunks in one district. 0 on levels without districts.
+    uint32_t districtId(int cx, int cz) const;
+    // The cell (chunk-local i, k) nearest the centre of the district whose
+    // centre lies in chunk (cx, cz), clamped into 2..13, if the chunk holds
+    // one and belongs to that district. The landmark pass stands the
+    // district's machine there or within a few cells. Only Levels 0, 1 and
+    // LEVEL FUN have districts.
+    bool landmarkCell(int cx, int cz, int &i, int &k) const;
     // The theater: chunk (cx, cz)'s auditorium, generating the chunk, or
     // false for a lobby or another level.
     bool auditorium(int cx, int cz, Auditorium &a);

@@ -248,6 +248,17 @@ AGENTS.md has the module map file by file.
   a warren (rooms of 4 m, short sightlines), corridors (parallel 4-6 m
   strips 26 m long) or a hall (open floor with a column every 8 m and
   more cartons). The district under you is shown on F3's debug line.
+- **District landmarks.** Each district has one machine near its middle,
+  standing in a small cleared space, and you can tell the districts apart
+  by its sound: a teleprinter chattering in the offices, a long-case clock
+  ticking (and striking every 30 s) in the warren, an air handler's fan in
+  the corridors, and a generator with a turning amber beacon in a hall. You
+  hear the nearest one out to 56 m, quieter through walls, so you can walk
+  toward it or away from it. Within 7 m its noise covers your footsteps
+  (the clock's does not), and you can hide by it as by a cabinet. Walking
+  into a new district names it on the note line.
+
+  <p align="center"><img src="docs/landmarks.png" width="720" alt="The four landmark machines on Level 0: a teleprinter, a long-case clock, an air handler and a generator"></p>
 - **Storeys.** Level 0 is a stack of floors 4.32 m apart, joined by enclosed
   stairwells, straight flights through openings in the ceiling, and
   double-height halls with railings on the floor above. Each floor is its own

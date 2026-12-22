@@ -1466,7 +1466,7 @@ cell 3,10 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 1 0..3 buried 0 void 0 
 cell 3,11 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 4 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
 cell 3,12 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111 W wall 1 0..3 buried 0 void 0 floor 0 0 ceil 3 3 has 1111
 cell 3,13 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 4 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111
-cell 3,14 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
+cell 3,14 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111
 cell 4,1 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111
 cell 4,2 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 2 void 0 floor 0 0 ceil 3 3 has 1111
 cell 4,4 floor 4 y 0 ceiling 1 3 pool 0 pillar 0 N wall 6 0..3 buried 0 void 2 floor 0 0 ceil 3 3 has 1011 W wall 0 0..3 buried 0 void 3 floor 0 0 ceil 3 3 has 0011
@@ -1475,7 +1475,6 @@ cell 4,6 floor 4 y 0 ceiling 1 3 pool 0 pillar 0 N wall 0 0..3 buried 0 void 3 f
 cell 4,7 floor 4 y 0 ceiling 1 3 pool 0 pillar 0 N wall 0 0..3 buried 0 void 3 floor 0 0 ceil 3 3 has 0011 W wall 0 0..3 buried 0 void 3 floor 0 0 ceil 3 3 has 0011
 cell 4,8 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 6 0..3 buried 0 void 1 floor 0 0 ceil 3 3 has 0111
 cell 4,12 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 4 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
-cell 4,14 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111
 cell 5,1 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 4 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111 W wall 1 0..3 buried 0 void 0 floor 0 0 ceil 3 3 has 1111
 cell 5,2 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
 cell 5,4 floor 4 y 0 ceiling 1 3 pool 0 pillar 0 N wall 6 0..3 buried 0 void 2 floor 0 0 ceil 3 3 has 1011 W wall 6 0..3 buried 0 void 3 floor 0 0 ceil 3 3 has 0011
@@ -1484,10 +1483,8 @@ cell 5,6 floor 4 y 0 ceiling 1 3 pool 0 pillar 0 N wall 0 0..3 buried 0 void 3 f
 cell 5,7 floor 4 y 0 ceiling 1 3 pool 0 pillar 0 N wall 0 0..3 buried 0 void 3 floor 0 0 ceil 3 3 has 0011 W wall 6 0..3 buried 0 void 3 floor 0 0 ceil 3 3 has 0011
 cell 5,8 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 0 0..3 buried 0 void 1 floor 0 0 ceil 3 3 has 0111
 cell 5,10 floor 0 y 0 ceiling 1 3 pool 0 pillar 1 W wall 1 0..3 buried 0 void 0 floor 0 0 ceil 3 3 has 1111
-cell 5,11 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 4 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
-cell 5,12 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 2 void 0 floor 0 0 ceil 3 3 has 1111 W wall 1 0..3 buried 0 void 0 floor 0 0 ceil 3 3 has 1111
-cell 5,13 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 4 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111
-cell 5,14 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 4 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
+cell 5,11 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 4 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111
+cell 5,12 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 2 void 0 floor 0 0 ceil 3 3 has 1111
 cell 6,1 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 2 void 0 floor 0 0 ceil 3 3 has 1111
 cell 6,2 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
 cell 6,4 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 1 0..3 buried 2 void 1 floor 0 0 ceil 3 3 has 0111
@@ -1495,7 +1492,6 @@ cell 6,5 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 1 0..3 buried 3 void 1 f
 cell 6,6 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 1 0..3 buried 3 void 1 floor 0 0 ceil 3 3 has 0111
 cell 6,7 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 1 0..3 buried 1 void 1 floor 0 0 ceil 3 3 has 0111
 cell 6,12 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
-cell 6,14 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 2 void 0 floor 0 0 ceil 3 3 has 1111
 cell 7,1 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
 cell 7,2 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111
 cell 7,3 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 4 0..3 buried 2 void 0 floor 0 0 ceil 3 3 has 1111
@@ -1507,7 +1503,7 @@ cell 7,8 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 0 void 0 f
 cell 7,9 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 4 0..3 buried 2 void 0 floor 0 0 ceil 3 3 has 1111
 cell 7,12 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111 W wall 4 0..3 buried 2 void 0 floor 0 0 ceil 3 3 has 1111
 cell 7,13 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 1 0..3 buried 0 void 0 floor 0 0 ceil 3 3 has 1111
-cell 7,14 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
+cell 7,14 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 2 void 0 floor 0 0 ceil 3 3 has 1111
 cell 8,0 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 1 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
 cell 8,1 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111 W wall 1 0..3 buried 1 void 0 floor 0 0 ceil 3 3 has 1111
 cell 8,2 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 4 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111 W wall 4 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
@@ -1601,7 +1597,7 @@ cell 14,15 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 0 -0.400000006..3 buri
 cell 15,5 floor 0 y 0 ceiling 1 3 pool 0 pillar 1
 cell 15,6 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 N wall 1 0..3 buried 3 void 0 floor 0 0 ceil 3 3 has 1111
 cell 15,14 floor 0 y 0 ceiling 1 3 pool 0 pillar 0 W wall 0 -0.400000006..3 buried 0 void 0 floor -0.400000006 0 ceil 3 3 has 1111
-cells hash=cc773bd499daf7e2 plain=85
+cells hash=5ca0179c60da4842 plain=89
 riser cell 14,14 28 -4 -> 30 -4 y -0.400000006..0 facing 0 1
 riser cell 14,14 28 -2 -> 30 -2 y -0.400000006..0 facing 0 -1
 riser cell 14,14 28 -4 -> 28 -2 y -0.400000006..0 facing 1 0
@@ -1757,7 +1753,7 @@ cell 1,1 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 4 0..4.19999981
 cell 1,2 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 W wall 4 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 1,3 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 W wall 1 0..4.19999981 buried 0 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 1,4 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 W wall 4 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
-cell 1,5 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 2 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111 W wall 1 0..4.19999981 buried 2 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
+cell 1,5 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 W wall 1 0..4.19999981 buried 2 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 1,6 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 W wall 1 0..4.19999981 buried 1 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 1,7 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 W wall 4 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 1,8 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 0 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111 W wall 1 0..4.19999981 buried 2 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
@@ -1768,20 +1764,18 @@ cell 1,12 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 1 W wall 1 0..4.1999998
 cell 1,13 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 W wall 1 0..4.19999981 buried 1 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 1,14 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 2 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 2,1 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 2 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
-cell 2,5 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 2,8 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 4 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 2,10 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 1
 cell 2,11 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 4 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 2,14 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 1 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 2,15 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 1
 cell 3,1 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
-cell 3,5 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 1 N wall 1 0..4.19999981 buried 1 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 3,8 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 0 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 3,11 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 0 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 3,13 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 2 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 3,14 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 4 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 4,1 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
-cell 4,5 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 4 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
+cell 4,5 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 4 0..4.19999981 buried 2 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 4,8 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 4 0..4.19999981 buried 1 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 4,11 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 4 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 4,13 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 glass 1 N wall 1 0..4.19999981 buried 3 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
@@ -1887,7 +1881,7 @@ cell 14,12 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 W wall 1 0..4.199999
 cell 14,13 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 W wall 1 0..4.19999981 buried 1 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
 cell 15,7 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 1
 cell 15,9 floor 0 y 0 ceiling 1 4.19999981 pool 0 pillar 0 N wall 1 0..4.19999981 buried 1 void 0 floor 0 0 ceil 4.19999981 4.19999981 has 1111
-cells hash=6c01092779aeac38 plain=119
+cells hash=f29c7e253cb9acf7 plain=121
 ceiling 1280 -1184 .. 1312 -1152 y 4.19999981
 
 chunk L1 v1 s0 (0,0) floorplan: 6 risers, 6 lips, 5 ceiling rects, 6 soffits, 0 flights, 0 arches

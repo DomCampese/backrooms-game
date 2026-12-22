@@ -821,6 +821,102 @@ void sceneDraws(Sim &sim, const FrameLight &light, float now, std::vector<SceneD
         }
         if (sim.moths.mode != Sim::MothMode::Off) swarm(sim.moths.pos, sim.moths.gx, sim.moths.gz, true, false);
     }
+    // The districts' landmark machines (Sim::landmarks): their moving parts,
+    // on the bodies the mesher built (addProp's PROP_LANDMARK), in the same
+    // turned frame: local -z is the front. The teleprinter's head steps
+    // along its slot ten characters a second and returns; the clock's
+    // pendulum beats once a second with its second hand; the fan turns
+    // three times a second; the generator's amber beacon sweeps a beam round
+    // and its stack puffs smoke. Lamps and the beacon are additive and lit
+    // by nothing, so they show in a blackout: the machines have their own
+    // power.
+    for (const Sim::Landmark &m : sim.landmarks) {
+        if ((m.x - sim.px) * (m.x - sim.px) + (m.z - sim.pz) * (m.z - sim.pz) > Sim::LANDMARK_DRAW * Sim::LANDMARK_DRAW) continue;
+        const float ca = cosf(m.yaw), sa = sinf(m.yaw);
+        auto at = [&](float ox, float y, float oz) {
+            return Vec3{ m.x + ox * ca - oz * sa, m.floorY + y, m.z + ox * sa + oz * ca };
+        };
+        const Vec3 side{ ca, 0, sa };   // local +x
+        const float lum = propLum(m.x, m.floorY + 1.0f, m.z);
+        auto glow = [&](Vec3 p, float size, Rgba col) {
+            Shape g = billboardWhole(ShapeTex::Particle, p, size, col);
+            g.additive = true;
+            put(out, g);
+        };
+        switch (m.kind) {
+        case District::Offices: {
+            // Ten steps a second across 0.56 m, a line every 5.6 s.
+            const float line = fmodf(now, 5.6f), step = floorf(fminf(line, 5.0f) * 10.0f) / 50.0f;
+            const Vec3 head = at(-0.28f + 0.56f * step, 1.005f, -0.11f);
+            put(out, cube(head, 0.045f, 0.03f, 0.045f, lit({ 60, 58, 54, 255 }, lum)));
+            glow(at(0.32f, 0.915f, -0.14f), 0.08f, { 120, 255, 150, 200 });
+            break;
+        }
+        case District::Warren: {
+            // The pendulum: 0.72 m of brass rod from a pivot behind the hood,
+            // swinging 7 degrees each side, at the end of a beat each second.
+            const float th = 0.12f * sinf(3.14159265f * now);
+            const Vec3 pivot = at(0, 1.33f, -0.192f);
+            const Vec3 down = add(scale(side, sinf(th)), Vec3{ 0, -cosf(th), 0 });
+            const Vec3 bob = add(pivot, scale(down, 0.72f));
+            const Rgba brass = lit({ 196, 160, 80, 255 }, lum);
+            const Vec3 nrm{ sa, 0, -ca };   // local -z: out of the dial
+            put(out, cylinderEx(pivot, bob, 0.006f, 0.006f, 6, brass));
+            put(out, cylinderEx(add(bob, scale(nrm, -0.004f)), add(bob, scale(nrm, 0.004f)), 0.07f, 0.07f, 16, brass));
+            // Hands, 3 mm in front of the dial: the second hand ticks.
+            const Vec3 dial = at(0, 1.72f, -0.216f);
+            auto hand = [&](float turns, float len, float r, Rgba col, float off) {
+                const float a = TAU * turns;
+                const Vec3 dir = add(scale(side, -sinf(a)), Vec3{ 0, cosf(a), 0 });
+                const Vec3 base = add(dial, scale(nrm, off));
+                put(out, cylinderEx(base, add(base, scale(dir, len)), r, r * 0.5f, 4, col));
+            };
+            const Rgba black = lit({ 24, 20, 18, 255 }, lum);
+            hand(now / 43200.0f + 0.3f, 0.09f, 0.007f, black, 0.003f);
+            hand(now / 3600.0f + 0.6f, 0.14f, 0.005f, black, 0.006f);
+            hand(floorf(now) / 60.0f, 0.15f, 0.002f, lit({ 150, 30, 24, 255 }, lum), 0.009f);
+            break;
+        }
+        case District::Corridors: {
+            // Six blades 0.40 m long behind the grille, three turns a second.
+            const Vec3 hub = at(-0.10f, 0.80f, -0.478f);
+            const Rgba blade = lit({ 150, 156, 154, 255 }, lum);
+            for (int b = 0; b < 6; b++) {
+                const float a = TAU * (b / 6.0f + 3.0f * now);
+                const Vec3 dir = add(scale(side, cosf(a)), Vec3{ 0, sinf(a), 0 });
+                put(out, cylinderEx(add(hub, scale(dir, 0.05f)), add(hub, scale(dir, 0.40f)), 0.035f, 0.055f, 4, blade));
+            }
+            put(out, sphere(hub, 0.06f, lit({ 60, 62, 64, 255 }, lum)));
+            glow(at(0.56f, 0.835f, -0.49f), 0.07f, { 140, 200, 255, 220 });
+            break;
+        }
+        case District::Hall:
+        default: {
+            // The beacon: an amber dome, and a beam 1.4 m long turning once
+            // every 1.2 s, writing no depth.
+            const Vec3 top = at(0.56f, 1.29f, 0);
+            put(out, sphere(top, 0.065f, { 255, 170, 40, 255 }));
+            const float a = TAU * now / 1.2f;
+            Shape beam = cylinderEx(top, add(top, { cosf(a) * 1.4f, 0, sinf(a) * 1.4f }), 0.03f, 0.32f, 12, { 255, 160, 40, 20 });
+            beam.depthWrite = false;
+            put(out, beam);
+            glow(top, 0.30f + 0.10f * fmaxf(0.0f, sinf(a * 2.0f)), { 255, 150, 40, 170 });
+            glow(at(0.48f, 0.965f, -0.48f), 0.05f, { 120, 255, 120, 200 });
+            glow(at(0.60f, 0.965f, -0.48f), 0.05f, { 255, 80, 50, 200 });
+            // Exhaust: four puffs rising 1.2 m over 2 s from the stack, growing
+            // and fading.
+            for (int p = 0; p < 4; p++) {
+                const float u = fmodf(now * 0.5f + p * 0.25f, 1.0f);
+                const Vec3 c = add(at(-0.36f, 1.66f, 0.26f), { 0.15f * u, 1.2f * u, 0.05f * u });
+                Shape puff = billboardWhole(ShapeTex::Particle, c, 0.12f + 0.4f * u,
+                                            lit({ 90, 90, 92, (unsigned char)(120 * (1.0f - u)) }, lum));
+                puff.depthWrite = false;
+                put(out, puff);
+            }
+            break;
+        }
+        }
+    }
     if (sim.level == CASINO && !sim.inMenu) {
         // The casino's security cameras (Sim::cams, cameras.cpp): a 3 cm stem
         // from the ceiling, a smoked dome 0.26 m across, and a housing and
