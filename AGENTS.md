@@ -3483,6 +3483,52 @@ A revolver round that reaches a ceiling fitting breaks it
   digest. walk-l0-l2.trace fires no round at a fitting and replays
   unchanged.
 
+# Ambient occlusion (December 2026)
+
+The post pass darkens corners and contacts from the scene's depth
+(`ambientOcclusion` in `POST_FS`, web/src/shaders.cpp; `loadSceneTarget`,
+web/src/game.cpp).
+
+- **The scene target's depth is a texture.** `LoadRenderTexture` gives a
+  depth renderbuffer, which no shader can read, so `loadSceneTarget` builds
+  the framebuffer itself. On the web it makes the depth texture with raw GL
+  as `GL_DEPTH_COMPONENT24`: raylib 5.5's `rlLoadTextureDepth` passes the
+  unsized `GL_DEPTH_COMPONENT` on WebGL. If the framebuffer is incomplete it
+  falls back to `LoadRenderTexture` with a warning, and `sceneDepth` false
+  sets `uAo` to 0. Native builds use `rlLoadTextureDepth`.
+- **The depth is bound with `SetShaderValueTexture` after `BeginShaderMode`**,
+  for the one `DrawTextureRec`. A batch draw binds it; `DrawMesh` would not.
+- **A depth sample is turned back into a view-space point** with the near
+  and far planes (`rlGetCullDistanceNear/Far`: 0.01-1000 on raylib 5.5, the
+  web; 0.05-4000 on the sandbox's 6.x) and the half-angles of the scene
+  camera's FOV (`sceneFovY`, set in `renderScene`). There is one projection
+  for the whole scene pass, viewmodels included. A pass drawn with another
+  projection would need its own linearisation.
+- **The rule**: eight taps on a golden-angle spiral within `AO_R` (0.75 m)
+  of the point, turned per pixel by interleaved gradient noise; each tap
+  counts by the cosine of its direction above the point's surface, less
+  `AO_BIAS` (0.12), fading out by `AO_R`. So a flat surface occludes
+  nothing however it is seen. The normal comes from the neighbour on each
+  axis nearer in depth, so a silhouette's normal is its own side's. The
+  result is averaged over each 2 x 2 quad with `dFdx`/`dFdy`.
+- **Viewmodels are left out both ways**: a point nearer than `AO_NEAR`
+  (0.36 m; they sit inside 0.34 m) is neither shaded nor counted as a tap,
+  or the gun would put a dark halo on the wall behind it.
+- **Bright pixels keep their brightness** (`smoothstep(0.80, 0.97)` of the
+  largest channel), so tubes, lamps and exit signs are not dimmed at their
+  edges. It fades out from 20 to `AO_FAR` (34 m), inside the fog, and the
+  sky (depth 1) is skipped.
+- **Billboards write depth over their whole quad**, so a sprite within 0.75 m
+  of a wall would darken a rectangle of it. At the distances the hunters
+  stand it did not show in captures; if it does, draw the sprites after the
+  depth the post pass reads, or discard their transparent texels.
+- **Strength** is `AO_STRENGTH` (0.85, render.cpp). Twelve taps looked the
+  same as eight and cost 13% of a software-rendered frame against 3%.
+- Mean luma in captures falls 1-2% on Levels 0, 1, 2 and 94 and about 4.5% on
+  LEVEL FUN, whose dark ceilings meet many walls. A LEVEL FUN capture at frame
+  80 can land after the Partygoer spawns, and his dark area dims the room by
+  15%; compare at frame 40.
+
 # District landmarks (December 2026)
 
 Each district on Levels 0, 1 and LEVEL FUN has one machine near its centre,
