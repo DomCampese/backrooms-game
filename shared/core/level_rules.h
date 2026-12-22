@@ -51,6 +51,8 @@ inline constexpr LevelRules LEVEL_RULES[NLEVELS] = {
     { 3.0f,  8.0f, 3.3f,  "LEVEL 94 · MOTION",        1.0f,  0.0f,  0.0f,  Footing::Grass,    Distant::None },
 };
 
+// The Poolrooms: tiled halls and pools, no hunter.
+constexpr int POOLROOMS = 2;
 // The party level, with balloons, confetti and the Partygoer.
 constexpr int LEVEL_FUN = 3;
 // The level whose chunks World::generate fills with auditoriums.

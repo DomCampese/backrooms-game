@@ -28,9 +28,9 @@ plan (docs/run-structure.md) is finished; this one follows it.
 
 | slice | what | status |
 |---|---|---|
-| 1 | **Districts.** Regions of about 3 x 3 chunks that share a room template, so the layout changes as the player walks. | this PR |
-| 2 | **Passes as a list.** `World::generate` split into named passes per level, run from a table, each documenting what it reads and writes. The fix-up passes (door thinning, the second Manila stamp) become rules of the passes that caused them where they can. Checked byte-identical against the contract goldens. | next |
-| 3 | **District landmarks.** One feature per district that can be seen or heard from inside it (an atrium, a lit hall, a machine room), so a player can tell which district they are in and find their way back. | later |
+| 1 | **Districts.** Regions of about 3 x 3 chunks that share a room template, so the layout changes as the player walks. | #262 |
+| 2 | **Passes as a list.** `World::generate` split into named passes per level, run from a table, each documenting what it reads and writes. The fix-up passes (door thinning, the second Manila stamp) become rules of the passes that caused them where they can. Checked byte-identical against the contract goldens. | this PR |
+| 3 | **District landmarks.** One feature per district that can be seen or heard from inside it (an atrium, a lit hall, a machine room), so a player can tell which district they are in and find their way back. | next |
 | 4 | **Districts and the way on.** The way on (`Sim::updateWayOn`) prefers an exit in a district other than the arrival one, so crossing a district is part of every level. | later |
 
 ## Slice 1: districts
@@ -68,3 +68,56 @@ plan (docs/run-structure.md) is finished; this one follows it.
   puts a fitting corner within 0.2 m of every cell's pillar footprint, so
   no column cell is clear of one; any pillar on Level 0 already did this.
 - **F3's debug line names the district** under the player.
+
+## Slice 2: passes as a list
+
+- **`World::generate` runs `GEN_PASSES`** (shared/core/generate.cpp), a
+  table of a name, a mask of the levels the pass runs on, and a `ChunkGen`
+  member. Each pass has a comment saying what it reads and writes. The
+  table, in order:
+
+  | pass | levels | what |
+  |---|---|---|
+  | clear | all | zero every per-cell array |
+  | wall runs | all | random runs of wall; picks the plaza and the district |
+  | rooms | all | the BSP, the patch's outer wall, the ring corridor |
+  | seam baffles | all but 2 | walls across the ring with paired entrances |
+  | pillars | all | random pillars; a Hall district's column grid |
+  | props | all | loose furniture (a count of 0 off Levels 0, 1 and LEVEL FUN) |
+  | poolrooms | 2 | the grand hall or the arched cross |
+  | casino | 5 | the gaming floor |
+  | hills and houses | 94 | `furnishMotion` |
+  | theater | 4 | an auditorium, its walls protected, or a lobby |
+  | floor drops | 0, 1 | lounges, docks, atria |
+  | storeys | all | stairwells, flights and atria |
+  | open sky | 94 | `VF_OPENUP` outside the houses |
+  | manila room | 0 | the room, its solid walls protected |
+  | connectivity | all | doorways across separate regions; seam doorways |
+  | door thinning | all | one of each adjacent pair of doorways closed or moved |
+  | locked door | all but 2 and 94 | the lock and its key |
+  | exit | all | one chunk in 16 (4 theater, 8 Level 94) |
+  | vending turn | all | machines turned against a wall |
+  | pool doorways | 2 | doorways to plain gaps |
+  | spawn room | all but 2 and 94 | chunk (0, 0) cleared |
+  | pool landing | 2 | chunk (0, 0)'s dry landing |
+  | step relax | all but 2 and 4 | every step within `MAX_STEP` |
+
+- **The wall runs, rooms, pillars and props still run on the levels that
+  clear them** (2, 4, 5, 94). They draw from the chunk's one `Rng`, and the
+  connectivity and locked-door passes draw after them; dropping them would
+  move every seam doorway and lock on those levels.
+- **Fix-up passes.** The second Manila Room stamp is gone: the first stamp
+  protects the room's solid walls, so no later pass puts a doorway in them.
+  Over 248,172 Manila chunks the second stamp had changed none. The
+  auditorium's protection moved into the theater pass, now that `prot` is
+  cleared once at the start instead of by the storeys pass. Door thinning
+  stays a pass: the three passes that cut doorways cannot see each other's
+  cuts until all three have run.
+- **Checked byte-identical**: every field of 82,350 chunks (all 7 levels,
+  visits 0-2, seeds 1337, 7 and 99, storeys -2 to 2 on Levels 0 and 94, with
+  and without `BACKROOMS_EXITS` and `BACKROOMS_MANILA`) hashed the same as on
+  #262's branch, apart from the Manila Room's `prot` bits. The contract
+  goldens, walk-l0-l2.trace and mapdump's output for Levels 0, 1 and LEVEL FUN
+  are unchanged. Generation time is the same within noise (1.9-2.1 s
+  for the 82,350 chunks either way).
+

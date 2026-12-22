@@ -68,8 +68,8 @@ with a concession counter (`PROP_CONCESSION`), columns, benches and plants.
 The hunter is a Smiler. It is not from the Backrooms wiki, so CREDITS.md has
 no row for it.
 
-- **An auditorium is decided in core** (`World::generate`, the
-  `level == THEATER` block). `audCell(dir, u, v)` maps its cells: u across,
+- **An auditorium is decided in core** (the `theater` pass,
+  shared/core/generate.cpp). `audCell(dir, u, v)` maps its cells: u across,
   v back from the screen. `audElev(v)` is the floor: rows rise 3 dm each
   toward the back, so the back aisle is at 0 and the front 3 m down. A sunken
   cell keeps the room's ceiling, so the ceiling stays flat at 5 m. Seats are
@@ -82,10 +82,11 @@ no row for it.
   `MAX_STEP` by construction; the regression checks every open edge.
 - **An auditorium's outer wall is protected (`ChunkData::prot`)**, so the
   connectivity, door, lock and exit passes leave it alone. A door or exit at
-  the front of the room would open 3 m above its floor. The marking is after
-  the storeys pass, because that pass clears `prot`; marked before it, every
-  auditorium got doors and exits in its front wall and the regression's step
-  check failed. Exits only form in lobbies, so a lobby tries four times as
+  the front of the room would open 3 m above its floor. The `theater` pass
+  marks it as it builds the walls; `prot` is cleared once, in the `clear`
+  pass. (When the storeys pass cleared `prot` itself, marking before it lost
+  the marks, and every auditorium got doors and exits in its front wall.)
+  Exits only form in lobbies, so a lobby tries four times as
   often (5 in mapdump's 129-cell sample, as on other levels).
 - **A seat row's collision box fills the back of its cell** (`seatBox`,
   `SEAT_FRONT`..`SEAT_BACK`): a body walks the legroom along the row and is
@@ -1168,7 +1169,7 @@ core/world.h; slice 1 of docs/level-generation.md, which has the numbers).
   the 3 x 3 round the chunk's square. Do not read a neighbouring chunk to
   decide it.
 - **Offices is the old template and must stay byte-identical.**
-  `World::generate` reads the district after the draws the old template
+  The `wall runs` pass reads the district after the draws the old template
   made, and only the other kinds draw more. A change to the Offices path
   changes every golden line of Levels 0, 1 and LEVEL FUN.
 - **Warren** cuts rooms to 2 cells (`MINR` 2, none left whole),
@@ -1184,6 +1185,49 @@ core/world.h; slice 1 of docs/level-generation.md, which has the numbers).
   walk-l0-l2.trace was re-recorded: at seed 1337 the chunks it walks on
   Level 0 are not Offices, so its audio digest first differed at frame 26.
 - F3's debug line names the district under the player.
+
+# Generator passes (December 2026)
+
+`World::generate` runs the passes in `GEN_PASSES` (shared/core/generate.cpp;
+slice 2 of docs/level-generation.md). Each pass is a `ChunkGen` member with a
+comment saying what it reads and writes. The split was checked
+byte-identical: every field of 82,350 chunks (7 levels, 3 visits, seeds
+1337, 7 and 99, storeys -2 to 2 on Levels 0 and 94, `exitTest` and
+`manilaTest`) hashed the same before and after, apart from the Manila Room's
+`prot` bits (next to last bullet). Swapping two passes in the table changed
+137 of the 270 hashed sets.
+
+- **A new pass is a row in `GEN_PASSES`**, with its levels as a mask
+  (`ON(level)`, `ALL`). A condition on the level goes in the mask; any other
+  condition (a plaza, the district, the storey, chunk (0, 0)) goes in the
+  pass. Do not add a `level == ...` branch to a pass that runs on all levels.
+- **Order is part of the output.** The passes share one `Rng`, and the
+  connectivity and locked-door passes draw from it last. A pass that draws
+  moves every draw after it, so a new pass that needs random numbers seeds
+  its own `Rng` from a hash of the chunk (as the Poolrooms' quarters do)
+  unless it is meant to change the layout.
+- **Some passes run where their output is thrown away.** The wall runs,
+  rooms, pillars and props run on the Poolrooms, the theater, the casino and
+  Level 94, and those levels' own passes clear what they made. Their draws
+  keep the seam doorways and the lock where they have always been; taking
+  those levels out of the masks changes every one of their chunks.
+- **`ChunkGen` copies `level`, `qs`, `visit` and `exitTest` from the World**
+  and forwards `sseed()` and `district()`, so a pass body reads them as the
+  one function did. Call other World members through `world.`.
+- **`prot`, `vflag` and `vfeat` are cleared once, in `clear`.** The storeys
+  pass used to clear them, so the theater could only protect its walls after
+  it; now the `theater` pass protects them as it builds them.
+- **The Manila Room is stamped once and its solid walls protected**, in place
+  of a second stamp after the exit. Its four doorways are not protected: the
+  locked-door pass builds its list of doorways from unprotected edges, so
+  protecting them changes which door it draws. Over 248,172 Manila chunks
+  (seeds 1-400, visits 0-2, storeys -2 to 2) the second stamp changed none.
+  `prot` is read outside the generator only by `World::edgeProtected`, which
+  the way on's edge test calls, and that test already refuses an edge with
+  the Manila Room on either side.
+- **Door thinning stays a pass.** The three passes that cut doorways (wall
+  runs, rooms, connectivity) cannot see where the others will cut, so the
+  adjacent pairs they leave are only known once all three have run.
 
 # Arrival states (December 2026)
 
@@ -2347,9 +2391,12 @@ the 2002 photograph (CREDITS.md).
   every tear edge and draws lines.
 - **The Manila Room.**
   - One chunk in `MANILA_RATE`, never within one chunk of spawn.
-  - `generate()` stamps it before the connectivity flood and again at the
-    end, so door thinning, the locked door and the exit pass cannot move its
-    four doors.
+  - The `manila room` pass stamps it before the connectivity flood and
+    protects its solid walls (`prot`), so connectivity, door thinning and the
+    exit put no doorway in them. Its four doorways are not protected: the
+    locked-door pass skips them itself, and protected they would leave its
+    list of doorways and change which door it draws. It used to be stamped
+    again at the end instead; over 248,172 Manila chunks that changed none.
   - The table is anchored on room cell (7,7) but built on that cell's far
     corner, so `Sim::pickupSpot` offsets the can; the render and the pickup
     test both go through it.
@@ -2557,7 +2604,8 @@ build's, in `web/src/`.
 | `game.{h,cpp}` | the platform: window, assets, input into an `InputFrame`, chunk streaming, the occupancy grid; `Game::tick` |
 | `game_audio.{h,cpp}` | every `Sound`/`Music` handle and the synth; plays the sim's `AudioEvent`s in order |
 | `render.cpp` | 3D scene, viewmodels, HUD, overlays, drawn from `sim` |
-| `core/world.{h,cpp}` | the infinite maze: chunk generation, storeys, collision, line of sight, pathfinding, occupancy grid. `WallKind` / `PropKind` name the codes stored per cell. No raylib |
+| `core/generate.cpp` | chunk generation: `World::generate` runs the passes in `GEN_PASSES`, each a `ChunkGen` member that says what it reads and writes |
+| `core/world.{h,cpp}` | the infinite maze: storeys, collision, line of sight, pathfinding, occupancy grid. `WallKind` / `PropKind` name the codes stored per cell. No raylib |
 | `core/level_rules.h` | per-level rules: wall height, light pitch, storey pitch, name, which tubes work, exits, floor material, distant sound; `THEATER`, `CASINO`, `MOTION` |
 | `core/layout.{h,cpp}` | `ChunkLayout`: a chunk's props, fixtures, light fittings and openings, decided from the seed |
 | `core/floorplan.{h,cpp}` | `ChunkFloorplan`: a chunk's floors, walls, risers, ceilings, soffits, flights and arches |
@@ -2909,7 +2957,7 @@ Level 1. The hunter is a Smiler. The casino is not from the Backrooms wiki,
 so CREDITS.md has no row for it.
 
 - **Every chunk's room patch is one gaming floor** (`furnishCasino`,
-  core/world.cpp). The patch is cleared inside its outer wall
+  core/generate.cpp). The patch is cleared inside its outer wall
   (`clearPatch`, shared with the theater), which keeps the doors the room
   pass cut in it. Banks of `PROP_SLOTS` stand in pairs of rows back to back
   at chunk-local z = `CASINO_BANKS` and z + 1, split by the middle aisle at
@@ -3450,7 +3498,8 @@ and the Animation at night.
   upstairs), and `visibleChunks` considers the other storey in every chunk
   round the view. Without it, a tall house's upper floor and roof were drawn
   only from inside its stairwell.
-- **The sky is `VF_OPENUP` without `VF_KEEP`**, set after the storeys pass
+- **The sky is `VF_OPENUP` without `VF_KEEP`**, set by the `open sky` pass
+  after the storeys pass
   on every cell outside a house. A stairwell's own cells are open above too,
   but the stamp marks them and their margin `VF_KEEP`, so `openSky` and
   `indoors` tell them apart. `ceilY` on a sky cell is its own floor plus
