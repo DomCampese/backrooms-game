@@ -453,6 +453,37 @@ struct Sim {
     static constexpr float STALK_SPEED = 1.5f;
     static constexpr float STALK_WATCH_COS = 0.64f;
     static constexpr float STALK_TIME = 35.0f;
+    // The ambush (Sim::planAmbush, ambush.cpp). A stalker AMBUSH_MIN_D to
+    // AMBUSH_MAX_D m from a player who keeps moving (their velocity, smoothed
+    // over about 1 s, over AMBUSH_MOVING m/s) and not ahead of them (his
+    // bearing within AMBUSH_BEHIND_COS of their heading) looks every
+    // AMBUSH_SCAN s for a way round. The route ahead is the shortest path
+    // (over `canStep`, within AMBUSH_CELLS cells of the player) to the cell
+    // nearest the point AMBUSH_LOOK m along their heading. His way there is a
+    // breadth-first search over `canStep` from his cell, within AMBUSH_CELLS
+    // cells of it, through cells the player cannot see and more than
+    // AMBUSH_CLEAR m from them. The goal is a cell beside the route (or,
+    // failing that, on it) that he reaches at AMBUSH_SPEED at least
+    // AMBUSH_MARGIN s before the player at their speed. He runs it unseen
+    // (a player watching still holds him) and waits there for AMBUSH_WAIT s.
+    // A player who comes within AMBUSH_SPRING m of him there in line of sight
+    // starts the chase. A player who goes AMBUSH_DRIFT m farther from the
+    // goal than they were at the plan, or AMBUSH_MAX_D m from him, ends it.
+    // Then AMBUSH_REST s before the next.
+    static constexpr float AMBUSH_MIN_D = 6.0f, AMBUSH_MAX_D = 30.0f;
+    static constexpr float AMBUSH_MOVING = 1.4f;
+    static constexpr float AMBUSH_BEHIND_COS = 0.3f;
+    static constexpr float AMBUSH_SCAN = 0.5f;
+    static constexpr float AMBUSH_LOOK = 34.0f;
+    static constexpr int AMBUSH_CELLS = 18;
+    static constexpr float AMBUSH_CLEAR = 5.0f;
+    static constexpr float AMBUSH_SPEED = 6.0f;
+    static constexpr float AMBUSH_MARGIN = 1.5f;
+    static constexpr float AMBUSH_WAIT = 14.0f;
+    static constexpr float AMBUSH_SPRING = 5.0f;
+    static constexpr float AMBUSH_DRIFT = 8.0f;
+    static constexpr float AMBUSH_REST = 20.0f;
+    static constexpr int AMBUSH_PATH_MAX = 48;
     static constexpr float SEARCH_STEP_MIN = 3.0f, SEARCH_STEP_MAX = 7.0f;
     static constexpr float SEARCH_TIME = 10.0f;
     // Searching, he first walks to the cover (hideSpotAt) within SEARCH_COVER_R m
@@ -915,6 +946,16 @@ struct Sim {
     // ---- the run
     int level = 0;
     Entity ent;
+    // The stalker's ambush (ambush.cpp): the cells of his way round and its
+    // clocks.
+    struct Ambush {
+        bool active = false, waiting = false;
+        int n = 0, next = 0;                 // path cells, and the one he is walking to
+        int pi[AMBUSH_PATH_MAX] = {}, pk[AMBUSH_PATH_MAX] = {};
+        float goalD = 0;                     // the player's distance to his goal at the plan
+        float waitT = 0, scanT = 0, restT = 0;
+    } ambush;
+    float trackVx = 0, trackVz = 0;          // the player's velocity, smoothed over about 1 s
     Usher usher;
     float usherDist = 1e9f;          // to the Usher, this tick
     Rng usherRng{1};                 // its own stream, so it does not shift grng on other levels
@@ -1662,6 +1703,8 @@ struct Sim {
     }
     void hunterWaypoint(float tx, float tz, float dt, bool throughShut);
     bool hunterStalk(float dt, bool watched);   // true if he moved
+    bool planAmbush();                          // a way round to the player's route ahead
+    bool ambushStep(float dt);                  // follow it; true while it holds him
     void hunterGuard(float dt);                 // keep within GUARD_LEASH of the guard spot
     float loudestNoise(float &x, float &z) const;   // how far the loudest noise carries, and where
     bool hunterChase(float dt, double now, float &fearT);   // true if it ended the run

@@ -26,6 +26,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
         ent.x = spot.x; ent.z = spot.y;
         ent.st = EState::Stalk; ent.gaze = -100; ent.life = 0; ent.hp = 3; ent.stagger = 0;
         ent.guarding = false;
+        ambush = Ambush{};
     }
     float fearT = 0.06f;
     // The way out just opened: a hunter that is away comes back within
@@ -46,6 +47,10 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
         }
     }
     ent.stagger = fmaxf(0.0f, ent.stagger - dt);
+    trackVx += (velx - trackVx) * fminf(1, dt);
+    trackVz += (velz - trackVz) * fminf(1, dt);
+    ambush.restT -= dt;
+    if (ent.st != EState::Stalk || ent.guarding) ambush.active = false;
     entDist = 1e9f;
     if (ent.st == EState::Hidden) {
         if (level == MOTION) ent.nextSpawn = fmin(ent.nextSpawn, now + NIGHT_RETURN);   // plentiful at night
@@ -105,13 +110,14 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
                 ent.guarding = false;
                 ent.st = EState::Chase; ent.repathT = 0;
                 hunterNotice(lureX, lureZ);
-            } else if (guardSees || heard || ent.gaze > 1.6f || (entVisible && entDist < 8) || (entDist < 3.0f && !hidden)) {
+            } else if (guardSees || heard || ent.gaze > 1.6f || (entVisible && entDist < 8) || (entDist < 3.0f && !hidden) ||
+                       (ambush.active && ambush.waiting && entDist < AMBUSH_SPRING && entLos && !hidden)) {
                 ent.guarding = false;
                 ent.st = EState::Chase; ent.repathT = 0;
                 hunterNotice(px, pz);
                 if (level == MOTION) play(Sfx::Cackle).atVolume(clampf(1.4f / (1.0f + 0.02f * entDist * entDist), 0.25f, 0.9f));
             }
-            else if (!ent.guarding && ent.life > STALK_TIME && !entVisible) ent.st = EState::Hidden, ent.nextSpawn = now + hunterGap(18 + grng.f01() * 35);
+            else if (!ent.guarding && !ambush.active && ent.life > STALK_TIME && !entVisible) ent.st = EState::Hidden, ent.nextSpawn = now + hunterGap(18 + grng.f01() * 35);
         }
         if (ent.st == EState::Chase && hunterChase(dt, now, fearT)) return;
         if (ent.st == EState::Flee) {   // runs from the nearest flare, or from the player once none are lit
@@ -247,6 +253,7 @@ void Sim::spawnHunter() {
     ent.x = sx; ent.z = sz;
     ent.st = EState::Stalk; ent.gaze = 0; ent.life = 0; ent.hp = 3; ent.stagger = 0;
     ent.guarding = false;
+    ambush = Ambush{};
     ent.gait = 0;   // standing still when first seen
     ent.dispY = world.groundAt(ent.x, ent.z, py + 1.0f);
 }
@@ -395,6 +402,16 @@ void Sim::hunterGuard(float dt) {
 
 bool Sim::hunterStalk(float dt, bool watched) {
     if (watched || hidden || ent.stagger > 0) return false;
+    if (ambush.active && ambushStep(dt)) return true;
+    ambush.scanT -= dt;
+    if (!ambush.active && ambush.restT <= 0 && ambush.scanT <= 0 && entDist >= AMBUSH_MIN_D && entDist <= AMBUSH_MAX_D) {
+        ambush.scanT = AMBUSH_SCAN;
+        const float speed = portableHypot(trackVx, trackVz);
+        // Not when he is already ahead of the player.
+        const bool behind = speed > 0.01f && entDist > 0.01f &&
+            ((ent.x - px) * trackVx + (ent.z - pz) * trackVz) / (speed * entDist) < AMBUSH_BEHIND_COS;
+        if (behind && planAmbush() && ambushStep(dt)) return true;
+    }
     float tx = px, tz = pz;
     if (smilerLevel()) {   // held back by light, it goes to put it out (lights.cpp)
         const bool playerLit = smilerBarred(px, pz), wpLit = smilerBarred(ent.wpx, ent.wpz);
