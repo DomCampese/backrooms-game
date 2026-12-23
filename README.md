@@ -172,6 +172,17 @@ later even when the flashlight is full.
 
 See [validation and limitations](docs/graphics-update.md).
 
+**Ambient occlusion** (December 2026). Rooms darken softly where surfaces
+meet, as real rooms do where less light reaches: wall corners, the line
+where walls meet the ceiling, the feet of pillars, door frames and the
+ground round cartons. The post pass reads the scene's depth buffer and, for
+each pixel, checks eight points within 0.75 m for geometry rising above its
+surface. A flat floor or wall is never darkened, and lights, exit signs and
+anything else bright keep their brightness. On the left, before; on the
+right, after:
+
+<p align="center"><img src="docs/ambient_occlusion.png" width="720" alt="A Level 0 room before and after ambient occlusion: the corners, the ceiling line and the pillar edges darken softly"></p>
+
 ## The camcorder and the tape
 
 The player carries a camcorder that records the whole run. It is never held
