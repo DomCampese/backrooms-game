@@ -62,6 +62,9 @@ uniform vec4 uLamp;              // xyz: the spare point light (the Manila Room'
 uniform vec3 uLampCol;           // ...and its colour: filament warm, or fluorescent
 uniform float uMacro;            // world-space tone wander on tiled surfaces (SURF_MACRO)
 uniform float uBoard;            // suspended-ceiling board pitch, metres; 0 = none (CEIL_BOARD)
+const float TUBE_HDR = 3.0;      // a tube's face as light, against the 5.2 that was enough to clip a picture
+const float SIGN_HDR = 1.6;      // the same for exit signs and other plain emissives
+uniform float uHdr;              // 1: the scene target holds light, not a picture; the post pass exposes and tone maps it
 uniform float uObjRefl;          // 1 while the held revolver draws: reflect the room off metal
 uniform sampler2D texture1; // packed material slopes / gloss mask
 float gGloss;
@@ -567,10 +570,13 @@ void main(){
             float st = lightState(g, storeyOffset(uStorey + float(gRel)));
             // The first term lights a dead panel by the room, so it is not black.
             float lens = 0.93 + 0.07*sin(fragUV.x*33.0)*sin(fragUV.y*33.0);   // prismatic lens ribs
-            col = vec3(0.72,0.70,0.65) * roomLight(fragPos, vec3(0.0,-1.0,0.0)) + uLightCol*5.2*st * lens;
+            // A tube is far brighter than anything it lights. In a picture that
+            // made no difference past white; as light it is what blooms.
+            col = vec3(0.72,0.70,0.65) * roomLight(fragPos, vec3(0.0,-1.0,0.0))
+                + uLightCol*5.2*st * lens * (uHdr > 0.5 ? TUBE_HDR : 1.0);
             gLightLum = max(gLightLum, st);
         } else if (fragC.a < 0.3){                   // raw emissive (exit glow)
-            col = fragC.rgb * 3.0;
+            col = fragC.rgb * 3.0 * (uHdr > 0.5 ? SIGN_HDR : 1.0);
             gLightLum = 1.0;
         } else if (fragC.a < 0.45){                  // window glass: clear in the middle, sheen at grazing angles
             vec3 N = normalize(fragN);
@@ -754,7 +760,7 @@ void main(){
     // flashlight has its own weaker scattering weight above; reducing this
     // shared factor would also dim the flare halo.
     col += inScatter(uViewPos, rd, dist) * (uFogDen * 0.10);
-    col = tonemap(col);
+    col = uHdr > 0.5 ? max(col, vec3(0.0)) : tonemap(col);
     finalColor = vec4(col, aOut) * colDiffuse;
 }
 )GLSL";
@@ -768,7 +774,20 @@ uniform sampler2D uDepth;  // the scene's depth buffer
 uniform float uAo;         // ambient occlusion strength; 0 when there is no depth texture
 uniform vec2 uClip;        // near and far planes, m
 uniform vec2 uTan;         // tan of the half FOV, x and y
+uniform float uHdr;        // 1: texture0 holds light (RGBA16F); expose, bloom and tone map it here
+uniform sampler2D uExpo;   // 1 x 1: the eye's exposure, adapted over time (EXPO_FS)
 out vec4 finalColor;
+// The world shader's filmic curve, moved here when the scene became light:
+// an ACES fit with a toe under the shadows and a shoulder over the tubes.
+vec3 tonemap(vec3 x){
+    x *= 0.70;
+    return clamp((x*(2.51*x + 0.03))/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0);
+}
+// Brightness as seen, for the edge test: light is unbounded, a picture is not.
+float seen(vec3 v){
+    float l = dot(v, vec3(0.299, 0.587, 0.114));
+    return uHdr > 0.5 ? l / (1.0 + l) : l;
+}
 float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
 // A depth sample back to a point in view space, z forward in metres.
 vec3 viewAt(vec2 uv){
@@ -781,9 +800,11 @@ vec3 viewAt(vec2 uv){
 // counts is how far it rises above the point's surface (the cosine of its
 // direction against the normal), so a flat floor occludes nothing however it
 // is seen, and a corner closes about a third of the sky.
-const float TAPE_SMEAR = 0.30;     // how much of the tape's colour smear the eye sees (the tape's own is 0.75)
-const float GLOW_FROM = 0.82;      // brightness (0..1) at which a pixel starts to glow
+const float GLOW_FROM = 0.82;      // without light (uHdr 0): brightness (0..1) at which a pixel starts to glow
 const float GLOW = 1.0;            // how strong the glow is
+const float BLOOM_FROM = 1.3;      // exposed light at which a pixel starts to bloom; about 0.8 on screen
+const float BLOOM_FULL = 10.0;     // ...and blooms fully: a tube's face
+const float BLOOM = 0.55;          // how much of that light spreads
 const float AO_R = 0.75;          // m: reach; real corners darken over 30-50 cm
 const float AO_BIAS = 0.12;       // cosine below which a sample counts as the same surface
 const float AO_NEAR = 0.36;       // m: viewmodels sit nearer than this (0.34 m); never shaded or shading
@@ -851,12 +872,11 @@ float ambientOcclusion(vec2 uv, vec2 px){
 // whole pixels. Blends along the edge found from the four diagonal lumas.
 vec3 smoothEdges(vec2 uv, vec2 px){
     vec3 m = texture(texture0, uv).rgb;
-    const vec3 L = vec3(0.299, 0.587, 0.114);
-    float nw = dot(texture(texture0, uv + vec2(-px.x, -px.y)).rgb, L);
-    float ne = dot(texture(texture0, uv + vec2( px.x, -px.y)).rgb, L);
-    float sw = dot(texture(texture0, uv + vec2(-px.x,  px.y)).rgb, L);
-    float se = dot(texture(texture0, uv + vec2( px.x,  px.y)).rgb, L);
-    float lm = dot(m, L);
+    float nw = seen(texture(texture0, uv + vec2(-px.x, -px.y)).rgb);
+    float ne = seen(texture(texture0, uv + vec2( px.x, -px.y)).rgb);
+    float sw = seen(texture(texture0, uv + vec2(-px.x,  px.y)).rgb);
+    float se = seen(texture(texture0, uv + vec2( px.x,  px.y)).rgb);
+    float lm = seen(m);
     float lo = min(lm, min(min(nw, ne), min(sw, se)));
     float hi = max(lm, max(max(nw, ne), max(sw, se)));
     if (hi - lo < max(0.04, hi * 0.12)) return m;    // flat: texture grain is not an edge
@@ -865,7 +885,7 @@ vec3 smoothEdges(vec2 uv, vec2 px){
     d = clamp(d / (min(abs(d.x), abs(d.y)) + reduce), -6.0, 6.0) * px;
     vec3 a = 0.5 * (texture(texture0, uv - d * (1.0/6.0)).rgb + texture(texture0, uv + d * (1.0/6.0)).rgb);
     vec3 b = 0.5 * a + 0.25 * (texture(texture0, uv - d * 0.5).rgb + texture(texture0, uv + d * 0.5).rgb);
-    float lb = dot(b, L);
+    float lb = seen(b);
     return (lb < lo || lb > hi) ? a : b;
 }
 // The camera's glow round bright things: what a real lens and sensor do with
@@ -881,24 +901,35 @@ vec3 lensGlow(vec2 uv){
     }
     return g;
 }
+// Bloom from light, not from a picture: only what is really bright spreads,
+// and a tube spreads in proportion to how bright it is, which a clipped
+// picture cannot tell apart from white paint. The mip chain again.
+vec3 lightBloom(vec2 uv, float expo){
+    vec3 g = vec3(0.0);
+    const float W[5] = float[5](0.30, 0.26, 0.20, 0.14, 0.10);
+    for (int i = 0; i < 5; i++) {
+        vec3 s = textureLod(texture0, uv, 1.5 + float(i)).rgb * expo;
+        float k = smoothstep(BLOOM_FROM, BLOOM_FULL, max(s.r, max(s.g, s.b)));
+        g += s * k * W[i];
+    }
+    return g * BLOOM;
+}
 const mat3 TO_YIQ = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
 const mat3 TO_RGB = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
 void main(){
     vec2 uv = fragTexCoord;
-    // The eye sees as the camcorder records, more lightly: TAPE_FS's line
-    // wobble, smeared colour, lifted blacks, scanlines and dropouts at about
-    // half strength, always on. Fear pushes it toward the tape. q is the
-    // screen before the water or the migraine moves the picture.
+    // The picture is clean: what the eye sees, not the camcorder. Fear brings
+    // the tape back (wobble, smeared colour, tracking, scanlines, dropouts),
+    // and the death card plays the tape itself (TAPE_FS). q is the screen
+    // before the water or the migraine moves the picture.
     vec2 q = fragTexCoord;
     vec2 res = vec2(textureSize(texture0, 0));
     float down = 1.0 - q.y;                       // 0 at the top of the picture
     float line = floor(down * 240.0);
-    // A faint tracking band rolling down the picture.
     float band = fract(down*0.7 - uTime*(0.05 + 0.10*uFear));
-    float roll = smoothstep(0.0, 0.04, band) * (1.0 - smoothstep(0.04, 0.12, band));
-    // Head switching: the bottom lines of the picture are skewed a little.
-    float hs = 1.0 - smoothstep(0.0, 0.012, q.y);
-    uv.x += (hh(vec2(line, floor(uTime*30.0))) - 0.5) * (0.0005 + 0.0025*uFear + 0.002*roll)
+    float roll = uFear * smoothstep(0.0, 0.04, band) * (1.0 - smoothstep(0.04, 0.12, band));
+    float hs = uFear * (1.0 - smoothstep(0.0, 0.012, q.y));
+    uv.x += (hh(vec2(line, floor(uTime*30.0))) - 0.5) * (0.0025*uFear + 0.002*roll)
           + hs * (0.004 + 0.010*hh(vec2(line, floor(uTime*60.0))));
     if (uWater > 0.0) {
         uv += uWater*0.0018*vec2(sin(uv.y*24.0+uTime*1.3),sin(uv.x*21.0-uTime));
@@ -914,23 +945,24 @@ void main(){
     }
     vec2 dir = uv - 0.5;
     float ca = 0.00015 + uFear*0.0025 + throb*0.0035;   // chromatic aberration
-    vec3 c;
-    c = smoothEdges(uv, 1.0 / vec2(textureSize(texture0, 0)));
+    vec3 c = smoothEdges(uv, 1.0 / res);
     if (ca > 0.0004) {    // only fear and the migraine split colour enough to see
         c.r = texture(texture0, uv + dir*ca).r;
         c.b = texture(texture0, uv - dir*ca).b;
     }
-    // Luma softened a little, chroma smeared to the right, as on tape. Kept
-    // light (TAPE_SMEAR): at three quarters it blurred every edge and texture
-    // and the room looked like mud; fear brings the full smear back.
-    float dx = 1.0 / 640.0;
-    float soft = 0.05 + 0.10*uFear;
-    float Y = dot(soft*texture(texture0, uv - vec2(dx, 0.0)).rgb + (1.0 - 2.0*soft)*c
-                + soft*texture(texture0, uv + vec2(dx, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
-    vec2 iq = vec2(0.0);
-    for (int i = 0; i < 4; i++) iq += (TO_YIQ * texture(texture0, uv + vec2(dx*(1.0 + 1.2*float(i)), 0.0)).rgb).yz;
-    iq = mix((TO_YIQ * c).yz, iq*0.25, TAPE_SMEAR + (0.75 - TAPE_SMEAR)*uFear) * 0.97;
-    c = max(TO_RGB * vec3(Y, iq), 0.0);
+    // Under fear, the tape's soft luma and colour smeared to the right.
+    if (uFear > 0.02) {
+        float dx = 1.0 / 640.0;
+        float soft = 0.10*uFear;
+        float Y = dot(soft*texture(texture0, uv - vec2(dx, 0.0)).rgb + (1.0 - 2.0*soft)*c
+                    + soft*texture(texture0, uv + vec2(dx, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+        vec2 iq = vec2(0.0);
+        for (int i = 0; i < 4; i++) iq += (TO_YIQ * texture(texture0, uv + vec2(dx*(1.0 + 1.2*float(i)), 0.0)).rgb).yz;
+        iq = mix((TO_YIQ * c).yz, iq*0.25, 0.75*uFear);
+        c = max(TO_RGB * vec3(Y, iq), 0.0);
+    }
+    float expo = uHdr > 0.5 ? texture(uExpo, vec2(0.5)).r : 1.0;
+    bool sky = uHdr > 0.5 && texture(uDepth, uv).r >= 0.99999;   // cleared to a colour, not lit
     // Occlusion darkens what the room lights, not what lights it: a tube, a
     // lamp or an exit sign keeps its brightness.
     float occl = ambientOcclusion(uv, 1.0 / res);
@@ -939,46 +971,49 @@ void main(){
     // free, and it takes the edge off the taps' per-pixel turn.
     occl = 0.5*(occl + occl + dFdx(occl) * (fract(gl_FragCoord.x*0.5) < 0.5 ? 1.0 : -1.0));
     occl = 0.5*(occl + occl + dFdy(occl) * (fract(gl_FragCoord.y*0.5) < 0.5 ? 1.0 : -1.0));
-    float lit = max(c.r, max(c.g, c.b));
+    vec3 shown = (uHdr > 0.5 && !sky) ? tonemap(c*expo) : c;
+    float lit = max(shown.r, max(shown.g, shown.b));
     c *= mix(occl, 1.0, smoothstep(0.80, 0.97, lit));
-    // Threshold each sample before filtering: averaging the room first erased
-    // isolated lights while making whole bright walls glow. Twelve fixed taps,
-    // down from twenty, keep the glow restrained and the image readable.
-    vec2 pxs = 1.0/vec2(textureSize(texture0, 0));
-    const vec2 offsets[4] = vec2[4](vec2(1,0), vec2(-1,0), vec2(0,1), vec2(0,-1));
-    vec3 bl = vec3(0.0);
-    for (int i = 0; i < 4; i++) {
-        vec2 o = offsets[i] * pxs;
-        bl += max(texture(texture0, uv + o*2.0).rgb - 0.78, 0.0) * 0.50;
-        bl += max(texture(texture0, uv + o*6.0).rgb - 0.78, 0.0) * 0.32;
-        bl += max(texture(texture0, uv + o*15.0).rgb - 0.78, 0.0) * 0.18;
+    if (uHdr > 0.5) {
+        c = sky ? c : tonemap(c*expo + lightBloom(uv, expo));
+    } else {
+        // Threshold each sample before filtering: averaging the room first
+        // erased isolated lights while making whole bright walls glow.
+        vec2 pxs = 1.0/res;
+        const vec2 offsets[4] = vec2[4](vec2(1,0), vec2(-1,0), vec2(0,1), vec2(0,-1));
+        vec3 bl = vec3(0.0);
+        for (int i = 0; i < 4; i++) {
+            vec2 o = offsets[i] * pxs;
+            bl += max(texture(texture0, uv + o*2.0).rgb - 0.78, 0.0) * 0.50;
+            bl += max(texture(texture0, uv + o*6.0).rgb - 0.78, 0.0) * 0.32;
+            bl += max(texture(texture0, uv + o*15.0).rgb - 0.78, 0.0) * 0.18;
+        }
+        c += bl * vec3(1.10, 1.03, 0.88) * 0.34;
+        c += lensGlow(uv) * vec3(1.05, 1.0, 0.90) * GLOW;
+        // The contrast curve turns back down past 1, so the glow's overshoot
+        // is clipped first: without that a tube's centre went blue.
+        c = min(c, vec3(1.0));
     }
-    c += bl * vec3(1.10, 1.03, 0.88) * 0.34;
-    c += lensGlow(uv) * vec3(1.05, 1.0, 0.90) * GLOW;
-    // gentle filmic contrast + a touch of saturation, so it's less flat. The
-    // curve turns back down past 1, so the glow's overshoot is clipped first:
-    // without that a tube's centre went blue (red and green pulled down).
-    c = min(c, vec3(1.0));
+    // gentle filmic contrast + a touch of saturation, so it's less flat
     vec3 s = c*c*(3.0 - 2.0*c);
     c = mix(c, s, 0.16);
     float lum0 = dot(c, vec3(0.299,0.587,0.114));
     c = mix(vec3(lum0), c, 1.08);
-    // Tape noise in two-pixel blocks, heavier in the tracking band.
-    float n = hh(floor(q*res/2.0) + fract(uTime*vec2(13.17, 7.31))*311.0);
-    c += (n - 0.5) * (0.014 + 0.065*uFear + 0.03*roll);
+    // Fine grain, as a sensor has in the dark; tape noise in blocks under fear.
+    float g = hh(gl_FragCoord.xy + fract(uTime*vec2(13.17, 7.31))*311.0) - 0.5;
+    float n = hh(floor(q*res/2.0) + fract(uTime*vec2(13.17, 7.31))*311.0) - 0.5;
+    c += g * 0.012 * (1.0 - lum0) + n * (0.065*uFear + 0.03*roll);
     float d = length(dir);
-    c *= 1.0 - smoothstep(0.34, 0.95, d)*(0.42 + 0.34*uFear + 0.30*throb); // vignette
+    c *= 1.0 - smoothstep(0.40, 1.0, d)*(0.30 + 0.40*uFear + 0.30*throb); // vignette
     c *= 1.0 - 0.05*throb;                               // the frame dims on the pulse
-    c *= 0.994 + 0.006*sin(uTime*377.0);             // mains-hum luma shimmer
     c = mix(c,c*vec3(0.48,0.86,0.80)+vec3(0.015,0.07,0.065),uWater*0.75);
-    // Blacks never quite black, whites never quite white.
-    c = 0.02 + c*0.96;
-    // Dropouts, rarer and fainter than the tape's.
+    // Under fear the tape's lifted blacks, dropouts and scanlines.
+    c = mix(c, 0.02 + c*0.96, uFear);
     float field = floor(uTime*24.0);
-    float drop = step(0.9994 - 0.004*uFear, hh(vec2(line, field + 7.0)));
+    float drop = step(0.9994 - 0.004*uFear, hh(vec2(line, field + 7.0))) * uFear;
     float span = 1.0 - smoothstep(0.0, 0.02 + 0.06*hh(vec2(line, field + 9.0)), abs(q.x - hh(vec2(line, field + 3.0))));
     c = mix(c, vec3(0.85), drop*span*0.45);
-    c *= 0.985 + 0.015*sin(down*res.y*3.14159*0.5);   // scanlines, one every other pixel row
+    c *= 1.0 - uFear*0.03*(0.5 - 0.5*sin(down*res.y*3.14159*0.5));   // scanlines
     finalColor = vec4(c, 1.0);
 }
 )GLSL";
@@ -1110,3 +1145,71 @@ std::string worldFragmentShader() {
     for (const auto &b : bits) put(b.token, std::to_string(b.value));
     return src;
 }
+
+// The eye's exposure. One pixel, drawn each frame from the scene's mip chain
+// and the last frame's value (uPrev): the log-average brightness of a 5 x 5
+// grid weighted to the middle of the view, and an exposure that brings it
+// part of the way to EXPO_KEY. Part of the way: a dark room stays dark, only
+// less so after a few seconds, and a lit one stops looking grey.
+const char *EXPO_FS = GLSL_VERSION_HEADER R"GLSL(
+in vec2 fragTexCoord; in vec4 fragColor;
+uniform sampler2D texture0;  // the scene, as light
+uniform sampler2D uPrev;     // last frame's exposure; 0 = none yet, take the target at once
+uniform float uRate;         // share of the way to the target this frame
+uniform float uLod;          // mip level about 16 px across
+out vec4 finalColor;
+const float EXPO_KEY = 0.55;       // the brightness the eye adapts toward
+const float EXPO_STRENGTH = 0.45;  // how far: 1 would make every room the same brightness
+const float EXPO_MIN = 0.55;       // a tube filling the view is dimmed this far at most
+const float EXPO_MAX = 1.7;        // ...and darkness brightened this far at most
+void main(){
+    float sum = 0.0, wsum = 0.0;
+    for (int y = 0; y < 5; y++) for (int x = 0; x < 5; x++) {
+        vec2 p = (vec2(float(x), float(y)) + 0.5) / 5.0;
+        float w = 1.0 - 0.7*length(p - 0.5);
+        float l = dot(textureLod(texture0, p, uLod).rgb, vec3(0.299, 0.587, 0.114));
+        sum += log(l + 0.004) * w;
+        wsum += w;
+    }
+    float avg = exp(sum / wsum);
+    float target = clamp(pow(EXPO_KEY / avg, EXPO_STRENGTH), EXPO_MIN, EXPO_MAX);
+    float prev = texture(uPrev, vec2(0.5)).r;
+    float e = prev <= 0.0 ? target : exp(mix(log(prev), log(target), uRate));
+    finalColor = vec4(e, e, e, 1.0);
+}
+)GLSL";
+
+// Sprites, particles and shapes drawn with raylib's own shader: their colour
+// is a picture (lit on the CPU by lightAtCPU, already tone mapped), and the
+// scene target holds light. The inverse of the post pass's curve puts them
+// back as light, so at exposure 1 they show as they did.
+const char *SPRITE_FS = GLSL_VERSION_HEADER R"GLSL(
+in vec2 fragTexCoord; in vec4 fragColor;
+uniform sampler2D texture0; uniform vec4 colDiffuse;
+out vec4 finalColor;
+vec3 untone(vec3 y){
+    y = clamp(y, 0.0, 0.985);
+    vec3 a = 2.51 - 2.43*y, b = 0.03 - 0.59*y, c = -0.14*y;
+    return (-b + sqrt(b*b - 4.0*a*c)) / (2.0*a) / 0.70;
+}
+void main(){
+    vec4 t = texture(texture0, fragTexCoord) * colDiffuse * fragColor;
+    finalColor = vec4(untone(t.rgb), t.a);
+}
+)GLSL";
+
+// The camcorder's copy of the scene: exposed and tone mapped, as the eye sees
+// it, since the reel is a picture.
+const char *TONE_FS = GLSL_VERSION_HEADER R"GLSL(
+in vec2 fragTexCoord; in vec4 fragColor;
+uniform sampler2D texture0; uniform sampler2D uExpo;
+out vec4 finalColor;
+vec3 tonemap(vec3 x){
+    x *= 0.70;
+    return clamp((x*(2.51*x + 0.03))/(x*(2.43*x + 0.59) + 0.14), 0.0, 1.0);
+}
+void main(){
+    vec4 t = texture(texture0, fragTexCoord);
+    finalColor = vec4(tonemap(t.rgb * texture(uExpo, vec2(0.5)).r), 1.0);
+}
+)GLSL";

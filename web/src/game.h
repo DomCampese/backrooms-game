@@ -108,6 +108,13 @@ struct Game {
     CamcorderReel camReel;
     RenderTexture2D rt{};
     float sceneFovY = 70.0f;   // the scene camera's vertical FOV, degrees, for the post pass
+    bool sceneHdr = false;     // rt's colour is half floats: light, exposed and tone mapped in the post pass
+    Shader expoShader{}, spriteShader{}, toneShader{};
+    RenderTexture2D expo[2]{}; // the eye's exposure, one pixel each, drawn from each other in turn
+    int expoCur = 0;
+    int locPHdr = -1, locPExpo = -1, locHdr = -1, locEPrev = -1, locERate = -1, locELod = -1, locTExpo = -1;
+    void loadExposure();
+    void adaptExposure(float dt);
     bool sceneDepth = false;   // rt's depth is a texture the post pass reads for ambient occlusion
 
     void init();

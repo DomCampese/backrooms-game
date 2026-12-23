@@ -102,10 +102,12 @@ void Game::renderScene(double now) {
     sceneBuf.clear();
     sceneDraws(sim, light, timeF, sceneBuf);
     setDrawRel(0.0f);
+    if (sceneHdr) BeginShaderMode(spriteShader);   // their colours are a picture; the target holds light
     for (const SceneDraw &d : sceneBuf) if (d.sunken) drawScene(d, cam);
     // Shapes wait in raylib's batch until a flush; unflushed, they would be
     // drawn after the water and fail its depth.
     rlDrawRenderBatchActive();
+    if (sceneHdr) EndShaderMode();
     // Share the frustum test with transparent geometry, and blend distant chunks
     // first. Within a chunk, the existing AO / water / glass order is retained.
     for (int i=visibleCount-1; i>=0; --i) {
@@ -131,7 +133,9 @@ void Game::renderScene(double now) {
     }
     // The landing tubes, the sim's scene, the flares, the hunter and
     // the rest, as shared/port/draw.h decides them.
+    if (sceneHdr) BeginShaderMode(spriteShader);
     for (const SceneDraw &d : sceneBuf) if (!d.sunken) drawScene(d, cam);
+    if (sceneHdr) EndShaderMode();
     const Held held = heldItem(sim);
     if (held != Held::None) {
         // Next to a wall the held item falls in the wall's shadow and goes black.
@@ -149,7 +153,9 @@ void Game::renderScene(double now) {
         else {
             sceneBuf.clear();
             heldDraws(sim, view, timeF, sceneBuf);
+            if (sceneHdr) BeginShaderMode(spriteShader);
             for (const SceneDraw &d : sceneBuf) drawScene(d, cam);
+            if (sceneHdr) EndShaderMode();
         }
         SetShaderValue(worldShader, locOccN, &occN, SHADER_UNIFORM_FLOAT);   // both as they were
         SetShaderValue(worldShader, locAmb, &amb, SHADER_UNIFORM_VEC3);
@@ -160,6 +166,31 @@ void Game::renderScene(double now) {
     // chain, rebuilt each frame. Trilinear, or textureLod reads level 0 only.
     rlGenTextureMipmaps(rt.texture.id, rt.texture.width, rt.texture.height, rt.texture.format, &rt.texture.mipmaps);
     SetTextureFilter(rt.texture, TEXTURE_FILTER_TRILINEAR);
+    adaptExposure(GetFrameTime());
+}
+
+// How fast the eye adapts: about two thirds of the way in EXPO_TAU seconds.
+// Slower into the dark than out of it, as eyes are, is not modelled: one rate.
+static const float EXPO_TAU = 1.6f;
+
+void Game::adaptExposure(float dt) {
+    if (!sceneHdr || !expo[0].id) return;
+    const int next = 1 - expoCur;
+    const float rate = 1.0f - expf(-fminf(dt, 0.25f) / EXPO_TAU);
+    // The mip level about 16 px across: the shader's 5 x 5 grid reads it.
+    const float lod = fmaxf(0.0f, log2f((float)rt.texture.width / 16.0f));
+    BeginTextureMode(expo[next]);
+    rlSetBlendFactors(1, 0, 0x8006);   // copy, as the reel's grab does
+    BeginBlendMode(BLEND_CUSTOM);
+    BeginShaderMode(expoShader);
+    SetShaderValue(expoShader, locERate, &rate, SHADER_UNIFORM_FLOAT);
+    SetShaderValue(expoShader, locELod, &lod, SHADER_UNIFORM_FLOAT);
+    SetShaderValueTexture(expoShader, locEPrev, expo[expoCur].texture);
+    DrawTexturePro(rt.texture, { 0, 0, (float)rt.texture.width, (float)rt.texture.height }, { 0, 0, 1, 1 }, { 0, 0 }, 0, WHITE);
+    EndShaderMode();
+    EndBlendMode();
+    EndTextureMode();
+    expoCur = next;
 }
 
 // Held geometry is drawn in the scene pass, so perspective, room lighting and
@@ -171,7 +202,9 @@ void Game::drawHeldWeapon(const Camera3D &cam) {
     drawRevolver(m, sim.reloadT, sim.gunCd, sim.ammo);
     sceneBuf.clear();
     muzzleDraws(sim, fromRl(Vector3Transform(revolver.muzzlePosition, m)), fromRl(up), sceneBuf);
+    if (sceneHdr) BeginShaderMode(spriteShader);
     for (const SceneDraw &d : sceneBuf) drawScene(d, cam);
+    if (sceneHdr) EndShaderMode();
 }
 
 void Game::drawRevolver(const Matrix &m, float reloadT, float gunCd, int ammo) {
@@ -287,6 +320,9 @@ void Game::renderUI(double now) {
     // A sampler set after BeginShaderMode is bound for the batch's draw; with
     // no depth texture the shader never reads it (uAo is 0).
     if (sceneDepth) SetShaderValueTexture(postShader, locPDepth, rt.depth);
+    const float hdr = sceneHdr ? 1.0f : 0.0f;
+    SetShaderValue(postShader, locPHdr, &hdr, SHADER_UNIFORM_FLOAT);
+    if (sceneHdr) SetShaderValueTexture(postShader, locPExpo, expo[expoCur].texture);
     DrawTextureRec(rt.texture, { 0, 0, (float)rt.texture.width, -(float)rt.texture.height }, { 0, 0 }, WHITE);
     EndShaderMode();
     if (cleanShot && !sim.inMenu) { EndDrawing(); return; }
