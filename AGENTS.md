@@ -3552,6 +3552,65 @@ web/src/game.cpp).
   80 can land after the Partygoer spawns, and his dark area dims the room by
   15%; compare at frame 40.
 
+# A sharper picture (December 2026)
+
+The post pass smooths edges, puts a glow round lights and blurs less, and
+Level 0's carpet has a pile you can see (`smoothEdges`, `lensGlow`,
+`TAPE_SMEAR` in `POST_FS`, web/src/shaders.cpp; `makeCarpetSurface`).
+
+- **Edges are smoothed in the post pass (FXAA).** The scene target has no
+  multisampling (`FLAG_MSAA_4X_HINT` only reaches the window's own
+  framebuffer), so every edge stepped in whole pixels. `smoothEdges` leaves a
+  pixel alone when its 3 x 3 luma range is under max(0.04, 12% of the
+  brightest), so the carpet and paper grain are not blurred.
+- **The glow reads the scene's mip chain.** `renderScene` rebuilds it after
+  `EndTextureMode` (`rlGenTextureMipmaps`, then `SetTextureFilter`
+  trilinear, or `textureLod` reads level 0). `lensGlow` takes levels 3-6
+  above `GLOW_FROM` (0.70). At 0.55 the whole lit ceiling glowed and the
+  picture washed out. The camcorder's reel samples the same texture, now
+  with mips.
+- **The post pass clips to 1 before its contrast curve.** `c*c*(3-2c)` turns
+  down past 1; with the glow's overshoot a tube's centre went blue.
+- **The tape's colour smear is `TAPE_SMEAR` (0.30)**, the luma softening
+  0.05 a side and the grain and scanlines about half what they were. At
+  0.75 every texture and edge was blurred. Fear brings the tape's full
+  strength back. TAPE_FS (the death card's playback) is unchanged.
+- **The carpet's tufts, brushing and grime** are wrapped noise in the tile
+  (`TUFT`, `BRUSH`, `GRIME`), and `CARPET_LUMA` is 132 (was 147.8), so the
+  floor is darker than the paper as in photographs of Level 0. Grime at
+  0.22 made camouflage blotches: "ordinary floors have clean albedo" still
+  holds, so keep it faint.
+
+# Bounced light (December 2026)
+
+Rooms are lit by the light their surfaces bounce back, worked out over the
+cell grid, in place of most of the flat ambient (`buildBounce`,
+shared/port/bounce.cpp; `bounceAt` in the world shader; `BOUNCE_*` in
+port/levels.h).
+
+- **It is built with the occupancy grid** (`Game::updateOccupancy`), over the
+  same `OCC_N` cells and origin, for the current storey only: each cell's
+  floor gets roomLight's panel term from the fittings it can see (a 2D wall
+  march, no pillars), times `BOUNCE_ALBEDO[level]` and the light colour; then
+  eight spreading steps through open edges (a wall keeps a room's light in),
+  summed with falling weights. Fittings come from core's `fittingAt`, so dead,
+  switched-off, shot and masked ones give none. A switch or a shot sets
+  `shadowsStale`, which rebuilds it.
+- **The shader samples it half a cell into the room a surface faces**
+  (`fragN * 0.9`), or a wall would take the mean of its room and the one
+  behind it. It is texture3, in the material's roughness slot: `DrawMesh`
+  binds it because `worldShader.locs[SHADER_LOC_MAP_ROUGHNESS]` is set, and
+  `ModelAsset::draw` copies it like the occupancy grid. A material that
+  misses it reads black bounce.
+- **Where it is on, a wall lets 2% of a tube's direct light through, not
+  18%**: the 18% stood in for light coming round the wall, which the bounce
+  now carries. Off-grid, on another storey and on levels whose albedo is zero
+  (the Poolrooms, Level 94) everything is as before.
+- **`lightAtCPU` reads the same buffer** (`StoreyLightCPU::bounce`) with the
+  wall weight `BOUNCE_SIDE`, so sprites match the room.
+- Stored as sqrt(value / `BOUNCE_RANGE`) in 8 bits. Blackouts scale it in the
+  shader by `uBlackout`.
+
 # District landmarks (December 2026)
 
 Each district on Levels 0, 1 and LEVEL FUN has one machine near its centre,

@@ -1,5 +1,6 @@
 #include "../core/fp_strict.h"
 #include "levels.h"
+#include <algorithm>
 #include <cmath>
 
 // One row per level, after the rules it extends. Columns in declaration order:
@@ -29,6 +30,21 @@ const LevelCfg LEVELS[NLEVELS] = {
 };
 // The Poolrooms are kept nearly uniform on purpose: new tile in a still hall.
 const float SURF_MACRO[NLEVELS] = { 0.05f, 0.08f, 0.015f, 0.06f, 0.05f, 0.05f, 0.10f };
+// Per level: the mean colour a room's surfaces give back, times how much of the
+// light on the floor reaches the other surfaces again (a closed room's light
+// bounces several times, which this folds in). Measured against the old flat
+// ambient by eye: a lit Level 0 room's ceiling came up from 126 to about the
+// brightness of the walls, as in photographs of it.
+const Vec3 BOUNCE_ALBEDO[NLEVELS] = {
+    { 0.44f, 0.38f, 0.21f },    // Level 0: mustard paper, beige carpet, white boards
+    { 0.30f, 0.31f, 0.28f },    // Level 1: bare concrete
+    { 0.00f, 0.00f, 0.00f },    // the Poolrooms: white tile in still air, kept even on purpose
+    { 0.40f, 0.34f, 0.30f },    // LEVEL FUN: cream walls, a coloured rug, a black ceiling
+    { 0.32f, 0.17f, 0.15f },    // the theater: red walls and dark carpet
+    { 0.32f, 0.19f, 0.14f },    // the casino: oxblood and navy, gold light
+    { 0.00f, 0.00f, 0.00f },    // Level 94: daylight, no fittings
+};
+
 const float CEIL_BOARD[NLEVELS] = { 2.0f / 3.0f, 0.0f, 0.0f, 0.5f, 0.5f, 0.5f, 0.0f };
 
 Vec3 clearColour(int level, float blackout) {
@@ -78,6 +94,27 @@ static int occCPU(int ci, int ck, int ch) {
     int x = ci - s.originI, z = ck - s.originK;
     if (x < 0 || z < 0 || x >= s.occN || z >= s.occN) return 0;
     return s.occ[(z * s.occN + x) * 4 + ch];
+}
+// Bounced light at a point on the current storey, from the same texture the
+// shader samples, filtered the same way (bilinear between cell centres).
+// `on` is how far inside the grid the point is, as the shader fades it.
+static Vec3 bounceCPU(float x, float z, float &on) {
+    const StoreyLightCPU &s = gStoreyCPU;
+    on = 0.0f;
+    if (!s.bounce || !s.bounceOn || s.occN < 2) return { 0, 0, 0 };
+    const float cx = x * 0.5f - s.originI - 0.5f, cz = z * 0.5f - s.originK - 0.5f;
+    const float edge = fminf(fminf(cx + 0.5f, cz + 0.5f), fminf(s.occN - 0.5f - cx, s.occN - 0.5f - cz));
+    on = clampf((edge - 1.0f) / 3.0f, 0.0f, 1.0f); on = on * on * (3 - 2 * on);
+    if (on <= 0.0f) return { 0, 0, 0 };
+    const int i0 = (int)floorf(cx), k0 = (int)floorf(cz);
+    const float fx = cx - i0, fz = cz - k0;
+    float c[3] = { 0, 0, 0 };
+    for (int dk = 0; dk <= 1; dk++) for (int di = 0; di <= 1; di++) {
+        const int i = std::min(std::max(i0 + di, 0), s.occN - 1), k = std::min(std::max(k0 + dk, 0), s.occN - 1);
+        const float wgt = (di ? fx : 1 - fx) * (dk ? fz : 1 - fz);
+        for (int ch = 0; ch < 3; ch++) c[ch] += wgt * (s.bounce[(k * s.occN + i) * 4 + ch] / 255.0f);
+    }
+    return { c[0] * c[0] * BOUNCE_RANGE, c[1] * c[1] * BOUNCE_RANGE, c[2] * c[2] * BOUNCE_RANGE };
 }
 static int chanOf(int rel) { return rel == 0 ? 0 : rel == -1 ? 1 : rel == 1 ? 2 : -1; }
 float lightAtCPU(float x, float y, float z, float blackout,
@@ -136,6 +173,14 @@ float lightAtCPU(float x, float y, float z, float blackout,
     }
     float ambT = ambLum * 1.4f;
     ambT *= 1.0f + 5.5f / (1.0f + 40.0f * ambT);   // same toe compensation as the shader
+    // Bounced light where the level has it, as roomLight takes it: most of the
+    // flat ambient goes, and a billboard (no normal) gets the walls' share.
+    if (rel == 0) {
+        float on;
+        const Vec3 b = bounceCPU(x, z, on);
+        ambT *= 1.0f - (1.0f - BOUNCE_AMB_KEEP) * on;
+        ambT += on * blackout * BOUNCE_SIDE * (0.299f * b.x + 0.587f * b.y + 0.114f * b.z);
+    }
     if (gLampCPU[3] > 0.01f) {   // the chandelier (no occlusion here: sprites near it are in the room)
         float dx = gLampCPU[0] - x, dy = gLampCPU[1] - y, dz = gLampCPU[2] - z;
         float d2 = dx * dx + dy * dy + dz * dz;

@@ -3,6 +3,7 @@
 #include "shaders.h"
 #include "input.h"
 #include "port/stream.h"
+#include "port/bounce.h"
 #include "sim/records.h"
 #include "rlgl.h"
 #include "raymath.h"
@@ -167,6 +168,10 @@ void Game::init() {
     locEntDark = GetShaderLocation(worldShader, "uEntDark");
     locOccOrigin = GetShaderLocation(worldShader, "uOccOrigin");
     locOccN = GetShaderLocation(worldShader, "uOccN");
+    locBounce = GetShaderLocation(worldShader, "uBounce");
+    // texture3 is the bounced light, in the material's roughness slot, which
+    // DrawMesh binds when the shader has a location for it.
+    worldShader.locs[SHADER_LOC_MAP_ROUGHNESS] = GetShaderLocation(worldShader, "texture3");
     locEntBlock = GetShaderLocation(worldShader, "uEntBlock");
     locGloss = GetShaderLocation(worldShader, "uGloss");
     locStoreyH = GetShaderLocation(worldShader, "uStoreyH");
@@ -197,6 +202,13 @@ void Game::init() {
         texOcc = LoadTextureFromImage(occImg);
         SetTextureFilter(texOcc, TEXTURE_FILTER_POINT);
         SetTextureWrap(texOcc, TEXTURE_WRAP_CLAMP);
+        // Bounced light over the same cells: filtered, so the shader's one
+        // sample blends cell centres smoothly.
+        bounceBuf.assign(OCC_N * OCC_N * 4, 0);
+        Image bImg = { bounceBuf.data(), OCC_N, OCC_N, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
+        texBounce = LoadTextureFromImage(bImg);
+        SetTextureFilter(texBounce, TEXTURE_FILTER_BILINEAR);
+        SetTextureWrap(texBounce, TEXTURE_WRAP_CLAMP);
     }
     // Every material needs the occupancy grid, or its shadows are wrong: an
     // unbound sampler reads as white, which the shader treats as walls
@@ -209,6 +221,7 @@ void Game::init() {
         mats[i].maps[MATERIAL_MAP_NORMAL].texture = texOcc;
         // texture1 is free; texture2 must remain the occupancy grid.
         mats[i].maps[MATERIAL_MAP_SPECULAR].texture = neutralDetail;
+        mats[i].maps[MATERIAL_MAP_ROUGHNESS].texture = texBounce;
     }
     // The floor, ceiling and wall diffuse maps change per level (applyLevelLook).
     mats[MAT_PROPS].maps[MATERIAL_MAP_DIFFUSE].texture = texProps;
@@ -361,6 +374,9 @@ void Game::applyLevelLook(int lv) {
     SetShaderValue(worldShader, locWetFrom, &c.wetFrom, SHADER_UNIFORM_FLOAT);
     SetShaderValue(worldShader, locMacro, &SURF_MACRO[lv], SHADER_UNIFORM_FLOAT);
     SetShaderValue(worldShader, locBoard, &CEIL_BOARD[lv], SHADER_UNIFORM_FLOAT);
+    const Vec3 &ba = BOUNCE_ALBEDO[lv];
+    const float bounceOn = ba.x + ba.y + ba.z > 0.0f ? 1.0f : 0.0f;
+    SetShaderValue(worldShader, locBounce, &bounceOn, SHADER_UNIFORM_FLOAT);
     SetWindowTitle(TextFormat("THE BACKROOMS — %s", c.name));
 }
 
@@ -545,12 +561,14 @@ void Game::updateOccupancy() {
     occOriginI = wantI; occOriginK = wantK;
     world.buildOccupancy(occOriginI, occOriginK, OCC_N, occBuf.data());
     UpdateTexture(texOcc, occBuf.data());
+    buildBounce(world, occBuf.data(), OCC_N, occOriginI, occOriginK, bounceBuf.data());
+    UpdateTexture(texBounce, bounceBuf.data());
     occValid = true;
     // The CPU lighting reads the same snapshot, so a sprite on a flight is lit
     // by the same tubes as the treads under it.
     StoreyLightCPU sl;
     sl.storeyH = world.storeyH; sl.storey = world.storey;
-    sl.occ = occBuf.data(); sl.occN = OCC_N; sl.originI = occOriginI; sl.originK = occOriginK;
+    sl.occ = occBuf.data(); sl.bounce = bounceBuf.data(); sl.occN = OCC_N; sl.originI = occOriginI; sl.originK = occOriginK;
     setStoreyLightCPU(sl);
     float st = (float)world.storey;
     SetShaderValue(worldShader, locStorey, &st, SHADER_UNIFORM_FLOAT);

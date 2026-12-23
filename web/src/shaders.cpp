@@ -1,5 +1,6 @@
 #include "shaders.h"
 #include "core/layout.h"
+#include "port/levels.h"
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -67,6 +68,8 @@ float gGloss;
 uniform sampler2D texture2;      // occupancy grid (material normal-map slot)
 uniform vec2 uOccOrigin;         // world cell coords of texel (0,0)
 uniform float uOccN;             // grid side in cells; 0 = no grid, everything lit
+uniform sampler2D texture3;      // bounced light over the same cells (port/bounce.h; material roughness slot)
+uniform float uBounce;           // 1 on a level with bounced light (BOUNCE_ALBEDO)
 uniform float uEntBlock;         // 1 while the hunter is present: it casts a shadow
 uniform float uStoreyH;          // floor-to-floor pitch; 0 on a level that is one floorplan
 uniform float uStorey;           // the current storey, for its tube hash
@@ -326,8 +329,11 @@ vec3 panelSum(vec3 P, vec3 N, vec2 base, vec2 shP, float ownLY, float soOwn, flo
             vis = panelVis(lc.xz, shP, spread);
         }
         vis = mix(1.0, vis, sw);                         // ease the shadow off with range
-        // a wall kills the direct beam, never the light that bounces around it
-        st *= mix(0.18, 1.0, vis);
+        // A wall kills the direct beam. Without bounced light, 18% of it was
+        // let through to stand in for the light that comes round the wall;
+        // with it (uBounce), the bounce grid carries that, and the shadow
+        // is nearly black.
+        st *= mix(mix(0.18, 0.02, uBounce), 1.0, vis);
         if (st <= 0.001) continue;
         vec3 Ln = ld * inversesqrt(max(d2, 1e-6));
         // Soften the terminator by the panel's apparent size, not a fixed amount.
@@ -343,6 +349,20 @@ vec3 panelSum(vec3 P, vec3 N, vec2 base, vec2 shP, float ownLY, float soOwn, flo
         light += uLightCol*(st*atten*ndl*5.4*uLightMul);
     }
     return light;
+}
+// Bounced light here (port/bounce.h): the cell grid's value, sampled half a
+// cell into the room the surface faces, or a wall would take the mean of its
+// own room and the one behind it. `on` fades it in from the grid's edge, and
+// is 0 on another storey or a level without it, where the flat ambient stays.
+vec3 bounceAt(vec3 P, out float on){
+    on = 0.0;
+    if (uBounce < 0.5 || gRel != 0 || uOccN < 1.0) return vec3(0.0);
+    vec3 Ng = normalize(fragN);
+    vec2 c = (P.xz + Ng.xz * 0.9) * 0.5 - uOccOrigin;
+    float edge = min(min(c.x, c.y), min(uOccN - c.x, uOccN - c.y));
+    on = smoothstep(1.0, 4.0, edge);
+    vec3 s = texture(texture3, c / uOccN).rgb;
+    return s * s * @BOUNCE_RANGE@;
 }
 vec3 roomLight(vec3 P, vec3 N){
     vec2 base = floor((P.xz - uLS*0.5)/uLS + 0.5);
@@ -431,7 +451,11 @@ vec3 roomLight(vec3 P, vec3 N){
     // multiplier blew the Poolrooms out to white: its ambient is four times any
     // other level's and was never in the toe.
     amb *= 1.0 + 5.5/(1.0 + 40.0*amb);
-    light += amb;
+    // Bounced light in place of most of it: a ceiling faces the lit floor and
+    // gets the most, a floor the least. Tubes off, no bounce.
+    float bon;
+    vec3 bounce = bounceAt(P, bon) * mix(@BOUNCE_DOWN@, @BOUNCE_UP@, hemi) * uBlackout;
+    light += amb * mix(1.0, @BOUNCE_AMB_KEEP@, bon) + bounce * bon;
     // dim the room lighting around the hunter (lamps and ambient)
     if (uEntDark > 0.01){
         float fd = distance(P.xz, uEntPos.xz);
@@ -757,6 +781,9 @@ vec3 viewAt(vec2 uv){
 // counts is how far it rises above the point's surface (the cosine of its
 // direction against the normal), so a flat floor occludes nothing however it
 // is seen, and a corner closes about a third of the sky.
+const float TAPE_SMEAR = 0.30;     // how much of the tape's colour smear the eye sees (the tape's own is 0.75)
+const float GLOW_FROM = 0.82;      // brightness (0..1) at which a pixel starts to glow
+const float GLOW = 1.0;            // how strong the glow is
 const float AO_R = 0.75;          // m: reach; real corners darken over 30-50 cm
 const float AO_BIAS = 0.12;       // cosine below which a sample counts as the same surface
 const float AO_NEAR = 0.36;       // m: viewmodels sit nearer than this (0.34 m); never shaded or shading
@@ -819,6 +846,41 @@ float ambientOcclusion(vec2 uv, vec2 px){
     float a = 1.0 - clamp(occ * 2.6, 0.0, 1.0) * uAo;
     return mix(1.0, a, 1.0 - smoothstep(0.6*AO_FAR, AO_FAR, P.z));
 }
+// Edge smoothing (FXAA, after Lottes): the scene target has no multisampling,
+// so every silhouette and the line where a wall meets the floor stepped in
+// whole pixels. Blends along the edge found from the four diagonal lumas.
+vec3 smoothEdges(vec2 uv, vec2 px){
+    vec3 m = texture(texture0, uv).rgb;
+    const vec3 L = vec3(0.299, 0.587, 0.114);
+    float nw = dot(texture(texture0, uv + vec2(-px.x, -px.y)).rgb, L);
+    float ne = dot(texture(texture0, uv + vec2( px.x, -px.y)).rgb, L);
+    float sw = dot(texture(texture0, uv + vec2(-px.x,  px.y)).rgb, L);
+    float se = dot(texture(texture0, uv + vec2( px.x,  px.y)).rgb, L);
+    float lm = dot(m, L);
+    float lo = min(lm, min(min(nw, ne), min(sw, se)));
+    float hi = max(lm, max(max(nw, ne), max(sw, se)));
+    if (hi - lo < max(0.04, hi * 0.12)) return m;    // flat: texture grain is not an edge
+    vec2 d = vec2(-((nw + ne) - (sw + se)), (nw + sw) - (ne + se));
+    float reduce = max((nw + ne + sw + se) * 0.03125, 1.0 / 128.0);
+    d = clamp(d / (min(abs(d.x), abs(d.y)) + reduce), -6.0, 6.0) * px;
+    vec3 a = 0.5 * (texture(texture0, uv - d * (1.0/6.0)).rgb + texture(texture0, uv + d * (1.0/6.0)).rgb);
+    vec3 b = 0.5 * a + 0.25 * (texture(texture0, uv - d * 0.5).rgb + texture(texture0, uv + d * 0.5).rgb);
+    float lb = dot(b, L);
+    return (lb < lo || lb > hi) ? a : b;
+}
+// The camera's glow round bright things: what a real lens and sensor do with
+// a tube. Read from the scene's mip chain (rebuilt each frame in
+// renderScene), so it reaches a tenth of the screen for four taps.
+vec3 lensGlow(vec2 uv){
+    vec3 g = vec3(0.0);
+    const float W[4] = float[4](0.40, 0.30, 0.20, 0.10);
+    for (int i = 0; i < 4; i++) {
+        vec3 s = textureLod(texture0, uv, 3.0 + float(i)).rgb;
+        float k = smoothstep(GLOW_FROM, 1.0, max(s.r, max(s.g, s.b)));
+        g += s * k * W[i];
+    }
+    return g;
+}
 const mat3 TO_YIQ = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
 const mat3 TO_RGB = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
 void main(){
@@ -853,17 +915,21 @@ void main(){
     vec2 dir = uv - 0.5;
     float ca = 0.00015 + uFear*0.0025 + throb*0.0035;   // chromatic aberration
     vec3 c;
-    c.r = texture(texture0, uv + dir*ca).r;
-    c.g = texture(texture0, uv).g;
-    c.b = texture(texture0, uv - dir*ca).b;
-    // Luma softened a little, chroma smeared to the right, as on tape but
-    // over half the width.
+    c = smoothEdges(uv, 1.0 / vec2(textureSize(texture0, 0)));
+    if (ca > 0.0004) {    // only fear and the migraine split colour enough to see
+        c.r = texture(texture0, uv + dir*ca).r;
+        c.b = texture(texture0, uv - dir*ca).b;
+    }
+    // Luma softened a little, chroma smeared to the right, as on tape. Kept
+    // light (TAPE_SMEAR): at three quarters it blurred every edge and texture
+    // and the room looked like mud; fear brings the full smear back.
     float dx = 1.0 / 640.0;
-    float Y = dot(0.15*texture(texture0, uv - vec2(dx, 0.0)).rgb + 0.70*c
-                + 0.15*texture(texture0, uv + vec2(dx, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
+    float soft = 0.05 + 0.10*uFear;
+    float Y = dot(soft*texture(texture0, uv - vec2(dx, 0.0)).rgb + (1.0 - 2.0*soft)*c
+                + soft*texture(texture0, uv + vec2(dx, 0.0)).rgb, vec3(0.299, 0.587, 0.114));
     vec2 iq = vec2(0.0);
-    for (int i = 0; i < 4; i++) iq += (TO_YIQ * texture(texture0, uv + vec2(dx*(1.5 + 2.2*float(i)), 0.0)).rgb).yz;
-    iq = mix((TO_YIQ * c).yz, iq*0.25, 0.75) * 0.94;
+    for (int i = 0; i < 4; i++) iq += (TO_YIQ * texture(texture0, uv + vec2(dx*(1.0 + 1.2*float(i)), 0.0)).rgb).yz;
+    iq = mix((TO_YIQ * c).yz, iq*0.25, TAPE_SMEAR + (0.75 - TAPE_SMEAR)*uFear) * 0.97;
     c = max(TO_RGB * vec3(Y, iq), 0.0);
     // Occlusion darkens what the room lights, not what lights it: a tube, a
     // lamp or an exit sign keeps its brightness.
@@ -888,14 +954,18 @@ void main(){
         bl += max(texture(texture0, uv + o*15.0).rgb - 0.78, 0.0) * 0.18;
     }
     c += bl * vec3(1.10, 1.03, 0.88) * 0.34;
-    // gentle filmic contrast + a touch of saturation, so it's less flat
+    c += lensGlow(uv) * vec3(1.05, 1.0, 0.90) * GLOW;
+    // gentle filmic contrast + a touch of saturation, so it's less flat. The
+    // curve turns back down past 1, so the glow's overshoot is clipped first:
+    // without that a tube's centre went blue (red and green pulled down).
+    c = min(c, vec3(1.0));
     vec3 s = c*c*(3.0 - 2.0*c);
     c = mix(c, s, 0.16);
     float lum0 = dot(c, vec3(0.299,0.587,0.114));
     c = mix(vec3(lum0), c, 1.08);
     // Tape noise in two-pixel blocks, heavier in the tracking band.
     float n = hh(floor(q*res/2.0) + fract(uTime*vec2(13.17, 7.31))*311.0);
-    c += (n - 0.5) * (0.024 + 0.055*uFear + 0.05*roll);
+    c += (n - 0.5) * (0.014 + 0.065*uFear + 0.03*roll);
     float d = length(dir);
     c *= 1.0 - smoothstep(0.34, 0.95, d)*(0.42 + 0.34*uFear + 0.30*throb); // vignette
     c *= 1.0 - 0.05*throb;                               // the frame dims on the pulse
@@ -908,7 +978,7 @@ void main(){
     float drop = step(0.9994 - 0.004*uFear, hh(vec2(line, field + 7.0)));
     float span = 1.0 - smoothstep(0.0, 0.02 + 0.06*hh(vec2(line, field + 9.0)), abs(q.x - hh(vec2(line, field + 3.0))));
     c = mix(c, vec3(0.85), drop*span*0.45);
-    c *= 0.965 + 0.035*sin(down*res.y*3.14159*0.5);   // scanlines, one every other pixel row
+    c *= 0.985 + 0.015*sin(down*res.y*3.14159*0.5);   // scanlines, one every other pixel row
     finalColor = vec4(c, 1.0);
 }
 )GLSL";
@@ -1017,6 +1087,10 @@ std::string worldFragmentShader() {
         { "@TUBE_BUZZ_DUTY@", TUBE_BUZZ_DUTY },
         { "@PILLAR_LO@", PILLAR_LO },
         { "@PILLAR_HI@", PILLAR_HI },
+        { "@BOUNCE_RANGE@", BOUNCE_RANGE },
+        { "@BOUNCE_DOWN@", BOUNCE_DOWN },
+        { "@BOUNCE_UP@", BOUNCE_UP },
+        { "@BOUNCE_AMB_KEEP@", BOUNCE_AMB_KEEP },
     };
     // The occupancy grid's bits (World::buildOccupancy), as GLSL ints.
     const struct { const char *token; int value; } bits[] = {

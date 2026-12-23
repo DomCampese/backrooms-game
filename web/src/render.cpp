@@ -156,6 +156,10 @@ void Game::renderScene(double now) {
     }
     EndMode3D();
     EndTextureMode();
+    // The post pass's glow reads the scene at 1/8 to 1/64 of its size: the mip
+    // chain, rebuilt each frame. Trilinear, or textureLod reads level 0 only.
+    rlGenTextureMipmaps(rt.texture.id, rt.texture.width, rt.texture.height, rt.texture.format, &rt.texture.mipmaps);
+    SetTextureFilter(rt.texture, TEXTURE_FILTER_TRILINEAR);
 }
 
 // Held geometry is drawn in the scene pass, so perspective, room lighting and
