@@ -15,7 +15,10 @@ struct CamcorderReel {
     void unload();
     bool ready() const { return reel.id != 0; }
     // The scene just rendered, into the reel's cell `slot`.
-    void grab(const Camcorder &cam, int slot, const RenderTexture2D &rt);
+    // tone: with a scene of light, the shader that exposes and tone maps it
+    // (TONE_FS) and the exposure it reads; null for a scene that is a picture.
+    void grab(const Camcorder &cam, int slot, const RenderTexture2D &rt,
+              const Shader *tone = nullptr, Texture2D expo = {}, int locExpo = -1);
     // Plays what the camera asked for and clears the list.
     void playNoises(Camcorder &cam, GameAudio &audio);
     // The playback through the tape look, covering the window.

@@ -32,7 +32,8 @@ void CamcorderReel::fit(const Camcorder &cam) {
     if (reel.id) SetTextureFilter(reel.texture, TEXTURE_FILTER_BILINEAR);
 }
 
-void CamcorderReel::grab(const Camcorder &cam, int slot, const RenderTexture2D &rt) {
+void CamcorderReel::grab(const Camcorder &cam, int slot, const RenderTexture2D &rt,
+                         const Shader *tone, Texture2D expo, int locExpo) {
     float x = (float)cam.cellX(slot), y = (float)cam.cellY(slot);
     int w = cam.cellWidth(), h = cam.cellHeight();
     BeginTextureMode(reel);
@@ -43,8 +44,13 @@ void CamcorderReel::grab(const Camcorder &cam, int slot, const RenderTexture2D &
     // GL_FUNC_ADD: rlgl's names for them are #defines the sandbox's headers lose.
     rlSetBlendFactors(1, 0, 0x8006);
     BeginBlendMode(BLEND_CUSTOM);
+    if (tone) {
+        BeginShaderMode(*tone);
+        SetShaderValueTexture(*tone, locExpo, expo);
+    }
     DrawTexturePro(rt.texture, { 0, 0, (float)rt.texture.width, -(float)rt.texture.height },
                    { x, y, (float)w, (float)h }, { 0, 0 }, 0, WHITE);
+    if (tone) EndShaderMode();
     EndBlendMode();
     EndTextureMode();
 }

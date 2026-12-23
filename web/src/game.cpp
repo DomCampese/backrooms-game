@@ -3,6 +3,7 @@
 #include "shaders.h"
 #include "input.h"
 #include "port/stream.h"
+#include "port/bounce.h"
 #include "sim/records.h"
 #include "rlgl.h"
 #include "raymath.h"
@@ -26,15 +27,20 @@
 // unsized GL_DEPTH_COMPONENT on WebGL, which WebGL 2 refuses. If the
 // framebuffer is incomplete the game falls back to LoadRenderTexture and the
 // post pass draws no occlusion (sceneDepth false).
-static RenderTexture2D loadSceneTarget(int w, int h, bool &sceneDepth) {
+// The colour is half floats when the GPU can draw into them (hdr true): the
+// scene is then light, unbounded, and the post pass exposes and tone maps it.
+// Failing that, a picture in bytes, tone mapped by the world shader as before.
+static RenderTexture2D loadSceneTarget(int w, int h, bool &sceneDepth, bool &hdr) {
+  for (int attempt = 0; attempt < 2; ++attempt) {
+    const int fmt = attempt == 0 ? PIXELFORMAT_UNCOMPRESSED_R16G16B16A16 : PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
     RenderTexture2D t{};
     t.id = rlLoadFramebuffer();
     if (t.id > 0) {
         rlEnableFramebuffer(t.id);
-        t.texture.id = rlLoadTexture(nullptr, w, h, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 1);
+        t.texture.id = rlLoadTexture(nullptr, w, h, fmt, 1);
         t.texture.width = w;
         t.texture.height = h;
-        t.texture.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
+        t.texture.format = fmt;
         t.texture.mipmaps = 1;
 #ifdef PLATFORM_WEB
         GLuint depth = 0;
@@ -56,17 +62,21 @@ static RenderTexture2D loadSceneTarget(int w, int h, bool &sceneDepth) {
         t.depth.mipmaps = 1;
         rlFramebufferAttach(t.id, t.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
         rlFramebufferAttach(t.id, t.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0);
-        sceneDepth = rlFramebufferComplete(t.id);
+        sceneDepth = t.texture.id > 0 && rlFramebufferComplete(t.id);
         rlDisableFramebuffer();
         if (sceneDepth) {
             SetTextureWrap(t.texture, TEXTURE_WRAP_CLAMP);   // post CA/bloom sample past the edges: clamp, don't wrap
+            hdr = attempt == 0;
             return t;
         }
         UnloadRenderTexture(t);
-        TraceLog(LOG_WARNING, "scene depth texture not supported: no ambient occlusion");
+        TraceLog(LOG_WARNING, attempt == 0 ? "half-float scene target not supported: no exposure or light bloom"
+                                           : "scene depth texture not supported: no ambient occlusion");
     }
+  }
     sceneDepth = false;
-    t = LoadRenderTexture(w, h);
+    hdr = false;
+    RenderTexture2D t = LoadRenderTexture(w, h);
     SetTextureWrap(t.texture, TEXTURE_WRAP_CLAMP);
     return t;
 }
@@ -167,6 +177,10 @@ void Game::init() {
     locEntDark = GetShaderLocation(worldShader, "uEntDark");
     locOccOrigin = GetShaderLocation(worldShader, "uOccOrigin");
     locOccN = GetShaderLocation(worldShader, "uOccN");
+    locBounce = GetShaderLocation(worldShader, "uBounce");
+    // texture3 is the bounced light, in the material's roughness slot, which
+    // DrawMesh binds when the shader has a location for it.
+    worldShader.locs[SHADER_LOC_MAP_ROUGHNESS] = GetShaderLocation(worldShader, "texture3");
     locEntBlock = GetShaderLocation(worldShader, "uEntBlock");
     locGloss = GetShaderLocation(worldShader, "uGloss");
     locStoreyH = GetShaderLocation(worldShader, "uStoreyH");
@@ -187,6 +201,18 @@ void Game::init() {
     locPAo = GetShaderLocation(postShader, "uAo");
     locPClip = GetShaderLocation(postShader, "uClip");
     locPTan = GetShaderLocation(postShader, "uTan");
+    locPHdr = GetShaderLocation(postShader, "uHdr");
+    locPExpo = GetShaderLocation(postShader, "uExpo");
+    locHdr = GetShaderLocation(worldShader, "uHdr");
+    expoShader = LoadShaderFromMemory(NULL, EXPO_FS);
+    spriteShader = LoadShaderFromMemory(NULL, SPRITE_FS);
+    toneShader = LoadShaderFromMemory(NULL, TONE_FS);
+    if (expoShader.id == rlGetShaderIdDefault() || spriteShader.id == rlGetShaderIdDefault() || toneShader.id == rlGetShaderIdDefault())
+        TraceLog(LOG_ERROR, "exposure, sprite or tone shader failed to compile - see the SHADER lines above");
+    locEPrev = GetShaderLocation(expoShader, "uPrev");
+    locERate = GetShaderLocation(expoShader, "uRate");
+    locELod = GetShaderLocation(expoShader, "uLod");
+    locTExpo = GetShaderLocation(toneShader, "uExpo");
 
     texAO = makeAOStripTex();
     {   // light-occlusion grid: four bytes per cell (this storey, below, above,
@@ -197,6 +223,13 @@ void Game::init() {
         texOcc = LoadTextureFromImage(occImg);
         SetTextureFilter(texOcc, TEXTURE_FILTER_POINT);
         SetTextureWrap(texOcc, TEXTURE_WRAP_CLAMP);
+        // Bounced light over the same cells: filtered, so the shader's one
+        // sample blends cell centres smoothly.
+        bounceBuf.assign(OCC_N * OCC_N * 4, 0);
+        Image bImg = { bounceBuf.data(), OCC_N, OCC_N, 1, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8 };
+        texBounce = LoadTextureFromImage(bImg);
+        SetTextureFilter(texBounce, TEXTURE_FILTER_BILINEAR);
+        SetTextureWrap(texBounce, TEXTURE_WRAP_CLAMP);
     }
     // Every material needs the occupancy grid, or its shadows are wrong: an
     // unbound sampler reads as white, which the shader treats as walls
@@ -209,6 +242,7 @@ void Game::init() {
         mats[i].maps[MATERIAL_MAP_NORMAL].texture = texOcc;
         // texture1 is free; texture2 must remain the occupancy grid.
         mats[i].maps[MATERIAL_MAP_SPECULAR].texture = neutralDetail;
+        mats[i].maps[MATERIAL_MAP_ROUGHNESS].texture = texBounce;
     }
     // The floor, ceiling and wall diffuse maps change per level (applyLevelLook).
     mats[MAT_PROPS].maps[MATERIAL_MAP_DIFFUSE].texture = texProps;
@@ -251,7 +285,8 @@ void Game::init() {
     double now = GetTime();
     if (trace) trace.start(start, now);
     simBegin(sim, start, now);
-    rt = loadSceneTarget(GetScreenWidth(), GetScreenHeight(), sceneDepth);
+    rt = loadSceneTarget(GetScreenWidth(), GetScreenHeight(), sceneDepth, sceneHdr);
+    loadExposure();
     camReel.load();
     camcorder.fitReel(GetScreenWidth(), GetScreenHeight());
     camReel.fit(camcorder);
@@ -266,6 +301,31 @@ void Game::init() {
     if (trace) trace.place();
     simPlace(sim, start);
     if (!shotPath && !sim.inMenu) DisableCursor();
+}
+
+// The eye's exposure: two one-pixel half-float targets, each frame's drawn
+// from the other's (EXPO_FS). Cleared to 0, which the shader reads as "none
+// yet" and answers with the target at once, so a capture starts adapted.
+void Game::loadExposure() {
+    for (RenderTexture2D &e : expo) {
+        if (e.id) UnloadRenderTexture(e);
+        e = RenderTexture2D{};
+        if (!sceneHdr) continue;
+        e.id = rlLoadFramebuffer();
+        rlEnableFramebuffer(e.id);
+        e.texture.id = rlLoadTexture(nullptr, 1, 1, PIXELFORMAT_UNCOMPRESSED_R16G16B16A16, 1);
+        e.texture.width = e.texture.height = 1;
+        e.texture.format = PIXELFORMAT_UNCOMPRESSED_R16G16B16A16;
+        e.texture.mipmaps = 1;
+        rlFramebufferAttach(e.id, e.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
+        rlDisableFramebuffer();
+        BeginTextureMode(e);
+        ClearBackground(BLANK);
+        EndTextureMode();
+    }
+    expoCur = 0;
+    const float hdr = sceneHdr ? 1.0f : 0.0f;
+    SetShaderValue(worldShader, locHdr, &hdr, SHADER_UNIFORM_FLOAT);
 }
 
 void Game::enterLevel(int lv) {
@@ -361,6 +421,9 @@ void Game::applyLevelLook(int lv) {
     SetShaderValue(worldShader, locWetFrom, &c.wetFrom, SHADER_UNIFORM_FLOAT);
     SetShaderValue(worldShader, locMacro, &SURF_MACRO[lv], SHADER_UNIFORM_FLOAT);
     SetShaderValue(worldShader, locBoard, &CEIL_BOARD[lv], SHADER_UNIFORM_FLOAT);
+    const Vec3 &ba = BOUNCE_ALBEDO[lv];
+    const float bounceOn = ba.x + ba.y + ba.z > 0.0f ? 1.0f : 0.0f;
+    SetShaderValue(worldShader, locBounce, &bounceOn, SHADER_UNIFORM_FLOAT);
     SetWindowTitle(TextFormat("THE BACKROOMS — %s", c.name));
 }
 
@@ -382,7 +445,8 @@ bool Game::tick() {
 
     if (IsWindowResized()) {
         UnloadRenderTexture(rt);
-        rt = loadSceneTarget(GetScreenWidth(), GetScreenHeight(), sceneDepth);
+        rt = loadSceneTarget(GetScreenWidth(), GetScreenHeight(), sceneDepth, sceneHdr);
+        loadExposure();
         sim.fov = baseFov();   // so a rotated phone gets the right FOV immediately
         camcorder.fitReel(GetScreenWidth(), GetScreenHeight());
         camReel.fit(camcorder);
@@ -446,7 +510,7 @@ bool Game::tick() {
     renderScene(now);
     if (!sim.inMenu) {
         int slot = camcorder.record(sim, dt, (float)(now - sim.runStart), camReel.ready(), GetRandomValue);
-        if (slot >= 0) camReel.grab(camcorder, slot, rt);
+        if (slot >= 0) camReel.grab(camcorder, slot, rt, sceneHdr ? &toneShader : nullptr, expo[expoCur].texture, locTExpo);
     }
     renderUI(now);
 
@@ -545,12 +609,14 @@ void Game::updateOccupancy() {
     occOriginI = wantI; occOriginK = wantK;
     world.buildOccupancy(occOriginI, occOriginK, OCC_N, occBuf.data());
     UpdateTexture(texOcc, occBuf.data());
+    buildBounce(world, occBuf.data(), OCC_N, occOriginI, occOriginK, bounceBuf.data());
+    UpdateTexture(texBounce, bounceBuf.data());
     occValid = true;
     // The CPU lighting reads the same snapshot, so a sprite on a flight is lit
     // by the same tubes as the treads under it.
     StoreyLightCPU sl;
     sl.storeyH = world.storeyH; sl.storey = world.storey;
-    sl.occ = occBuf.data(); sl.occN = OCC_N; sl.originI = occOriginI; sl.originK = occOriginK;
+    sl.occ = occBuf.data(); sl.bounce = bounceBuf.data(); sl.occN = OCC_N; sl.originI = occOriginI; sl.originK = occOriginK;
     setStoreyLightCPU(sl);
     float st = (float)world.storey;
     SetShaderValue(worldShader, locStorey, &st, SHADER_UNIFORM_FLOAT);

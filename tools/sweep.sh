@@ -23,9 +23,12 @@ FAIL=0
 # lighting changes.
 #
 # The theater's spot is a lobby corner, around 20/255. The casino's is the
-# spawn chunk's middle aisle between banks of slot machines, 20.7/255.
+# spawn chunk's middle aisle between banks of slot machines, 20.7/255 when
+# measured; by December 2026 its fittings were out of reach and it read 6.4,
+# lit by the machines alone, and 6.0 once the eye's picture lost the tape's
+# lifted blacks. Its floor is 4: a failed shader is black, near 0.
 # Level 94's is out on the grass by day, beside a house, 115/255.
-band_lo() { case $1 in 0) echo 45;; 1) echo 20;; 2) echo 55;; 3) echo 12;; 4) echo 6;; 5) echo 6;; 6) echo 70;; menu) echo 20;; esac; }
+band_lo() { case $1 in 0) echo 45;; 1) echo 20;; 2) echo 55;; 3) echo 12;; 4) echo 6;; 5) echo 4;; 6) echo 70;; menu) echo 20;; esac; }
 band_hi() { case $1 in 0) echo 150;; 1) echo 110;; 2) echo 190;; 3) echo 95;; 4) echo 60;; 5) echo 60;; 6) echo 170;; menu) echo 150;; esac; }
 
 shots=()
