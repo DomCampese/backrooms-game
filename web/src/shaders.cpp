@@ -762,18 +762,39 @@ const float AO_BIAS = 0.12;       // cosine below which a sample counts as the s
 const float AO_NEAR = 0.36;       // m: viewmodels sit nearer than this (0.34 m); never shaded or shading
 const float AO_FAR = 34.0;        // m: faded out by here, inside the fog
 const int AO_TAPS = 8;
+const float AO_RISE = 0.02;        // m: a sample must stand this far off the surface to count (decals stand 2-6 mm off)
+const float AO_NSTEP = 3.0;        // px: the normal is taken this far out, so a ledge a pixel or two wide (a skirting top, a threshold strip) takes the wall's or floor's normal
+const float AO_CRACK = 0.01;       // m: depth a pixel may sit behind both neighbours before it is a crack
+const float AO_CRACK_PER_M = 0.002;
 float ambientOcclusion(vec2 uv, vec2 px){
     if (uAo <= 0.0) return 1.0;
     float d0 = texture(uDepth, uv).r;
     if (d0 >= 0.99999) return 1.0;            // sky, or nothing drawn
     vec3 P = viewAt(uv);
     if (P.z < AO_NEAR || P.z > AO_FAR) return 1.0;
-    // The normal from the neighbour on each axis that lies nearer in depth, so
-    // a silhouette's normal comes from its own side, not across the edge.
+    // The normal from the neighbour on each axis whose side continues the
+    // surface in a straight line: the one whose depth two pixels out is best
+    // extrapolated through it. The flat contact-shadow strips along every wall
+    // stand a few mm off the floor and wall and write depth; choosing the
+    // neighbour nearer in depth took the step at a strip's edge as the slope,
+    // tilted the normal, and drew each strip's outline as a dark line. Taken
+    // one pixel out, the top of the skirting and a door's threshold strip had
+    // their own up-facing normal against the wall and drew lines too. A
+    // pixel farther than both neighbours on one axis is a crack between two
+    // triangles, showing whatever lies behind; it is left unshaded.
     vec3 xa = viewAt(uv + vec2(px.x, 0.0)) - P, xb = P - viewAt(uv - vec2(px.x, 0.0));
     vec3 ya = viewAt(uv + vec2(0.0, px.y)) - P, yb = P - viewAt(uv - vec2(0.0, px.y));
-    vec3 dx = abs(xa.z) < abs(xb.z) ? xa : xb;
-    vec3 dy = abs(ya.z) < abs(yb.z) ? ya : yb;
+    float crack = AO_CRACK + AO_CRACK_PER_M * P.z;
+    if (min(-xa.z, xb.z) > crack || min(-ya.z, yb.z) > crack) return 1.0;
+    vec2 sx = vec2(AO_NSTEP * px.x, 0.0), sy = vec2(0.0, AO_NSTEP * px.y);
+    xa = viewAt(uv + sx) - P; xb = P - viewAt(uv - sx);
+    ya = viewAt(uv + sy) - P; yb = P - viewAt(uv - sy);
+    float ex = abs(2.0*xa.z - (viewAt(uv + 2.0*sx).z - P.z));
+    float wx = abs(2.0*xb.z - (P.z - viewAt(uv - 2.0*sx).z));
+    float ey = abs(2.0*ya.z - (viewAt(uv + 2.0*sy).z - P.z));
+    float wy = abs(2.0*yb.z - (P.z - viewAt(uv - 2.0*sy).z));
+    vec3 dx = ex < wx ? xa : xb;
+    vec3 dy = ey < wy ? ya : yb;
     vec3 N = normalize(cross(dx, dy));
     if (dot(N, P) > 0.0) N = -N;              // toward the eye
     // The reach on screen, in uv, clamped so a close wall does not sample half
@@ -792,7 +813,7 @@ float ambientOcclusion(vec2 uv, vec2 px){
         vec3 v = S - P;
         float vv = dot(v, v);
         float fall = 1.0 - smoothstep(0.35*AO_R*AO_R, AO_R*AO_R, vv);
-        occ += max(dot(v, N) * inversesqrt(vv + 1e-5) - AO_BIAS, 0.0) * fall;
+        occ += max((dot(v, N) - AO_RISE) * inversesqrt(vv + 1e-5) - AO_BIAS, 0.0) * fall;
     }
     occ = occ / float(AO_TAPS) * (1.0 / (1.0 - AO_BIAS));
     float a = 1.0 - clamp(occ * 2.6, 0.0, 1.0) * uAo;
