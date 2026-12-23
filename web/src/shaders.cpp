@@ -62,6 +62,9 @@ uniform vec4 uLamp;              // xyz: the spare point light (the Manila Room'
 uniform vec3 uLampCol;           // ...and its colour: filament warm, or fluorescent
 uniform float uMacro;            // world-space tone wander on tiled surfaces (SURF_MACRO)
 uniform float uBoard;            // suspended-ceiling board pitch, metres; 0 = none (CEIL_BOARD)
+const float ENV_GLOSS = 1.5;     // a surface's gloss to its smoothness for reflection: 0.06 (paper, carpet) is matte, 0.62 (a wet patch) a mirror at a glance
+const float ENV_REACH = 1.2;     // m: how far along the reflection the room it shows is sampled
+const float ENV_CEIL = 2.4;      // the lit ceiling against the bounced light, seen in a reflection
 const float TUBE_HDR = 3.0;      // a tube's face as light, against the 5.2 that was enough to clip a picture
 const float SIGN_HDR = 1.6;      // the same for exit signs and other plain emissives
 uniform float uHdr;              // 1: the scene target holds light, not a picture; the post pass exposes and tone maps it
@@ -698,6 +701,24 @@ void main(){
         // detail alpha (128 = none, 188 = metal); the importer stored metal
         // albedo at 0.35 of its value, hence the 2.6.
         col = texel.rgb * fragC.rgb * roomLight(fragPos, Nb);
+        // Every surface reflects the room a little, and more at a glancing
+        // angle (Schlick's Fresnel, damped by roughness): what makes a floor
+        // read as a floor and a wet patch as wet. The room is the bounced
+        // light where the reflection points, which walls keep in, so nothing
+        // shines with the light of the room next door; above the horizon it
+        // is the lit ceiling. Building surfaces only (vertex alpha 254-255).
+        if (uBounce > 0.5 && fragC.a > 0.99 && detail.a > 0.75){
+            vec3 Vw = normalize(uViewPos - fragPos);
+            vec3 Rw = reflect(-Vw, Nb);
+            float nv = clamp(dot(Nb, Vw), 0.0, 1.0);
+            float smooth_ = clamp(gGloss * ENV_GLOSS, 0.0, 0.95);
+            float u = 1.0 - nv, u2 = u*u;
+            float F = 0.04 + (max(smooth_, 0.04) - 0.04) * (u2*u2*u);
+            float bon;
+            vec3 env = bounceAt(fragPos + vec3(Rw.x, 0.0, Rw.z) * ENV_REACH, bon) * uBlackout;
+            env *= mix(@BOUNCE_DOWN@, ENV_CEIL, smoothstep(-0.2, 0.6, Rw.y));
+            col = mix(col, env * bon, F);
+        }
         // Backlit print (vertex alpha 240): a vending machine's header, display,
         // price strips and the cabinet behind its glass, lit from inside by its
         // own tubes as well as by the room, so it glows in a blackout. A band on
