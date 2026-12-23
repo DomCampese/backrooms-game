@@ -268,6 +268,11 @@ AGENTS.md has the module map file by file.
   toward it or away from it. Within 7 m its noise covers your footsteps
   (the clock's does not), and you can hide by it as by a cabinet. Walking
   into a new district names it on the note line.
+- **The way on is in another district.** On Levels 0, 1 and LEVEL FUN the
+  level's exit is placed in a district other than the one you arrive in,
+  nearly always of another kind, so leaving a level means crossing into a
+  different layout. A few seconds after you arrive the note line says which
+  district it is in and which machine to listen for.
 
   <p align="center"><img src="docs/landmarks.png" width="720" alt="The four landmark machines on Level 0: a teleprinter, a long-case clock, an air handler and a generator"></p>
 - **Storeys.** Level 0 is a stack of floors 4.32 m apart, joined by enclosed

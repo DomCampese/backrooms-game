@@ -144,7 +144,11 @@ Vec2 Sim::pickupSpot(int a, int b) {
 // through a wall), but the hunter hears it from TAPE_NOISE. So a deck set far
 // enough away to lure him gives the player no sanity.
 void Sim::updateTapeDeck(const InputFrame &in, float dt, double now) {
+    // A note set since the last tick restarts the HUD's fade-in, which is
+    // timed from deckNoteLen: notes are set for 1.6-5 s.
+    if (deckNoteT > deckNoteLeft || deckNote != deckNoteShown) deckNoteLen = deckNoteT;
     deckNoteT = fmaxf(0, deckNoteT - dt);
+    deckNoteLeft = deckNoteT; deckNoteShown = deckNote;
 
     if (in.playing && in.fire && deathT <= 0 && drinkT <= 0 && weapon == WEAPON_DECK && deck.carried) {
         if (!deck.playing && tapes > 0) {

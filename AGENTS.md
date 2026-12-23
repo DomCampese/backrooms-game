@@ -1283,6 +1283,19 @@ the slices still to come.
   not protected (`World::edgeProtected`), bare (`wallEdgeBare`), plain floor
   at one height on both sides with no prop, pillar, pool, flight, hole,
   Manila Room or auditorium.
+- **On Levels 0, 1 and LEVEL FUN the band prefers another district**
+  (`wayOnRank`, December 2026; slice 4 of docs/level-generation.md): a cell
+  in a district of another kind than the arrival chunk's ranks over another
+  district of the same kind, which ranks over the arrival district; the hash
+  only orders edges of one rank. In 300 arrivals per level the way on was in
+  another district in all, of another kind in 98-100% (69-74% and 43-51%
+  before). Once the arrival card is gone and 2 s in, the note line says
+  which district and which landmark to listen for (`WAYON_NOTE`).
+- **The note line fades in from `Sim::deckNoteLen`**, the length the note
+  was set to, caught in `updateTapeDeck` when `deckNoteT` rises or
+  `deckNote` changes. The HUD timed the fade-in from 2.6 s, so a note set
+  for longer (the district names at 3.5 s, this one at 5 s, and ten
+  others) stayed invisible until 2.6 s were left.
 - **`World::placedExits`** is an overlay like `shutDoors`: `wallNVal` and
   `wallWVal` return `WALL_EXIT` for it after the `shifted` test, so the
   mesher, collision, sight, `scanExits` and the phone's search all see an

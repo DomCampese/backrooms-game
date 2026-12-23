@@ -32,6 +32,22 @@ bool Sim::wayOnEdge(int ci, int ck, bool west) {
     return fabsf(world.floorY(ci, ck) - world.floorY(oi, ok)) < 0.05f;
 }
 
+int Sim::wayOnRank(int ci, int ck) const {
+    if (wayOn.arriveDistrict == 0) return 0;
+    const int cx = fdiv(ci, CCELLS), cz = fdiv(ck, CCELLS);
+    if (world.districtId(cx, cz) == wayOn.arriveDistrict) return 0;
+    return world.district(cx, cz) != wayOn.arriveKind ? 2 : 1;
+}
+
+// Said once the arrival card is gone, when the way on is in another district,
+// so the district landmark (landmarks.cpp) is something to walk toward.
+static const char *WAYON_NOTE[(int)District::Count] = {
+    "the way on is in the offices. listen for the teleprinter.",
+    "the way on is in the warren. listen for the clock.",
+    "the way on is along the long corridors. listen for the fan.",
+    "the way on is in the hall. listen for the generator.",
+};
+
 void Sim::updateWayOn() {
     WayOn &w = wayOn;
     if (w.entry != levelEntries) {   // a new level or visit: search again from here
@@ -47,10 +63,21 @@ void Sim::updateWayOn() {
         }
         w.searching = true;
         w.si = cellOf(px); w.sk = cellOf(pz);
+        {
+            StoreyScope scope(world, 0);
+            const int cx = fdiv(w.si, CCELLS), cz = fdiv(w.sk, CCELLS);
+            w.arriveDistrict = world.districtId(cx, cz);
+            w.arriveKind = world.district(cx, cz);
+        }
         const int n = 2 * WAYON_MAX + 1;
         w.dist.assign((size_t)n * n, -1);
         w.dist[(size_t)WAYON_MAX * n + WAYON_MAX] = 0;
         w.queue.push_back(WAYON_MAX * n + WAYON_MAX);
+    }
+    if (w.placed && w.across && !w.told && escapeT <= 0 && deathT <= 0 && levelT > WAYON_NOTE_AFTER) {
+        w.told = true;
+        deckNote = WAYON_NOTE[(int)w.kind];
+        deckNoteT = 5.0f;
     }
     if (!w.searching) return;
     // Searched on storey 0, where every level is arrived at, whatever storey
@@ -71,9 +98,14 @@ void Sim::updateWayOn() {
                 if (!band && d <= w.farD) continue;
                 if (!wayOnEdge(e[0], e[1], west)) continue;
                 if (band) {
+                    // Ranked by district first, so the way on is across a
+                    // district boundary whenever the band reaches one; the
+                    // cell ranked is the one walked to, (ci, ck).
+                    const int rank = wayOnRank(ci, ck);
                     const uint32_t h = ih((uint32_t)e[0], (uint32_t)e[1], salt ^ (west ? 1u : 0u));
-                    if (!w.haveBand || h < w.bestH) {
-                        w.haveBand = true; w.bestH = h; w.bi = e[0]; w.bk = e[1]; w.bwest = west;
+                    if (!w.haveBand || rank > w.bestRank || (rank == w.bestRank && h < w.bestH)) {
+                        w.haveBand = true; w.bestRank = rank; w.bestH = h;
+                        w.bi = e[0]; w.bk = e[1]; w.bwest = west; w.bci = ci; w.bck = ck;
                     }
                 } else {
                     w.farD = d; w.fi = e[0]; w.fk = e[1]; w.fwest = west;
@@ -101,6 +133,9 @@ void Sim::updateWayOn() {
     if (w.haveBand) { ei = w.bi; ek = w.bk; west = w.bwest; }
     else if (w.farD >= 0) { ei = w.fi; ek = w.fk; west = w.fwest; }
     else return;   // walled in: the generator's exits are all there is
+    const int wi = w.haveBand ? w.bci : ei, wk = w.haveBand ? w.bck : ek;
+    w.across = wayOnRank(wi, wk) > 0;
+    w.kind = world.district(fdiv(wi, CCELLS), fdiv(wk, CCELLS));
     world.placeExit(ei, ek, west);
     shadowsStale = true;
     w.placed = true;

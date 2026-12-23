@@ -345,10 +345,14 @@ struct Sim {
     // World::canStep from the arrival cell, WAYON_CELLS_TICK cells a tick,
     // out to WAYON_MAX cells of path. The first usable wall edge in a hashed
     // order among cells WAYON_MIN..WAYON_MAX cells of path away becomes an
-    // exit (World::placeExit). The exit tone hears it out to WAYON_HEAR_M.
+    // exit (World::placeExit). On levels with districts an edge in another
+    // district than the arrival one is preferred, and one of another kind
+    // over that (wayOnRank): docs/level-generation.md, slice 4. The exit
+    // tone hears it out to WAYON_HEAR_M.
     static constexpr int   WAYON_MIN = 40, WAYON_MAX = 60;   // cells of path (2 m each)
     static constexpr int   WAYON_CELLS_TICK = 160;
     static constexpr float WAYON_HEAR_M = 200.0f;
+    static constexpr float WAYON_NOTE_AFTER = 2.0f;   // s on the level before the district note
     struct WayOn {
         unsigned entry = ~0u;          // levelEntries it was searched for
         bool searching = false, placed = false;
@@ -356,13 +360,22 @@ struct Sim {
         std::vector<int16_t> dist;     // cells of path, -1 unreached; (2 WAYON_MAX + 1)^2
         std::vector<int> queue;
         size_t head = 0;
-        uint32_t bestH = ~0u;          // the band's lowest hash so far
-        int bi = 0, bk = 0; bool bwest = false, haveBand = false;
+        uint32_t bestH = ~0u;          // the band's lowest hash so far, at bestRank
+        int bestRank = -1;             // wayOnRank of the band's pick
+        uint32_t arriveDistrict = 0;   // World::districtId of the arrival chunk, 0 for none
+        District arriveKind = District::Offices;
+        int bi = 0, bk = 0, bci = 0, bck = 0; bool bwest = false, haveBand = false;   // bci, bck: the cell walked to
         int farD = -1, fi = 0, fk = 0; bool fwest = false;   // fallback: the farthest usable edge
         float x = 0, z = 0;            // the placed exit's doorway point
         bool los = false;              // in sight at the last scan
+        District kind = District::Offices;   // the placed exit's district kind
+        bool across = false, told = false;   // in another district; the note shown
     } wayOn;
     void updateWayOn();
+    // 2 for a cell in a district of another kind than the arrival's, 1 for
+    // another district of the same kind, 0 for the arrival's own district
+    // (and on every level without districts).
+    int wayOnRank(int ci, int ck) const;
     // The left pack (pack.cpp; docs/run-structure.md, slice 4). A death puts
     // the doubloons, almond water, tapes and keys carried, and the revolver if
     // found, in best.pack, with the straight distance from the arrival cell in
@@ -1558,6 +1571,10 @@ struct Sim {
     const char *tapeLine = "";       // the recovered tape's line
     const char *sanityLine = "";     // the last sanity (or migraine) warning
     const char *deckNote = "";       // one-line notes: the deck, keys, crates, a new floor
+    // The note's length when set, and what was left and shown after the last
+    // tick's countdown (updateTapeDeck), so the HUD fades each note in.
+    float deckNoteLen = 0, deckNoteLeft = 0;
+    const char *deckNoteShown = "";
     // The doorway the use key would shut or open, found each tick (findDoor),
     // for the HUD's hint.
     // locked: a shut door the player locked with a key (World::lockedDoors).

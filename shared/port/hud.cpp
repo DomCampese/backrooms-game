@@ -421,7 +421,12 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
             textC("the sun is going down", sw / 2, sh - hud(190), hud(18), fade({ 236, 214, 160, 220 }, fminf(1.0f, (20.0f - toDusk) / 2.0f)));
     }
     if (sim.deckNoteT > 0 && sim.winT <= 0 && sim.deathT <= 0) {   // a tape deck message
-        float a = clampf(sim.deckNoteT > 2.0f ? (2.6f - sim.deckNoteT) / 0.6f : sim.deckNoteT / 1.2f, 0, 1);
+        // In over its first 0.6 s, out over its last 1.2 s. Timed from 2.6 s
+        // alone, a note set for longer was invisible until 2.6 s were left.
+        // A note set after the countdown this tick has no length yet: it
+        // starts at 0.
+        const float len = sim.deckNote == sim.deckNoteShown ? sim.deckNoteLen : sim.deckNoteT;
+        float a = clampf(fminf((len - sim.deckNoteT) / 0.6f, sim.deckNoteT / 1.2f), 0, 1);
         textC(sim.deckNote, sw / 2, sh - hud(150), hud(16), fade({ 196, 168, 214, 230 }, a * 0.9f));
     }
     if (sim.tapeFoundT > 0) {   // a tape was found
