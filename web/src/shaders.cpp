@@ -458,10 +458,14 @@ vec3 roomLight(vec3 P, vec3 N){
     // other level's and was never in the toe.
     amb *= 1.0 + 5.5/(1.0 + 40.0*amb);
     // Bounced light in place of most of it: a ceiling faces the lit floor and
-    // gets the most, a floor the least. Tubes off, no bounce.
+    // gets the most, a floor the least. Tubes off, no bounce. The ambient goes
+    // only as far as the bounce replaces it: taken away everywhere, a room
+    // with no working fitting near it was darker than it was made to be.
     float bon;
-    vec3 bounce = bounceAt(P, bon) * mix(@BOUNCE_DOWN@, @BOUNCE_UP@, hemi) * uBlackout;
-    light += amb * mix(1.0, @BOUNCE_AMB_KEEP@, bon) + bounce * bon;
+    vec3 bounce = bounceAt(P, bon) * mix(@BOUNCE_DOWN@, @BOUNCE_UP@, hemi) * uBlackout * bon;
+    const vec3 LW = vec3(0.30, 0.59, 0.11);
+    float rep = clamp(dot(bounce, LW) / max(dot(amb, LW), 1e-4), 0.0, 1.0);
+    light += amb * mix(1.0, @BOUNCE_AMB_KEEP@, rep) + bounce;
     // dim the room lighting around the hunter (lamps and ambient)
     if (uEntDark > 0.01){
         float fd = distance(P.xz, uEntPos.xz);
@@ -823,9 +827,9 @@ vec3 viewAt(vec2 uv){
 // is seen, and a corner closes about a third of the sky.
 const float GLOW_FROM = 0.82;      // without light (uHdr 0): brightness (0..1) at which a pixel starts to glow
 const float GLOW = 1.0;            // how strong the glow is
-const float BLOOM_FROM = 1.3;      // exposed light at which a pixel starts to bloom; about 0.8 on screen
+const float BLOOM_FROM = 1.0;      // exposed light at which a pixel starts to bloom; about 0.8 on screen
 const float BLOOM_FULL = 10.0;     // ...and blooms fully: a tube's face
-const float BLOOM = 0.55;          // how much of that light spreads
+const float BLOOM = 1.1;           // how much of that light spreads
 const float AO_R = 0.75;          // m: reach; real corners darken over 30-50 cm
 const float AO_BIAS = 0.12;       // cosine below which a sample counts as the same surface
 const float AO_NEAR = 0.36;       // m: viewmodels sit nearer than this (0.34 m); never shaded or shading

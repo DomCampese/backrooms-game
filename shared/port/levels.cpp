@@ -178,8 +178,10 @@ float lightAtCPU(float x, float y, float z, float blackout,
     if (rel == 0) {
         float on;
         const Vec3 b = bounceCPU(x, z, on);
-        ambT *= 1.0f - (1.0f - BOUNCE_AMB_KEEP) * on;
-        ambT += on * blackout * BOUNCE_SIDE * (0.299f * b.x + 0.587f * b.y + 0.114f * b.z);
+        const float bl = on * blackout * BOUNCE_SIDE * (0.299f * b.x + 0.587f * b.y + 0.114f * b.z);
+        const float rep = ambT > 1e-4f ? std::min(bl / ambT, 1.0f) : 1.0f;   // as the shader: only what the bounce replaces
+        ambT *= 1.0f - (1.0f - BOUNCE_AMB_KEEP) * rep;
+        ambT += bl;
     }
     if (gLampCPU[3] > 0.01f) {   // the chandelier (no occlusion here: sprites near it are in the room)
         float dx = gLampCPU[0] - x, dy = gLampCPU[1] - y, dz = gLampCPU[2] - z;
