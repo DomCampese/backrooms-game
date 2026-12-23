@@ -1,7 +1,8 @@
 # Level generation (December 2026)
 
 This is the plan for reworking how levels are generated. It is done in
-slices, one PR each. Each slice leaves the game playable. The run-structure
+slices, one PR each. Each slice leaves the game playable. With slice 4 the plan
+is done. The run-structure
 plan (docs/run-structure.md) is finished; this one follows it.
 
 ## What generation was
@@ -30,8 +31,8 @@ plan (docs/run-structure.md) is finished; this one follows it.
 |---|---|---|
 | 1 | **Districts.** Regions of about 3 x 3 chunks that share a room template, so the layout changes as the player walks. | done (#262) |
 | 2 | **Passes as a list.** `World::generate` split into named passes per level, run from a table, each documenting what it reads and writes. The fix-up passes (door thinning, the second Manila stamp) become rules of the passes that caused them where they can. Checked byte-identical against the contract goldens. | done (#264) |
-| 3 | **District landmarks.** One feature per district that can be seen or heard from inside it (an atrium, a lit hall, a machine room), so a player can tell which district they are in and find their way back. | this PR |
-| 4 | **Districts and the way on.** The way on (`Sim::updateWayOn`) prefers an exit in a district other than the arrival one, so crossing a district is part of every level. | next |
+| 3 | **District landmarks.** One feature per district that can be seen or heard from inside it (an atrium, a lit hall, a machine room), so a player can tell which district they are in and find their way back. | done (#266) |
+| 4 | **Districts and the way on.** The way on (`Sim::updateWayOn`) prefers an exit in a district other than the arrival one, so crossing a district is part of every level. | this PR |
 
 ## Slice 1: districts
 
@@ -165,3 +166,33 @@ plan (docs/run-structure.md) is finished; this one follows it.
   second hand ticks), the fan's blades, the beacon's beam and the exhaust.
   Lamps are vertex alpha 60 and the glows additive, so a machine shows in a
   blackout.
+
+## Slice 4: districts and the way on
+
+- **The way on's pick is ranked by district first** (`Sim::wayOnRank`,
+  shared/sim/wayon.cpp). Among the band's usable edges (40-60 cells of path,
+  unchanged), a cell in a district of another kind than the arrival chunk's
+  ranks 2, another district of the same kind 1, the arrival district 0. The
+  highest rank wins; within a rank, the lowest hash, as before. The rank is
+  of the cell the search walked to, read on storey 0 with
+  `World::districtId` and `World::district`. Levels without districts rank
+  every cell 0, so their way on is the edge it was.
+- **Measured** (scratch test, 300 arrivals per level at hashed points in a
+  600 m square, seeds 1000 + 7n), main against this slice:
+
+  | level | another district | another kind | straight distance |
+  |---|---|---|---|
+  | 0 | 74% / 100% | 47% / 98% | 66.2 / 70.3 m |
+  | 1 | 72% / 100% | 51% / 100% | 64.5 / 68.7 m |
+  | LEVEL FUN | 69% / 100% | 43% / 99% | 65.8 / 68.7 m |
+
+  The search takes the same number of ticks (28-32). Two Level 1 arrivals
+  in 300 placed no way on, on main as here (walled in).
+- **The note line names the district** once the arrival card is gone
+  (`escapeT` 0) and `WAYON_NOTE_AFTER` (2 s) into the level: "the way on is
+  in the warren. listen for the clock." It names the landmark machine of
+  the exit's district (slice 3), so the player has a sound to walk toward.
+  It shows only when the exit is in another district.
+- No rng, no new `Sfx`, nothing in the trace digest; walk-l0-l2.trace and
+  the contract goldens are unchanged. No core change.
+
