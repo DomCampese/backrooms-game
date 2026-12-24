@@ -34,7 +34,6 @@ void Game::renderScene(double now) {
     cam.target = Vector3Add(cam.position, toRl(view.forward));
     cam.up = toRl(view.up);
     cam.fovy = view.fovY;
-    sceneFovY = cam.fovy;
     cam.projection = CAMERA_PERSPECTIVE;
 
     float timeF = (float)now;
@@ -248,11 +247,6 @@ static void drawHud(const std::vector<HudDraw> &draws) {
 }
 
 // The camcorder's date and time: the wall clock's, not the run's.
-// How much the post pass darkens a fully occluded point: a corner of floor and
-// two walls. At 1 it went near black under the cartons; real rooms keep some
-// bounce light in a corner.
-static const float AO_STRENGTH = 0.85f;
-
 static const std::tm *wallClock() {
     time_t t = time(nullptr);
     return localtime(&t);
@@ -269,20 +263,8 @@ void Game::renderUI(double now) {
     float submerged = sim.level==2 && sim.world.poolAt(cellOf(sim.px),cellOf(sim.pz)) ? clampf((WATER_Y-sim.eyeY)*8,0,1) : 0;
     SetShaderValue(postShader,locPWater,&submerged,SHADER_UNIFORM_FLOAT);
     SetShaderValue(postShader, locPMigraine, &sim.migraine, SHADER_UNIFORM_FLOAT);
-    // Ambient occlusion from the scene's depth: the planes and the view's
-    // half-angles turn a depth sample back into a point in view space.
     int sw = GetScreenWidth(), sh = GetScreenHeight();
-    const float ao = sceneDepth ? AO_STRENGTH : 0.0f;
-    SetShaderValue(postShader, locPAo, &ao, SHADER_UNIFORM_FLOAT);
-    const Vector2 clip = { (float)rlGetCullDistanceNear(), (float)rlGetCullDistanceFar() };
-    SetShaderValue(postShader, locPClip, &clip, SHADER_UNIFORM_VEC2);
-    const float tanY = tanf(sceneFovY * DEG2RAD * 0.5f);
-    const Vector2 tanXY = { tanY * (float)rt.texture.width / (float)rt.texture.height, tanY };
-    SetShaderValue(postShader, locPTan, &tanXY, SHADER_UNIFORM_VEC2);
     BeginShaderMode(postShader);
-    // A sampler set after BeginShaderMode is bound for the batch's draw; with
-    // no depth texture the shader never reads it (uAo is 0).
-    if (sceneDepth) SetShaderValueTexture(postShader, locPDepth, rt.depth);
     DrawTextureRec(rt.texture, { 0, 0, (float)rt.texture.width, -(float)rt.texture.height }, { 0, 0 }, WHITE);
     EndShaderMode();
     if (cleanShot && !sim.inMenu) { EndDrawing(); return; }

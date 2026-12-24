@@ -740,85 +740,8 @@ in vec2 fragTexCoord; in vec4 fragColor;
 uniform sampler2D texture0; uniform vec4 colDiffuse;
 uniform float uTime; uniform float uFear; uniform float uWater;
 uniform float uMigraine;   // Level 0's hum headache, 0..1 (Sim::migraine)
-uniform sampler2D uDepth;  // the scene's depth buffer
-uniform float uAo;         // ambient occlusion strength; 0 when there is no depth texture
-uniform vec2 uClip;        // near and far planes, m
-uniform vec2 uTan;         // tan of the half FOV, x and y
 out vec4 finalColor;
 float hh(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233)))*43758.5453); }
-// A depth sample back to a point in view space, z forward in metres.
-vec3 viewAt(vec2 uv){
-    float d = texture(uDepth, uv).r * 2.0 - 1.0;
-    float z = 2.0*uClip.x*uClip.y / (uClip.y + uClip.x - d*(uClip.y - uClip.x));
-    return vec3((uv*2.0 - 1.0)*uTan*z, z);
-}
-// Ambient occlusion: how much of the hemisphere over a point is closed in by
-// geometry within AO_R. Each sample is a point on the depth buffer; what
-// counts is how far it rises above the point's surface (the cosine of its
-// direction against the normal), so a flat floor occludes nothing however it
-// is seen, and a corner closes about a third of the sky.
-const float AO_R = 0.75;          // m: reach; real corners darken over 30-50 cm
-const float AO_BIAS = 0.12;       // cosine below which a sample counts as the same surface
-const float AO_NEAR = 0.36;       // m: viewmodels sit nearer than this (0.34 m); never shaded or shading
-const float AO_FAR = 34.0;        // m: faded out by here, inside the fog
-const int AO_TAPS = 8;
-const float AO_RISE = 0.02;        // m: a sample must stand this far off the surface to count (decals stand 2-6 mm off)
-const float AO_NSTEP = 3.0;        // px: the normal is taken this far out, so a ledge a pixel or two wide (a skirting top, a threshold strip) takes the wall's or floor's normal
-const float AO_CRACK = 0.01;       // m: depth a pixel may sit behind both neighbours before it is a crack
-const float AO_CRACK_PER_M = 0.002;
-float ambientOcclusion(vec2 uv, vec2 px){
-    if (uAo <= 0.0) return 1.0;
-    float d0 = texture(uDepth, uv).r;
-    if (d0 >= 0.99999) return 1.0;            // sky, or nothing drawn
-    vec3 P = viewAt(uv);
-    if (P.z < AO_NEAR || P.z > AO_FAR) return 1.0;
-    // The normal from the neighbour on each axis whose side continues the
-    // surface in a straight line: the one whose depth two pixels out is best
-    // extrapolated through it. The flat contact-shadow strips along every wall
-    // stand a few mm off the floor and wall and write depth; choosing the
-    // neighbour nearer in depth took the step at a strip's edge as the slope,
-    // tilted the normal, and drew each strip's outline as a dark line. Taken
-    // one pixel out, the top of the skirting and a door's threshold strip had
-    // their own up-facing normal against the wall and drew lines too. A
-    // pixel farther than both neighbours on one axis is a crack between two
-    // triangles, showing whatever lies behind; it is left unshaded.
-    vec3 xa = viewAt(uv + vec2(px.x, 0.0)) - P, xb = P - viewAt(uv - vec2(px.x, 0.0));
-    vec3 ya = viewAt(uv + vec2(0.0, px.y)) - P, yb = P - viewAt(uv - vec2(0.0, px.y));
-    float crack = AO_CRACK + AO_CRACK_PER_M * P.z;
-    if (min(-xa.z, xb.z) > crack || min(-ya.z, yb.z) > crack) return 1.0;
-    vec2 sx = vec2(AO_NSTEP * px.x, 0.0), sy = vec2(0.0, AO_NSTEP * px.y);
-    xa = viewAt(uv + sx) - P; xb = P - viewAt(uv - sx);
-    ya = viewAt(uv + sy) - P; yb = P - viewAt(uv - sy);
-    float ex = abs(2.0*xa.z - (viewAt(uv + 2.0*sx).z - P.z));
-    float wx = abs(2.0*xb.z - (P.z - viewAt(uv - 2.0*sx).z));
-    float ey = abs(2.0*ya.z - (viewAt(uv + 2.0*sy).z - P.z));
-    float wy = abs(2.0*yb.z - (P.z - viewAt(uv - 2.0*sy).z));
-    vec3 dx = ex < wx ? xa : xb;
-    vec3 dy = ey < wy ? ya : yb;
-    vec3 N = normalize(cross(dx, dy));
-    if (dot(N, P) > 0.0) N = -N;              // toward the eye
-    // The reach on screen, in uv, clamped so a close wall does not sample half
-    // the screen and a far one still spans a few pixels.
-    float r = clamp(AO_R / (P.z * uTan.y * 2.0), 3.0*px.y, 0.12);
-    // A spiral of taps turned per pixel by interleaved gradient noise; the
-    // tape's grain hides what is left of the pattern.
-    float spin = 6.2831853 * fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
-    float occ = 0.0;
-    for (int i = 0; i < AO_TAPS; i++) {
-        float f = (float(i) + 0.5) / float(AO_TAPS);
-        float a = spin + float(i) * 2.3999632;       // golden angle
-        vec2 o = vec2(cos(a), sin(a)) * r * f * vec2(px.x / px.y, 1.0);
-        vec3 S = viewAt(uv + o);
-        if (S.z < AO_NEAR) continue;
-        vec3 v = S - P;
-        float vv = dot(v, v);
-        float fall = 1.0 - smoothstep(0.35*AO_R*AO_R, AO_R*AO_R, vv);
-        occ += max((dot(v, N) - AO_RISE) * inversesqrt(vv + 1e-5) - AO_BIAS, 0.0) * fall;
-    }
-    occ = occ / float(AO_TAPS) * (1.0 / (1.0 - AO_BIAS));
-    float a = 1.0 - clamp(occ * 2.6, 0.0, 1.0) * uAo;
-    return mix(1.0, a, 1.0 - smoothstep(0.6*AO_FAR, AO_FAR, P.z));
-}
 const mat3 TO_YIQ = mat3(0.299, 0.596, 0.211, 0.587, -0.274, -0.523, 0.114, -0.322, 0.312);
 const mat3 TO_RGB = mat3(1.0, 1.0, 1.0, 0.956, -0.272, -1.106, 0.621, -0.647, 1.703);
 void main(){
@@ -865,16 +788,6 @@ void main(){
     for (int i = 0; i < 4; i++) iq += (TO_YIQ * texture(texture0, uv + vec2(dx*(1.5 + 2.2*float(i)), 0.0)).rgb).yz;
     iq = mix((TO_YIQ * c).yz, iq*0.25, 0.75) * 0.94;
     c = max(TO_RGB * vec3(Y, iq), 0.0);
-    // Occlusion darkens what the room lights, not what lights it: a tube, a
-    // lamp or an exit sign keeps its brightness.
-    float occl = ambientOcclusion(uv, 1.0 / res);
-    // Averaged over the 2 x 2 pixels the GPU shades together: a derivative is
-    // the difference to the neighbour in the quad, so this is a box blur for
-    // free, and it takes the edge off the taps' per-pixel turn.
-    occl = 0.5*(occl + occl + dFdx(occl) * (fract(gl_FragCoord.x*0.5) < 0.5 ? 1.0 : -1.0));
-    occl = 0.5*(occl + occl + dFdy(occl) * (fract(gl_FragCoord.y*0.5) < 0.5 ? 1.0 : -1.0));
-    float lit = max(c.r, max(c.g, c.b));
-    c *= mix(occl, 1.0, smoothstep(0.80, 0.97, lit));
     // Threshold each sample before filtering: averaging the room first erased
     // isolated lights while making whole bright walls glow. Twelve fixed taps,
     // down from twenty, keep the glow restrained and the image readable.

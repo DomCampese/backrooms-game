@@ -98,15 +98,12 @@ struct Game {
         locEntPos = -1, locEntDark = -1, locOccOrigin = -1, locOccN = -1, locEntBlock = -1,
         locVary = -1, locFaulty = -1, locWet = -1, locWetFrom = -1, locRoomMask = -1, locLamp = -1,
         locStoreyH = -1, locStorey = -1, locLampCol = -1, locMacro = -1, locBoard = -1, locObjRefl = -1, locDrawRel = -1;
-    int locPTime = -1, locPFear = -1, locPWater = -1, locPMigraine = -1,
-        locPDepth = -1, locPAo = -1, locPClip = -1, locPTan = -1;
+    int locPTime = -1, locPFear = -1, locPWater = -1, locPMigraine = -1;
     Material mats[MAT_COUNT]{};
     GameAudio audio;
     Camcorder camcorder;
     CamcorderReel camReel;
     RenderTexture2D rt{};
-    float sceneFovY = 70.0f;   // the scene camera's vertical FOV, degrees, for the post pass
-    bool sceneDepth = false;   // rt's depth is a texture the post pass reads for ambient occlusion
 
     void init();
     bool tick();                              // one frame; false = run ended (headless shot taken)
