@@ -3524,16 +3524,6 @@ web/src/game.cpp).
   nothing however it is seen. The normal comes from the neighbour on each
   axis nearer in depth, so a silhouette's normal is its own side's. The
   result is averaged over each 2 x 2 quad with `dFdx`/`dFdy`.
-- **The normal is taken `AO_NSTEP` (3) pixels out, from the side that
-  continues the surface straight** (the depth two steps out extrapolated
-  through the first). The contact-shadow strips along walls and floors
-  stand a few mm proud and write depth; picking the neighbour nearer in
-  depth tilted the normal at each strip's edge, and every strip's outline
-  showed as a thin dark line on the floor and wall, plainest walking up to
-  a wall. One pixel out, the skirting's top and door thresholds drew lines
-  too. A sample also has to stand `AO_RISE` (2 cm) off the surface to
-  count, and a pixel farther than both neighbours on an axis (a crack
-  between triangles) is not shaded.
 - **Viewmodels are left out both ways**: a point nearer than `AO_NEAR`
   (0.36 m; they sit inside 0.34 m) is neither shaded nor counted as a tap,
   or the gun would put a dark halo on the wall behind it.
