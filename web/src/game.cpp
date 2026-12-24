@@ -16,60 +16,7 @@
 #endif
 #ifdef PLATFORM_WEB
 #include <emscripten/emscripten.h>
-#include <GLES3/gl3.h>
 #endif
-
-// The scene is drawn into a framebuffer whose depth is a texture, so the post
-// pass can read it for ambient occlusion. LoadRenderTexture gives a depth
-// renderbuffer, which no shader can sample. On WebGL 2 the depth texture is
-// made here with a sized format: raylib 5.5's rlLoadTextureDepth passes the
-// unsized GL_DEPTH_COMPONENT on WebGL, which WebGL 2 refuses. If the
-// framebuffer is incomplete the game falls back to LoadRenderTexture and the
-// post pass draws no occlusion (sceneDepth false).
-static RenderTexture2D loadSceneTarget(int w, int h, bool &sceneDepth) {
-    RenderTexture2D t{};
-    t.id = rlLoadFramebuffer();
-    if (t.id > 0) {
-        rlEnableFramebuffer(t.id);
-        t.texture.id = rlLoadTexture(nullptr, w, h, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8, 1);
-        t.texture.width = w;
-        t.texture.height = h;
-        t.texture.format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8;
-        t.texture.mipmaps = 1;
-#ifdef PLATFORM_WEB
-        GLuint depth = 0;
-        glGenTextures(1, &depth);
-        glBindTexture(GL_TEXTURE_2D, depth);
-        glTexImage2D(GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT24, w, h, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_INT, nullptr);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_NEAREST);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-        glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-        glBindTexture(GL_TEXTURE_2D, 0);
-        t.depth.id = depth;
-#else
-        t.depth.id = rlLoadTextureDepth(w, h, false);
-#endif
-        t.depth.width = w;
-        t.depth.height = h;
-        t.depth.format = 19;   // raylib's own value for a depth texture
-        t.depth.mipmaps = 1;
-        rlFramebufferAttach(t.id, t.texture.id, RL_ATTACHMENT_COLOR_CHANNEL0, RL_ATTACHMENT_TEXTURE2D, 0);
-        rlFramebufferAttach(t.id, t.depth.id, RL_ATTACHMENT_DEPTH, RL_ATTACHMENT_TEXTURE2D, 0);
-        sceneDepth = rlFramebufferComplete(t.id);
-        rlDisableFramebuffer();
-        if (sceneDepth) {
-            SetTextureWrap(t.texture, TEXTURE_WRAP_CLAMP);   // post CA/bloom sample past the edges: clamp, don't wrap
-            return t;
-        }
-        UnloadRenderTexture(t);
-        TraceLog(LOG_WARNING, "scene depth texture not supported: no ambient occlusion");
-    }
-    sceneDepth = false;
-    t = LoadRenderTexture(w, h);
-    SetTextureWrap(t.texture, TEXTURE_WRAP_CLAMP);
-    return t;
-}
 
 void Game::init() {
     shotPath = getenv("BACKROOMS_SHOT");
@@ -183,10 +130,6 @@ void Game::init() {
     locPFear = GetShaderLocation(postShader, "uFear");
     locPWater = GetShaderLocation(postShader, "uWater");
     locPMigraine = GetShaderLocation(postShader, "uMigraine");
-    locPDepth = GetShaderLocation(postShader, "uDepth");
-    locPAo = GetShaderLocation(postShader, "uAo");
-    locPClip = GetShaderLocation(postShader, "uClip");
-    locPTan = GetShaderLocation(postShader, "uTan");
 
     texAO = makeAOStripTex();
     {   // light-occlusion grid: four bytes per cell (this storey, below, above,
@@ -251,7 +194,8 @@ void Game::init() {
     double now = GetTime();
     if (trace) trace.start(start, now);
     simBegin(sim, start, now);
-    rt = loadSceneTarget(GetScreenWidth(), GetScreenHeight(), sceneDepth);
+    rt = LoadRenderTexture(GetScreenWidth(), GetScreenHeight());
+    SetTextureWrap(rt.texture, TEXTURE_WRAP_CLAMP);   // post CA/bloom sample past the edges: clamp, don't wrap
     camReel.load();
     camcorder.fitReel(GetScreenWidth(), GetScreenHeight());
     camReel.fit(camcorder);
@@ -382,7 +326,8 @@ bool Game::tick() {
 
     if (IsWindowResized()) {
         UnloadRenderTexture(rt);
-        rt = loadSceneTarget(GetScreenWidth(), GetScreenHeight(), sceneDepth);
+        rt = LoadRenderTexture(GetScreenWidth(), GetScreenHeight());
+        SetTextureWrap(rt.texture, TEXTURE_WRAP_CLAMP);   // post CA/bloom sample past the edges: clamp, don't wrap
         sim.fov = baseFov();   // so a rotated phone gets the right FOV immediately
         camcorder.fitReel(GetScreenWidth(), GetScreenHeight());
         camReel.fit(camcorder);
