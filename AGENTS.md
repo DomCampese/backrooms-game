@@ -368,6 +368,55 @@ port/draw.cpp).
   falls back to `mesh.vertices` there (December 2026). With both, the
   harness runs to the end.
 
+# Peeking round corners (December 2026)
+
+Z and X (touch: PEEK) move the eye sideways, so a player can look past a
+wall's end or through a doorway while the body stays behind it
+(`Sim::updatePeek`, `exposedTo`, shared/sim/player.cpp; `PEEK_*` in sim.h).
+
+- **The head** is `PEEK_OFFSET` (0.5 m) along the view's right vector times
+  `peekCur` (smoothed at `PEEK_RATE`, 7/s), pushed off walls and props by a
+  `PEEK_HEAD_R` (0.2 m) `collideCircle` and halved up to four times while
+  `lineOfSight` from the body to it fails. `headX/headZ` are where
+  `simView` puts the eye (with `PEEK_ROLL`, 0.09 rad; 0.14 looked like a
+  fall) and where shots leave from. The body is still `px, pz`: collision,
+  hiding, pickups and noise are unchanged.
+- **0.2 m, not 0.34 m, off walls**, because leaning along a wall face keeps
+  the head at the body's 0.34 m anyway; the smaller circle only matters
+  leaning into a wall, where the viewmodels (forward of the eye) stay clear.
+- **No peek** swimming, in the air, sprinting or squeezing; past
+  `PEEK_SHOWS` (0.3) walking is capped at `PEEK_SPEED` (1.2 m/s).
+- **Who sees a peek** (`exposedTo`): an observer sees the body as before
+  (line of sight, inside the range); with only the head in sight, inside
+  `PEEK_EXPOSE` (0.3) of the range. Used by the hunter's chase sight, the
+  guard's and Clark's pistol, so a head round a corner is seen at 9 m in
+  light, 2.7 m in shadow. The parrot, the Usher, the cameras and the
+  Mannequin still test the body only, so a peek does not expose the player
+  to them.
+- **The player's own view uses the head**: `entLos` in `updateEntity` is
+  from `headX/headZ`, so a stalker seen round a corner holds still and the
+  stare counts toward his chase.
+- **Touch has one button** (`BTN_PEEK`, bit 13, answering `KEY_X`), and
+  `readInput` turns it into `PEEK_EITHER`: on the press the sim scores each
+  side by how far the head sees along the view, up to `PEEK_PROBE` (8 m),
+  and keeps that side until release (`peekSide`); a tie leans right. The
+  button sits in DUCK's row right of SQUEEZE (l 0.345, size 0.12), which
+  widens the horizontal budget from 0.945 to 1.025 of U. Above DUCK it made
+  the left column 0.75 of U tall, and on a 640x360 stage its top was 18 px
+  from the stage's top, over the REC mark: mobile-check's three taps on REC
+  stopped opening the dev panel.
+- **Measured** (scratch test, seed 1337, 4,000 random spots each pushed
+  against the nearest wall and facing it): a full peek shows at least 10
+  degrees more of the view at 8 m at 12-14% of them (wall ends and
+  doorways), 16-28 degrees on average where it does, on Levels 0, 1 and the
+  theater. A head-only hunter at 6 m was seen in every case, at 12 m in
+  none.
+- **A local named `best` shadows `Sim::best`** again (`updatePeek`'s side
+  score); it is `longest`.
+- `InputFrame::peek` is in the trace (`peek`); older traces omit it and
+  replay with 0. walk-l0-l2.trace never peeks and plays back unchanged.
+  `BACKROOMS_PEEK=-1|1` holds a peek from frame 40 in a capture.
+
 # Breath and sunken loot in the Poolrooms (November 2026)
 
 The Poolrooms had no threat and no reason to dive. Now the player can drown,
@@ -2943,6 +2992,7 @@ light flicker, so the same command twice gives comparable images. Frames go to
 | `BACKROOMS_RECORD=path` | record the sim's inputs, for `./replay` (shared/sim/trace.h) |
 | `BACKROOMS_NIGHT=1` | presses F3's B on frame 20: on Level 94, dusk now and night 7 s later |
 | `BACKROOMS_SPAWN=1` | presses F3's E on frame 100: the hunter ahead, or the Usher in the theater |
+| `BACKROOMS_PEEK=n` | holds a peek from frame 40: -1 left, 1 right |
 | `BACKROOMS_CHASE=1` | the hunter spawned on frame 300 chases; with `BACKROOMS_POS=15,15,0.8` and seed 1337 it catches you on frame 410, so the tape plays from there |
 | `BACKROOMS_CLEAN=1` | no intro fade or HUD |
 | `BACKROOMS_TIME=t` | fix rendering time (not the sim's) |

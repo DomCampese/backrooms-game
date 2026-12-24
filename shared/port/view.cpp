@@ -12,9 +12,9 @@ constexpr float RAD_TO_DEG = 180.0f / PI_F;
 
 SimView simView(const Sim &sim) {
     SimView v;
-    v.eye = { sim.px, sim.eyeY, sim.pz };
+    v.eye = { sim.headX(), sim.eyeY, sim.headZ() };
     v.forward = sim.fwd;
-    float roll = sim.leanCur * -0.035f + sim.squeezeBlend * 0.07f + sim.floatRoll;
+    float roll = sim.leanCur * -0.035f - sim.peekCur * Sim::PEEK_ROLL + sim.squeezeBlend * 0.07f + sim.floatRoll;
     v.up = { sim.r2x * sinf(roll), cosf(roll), sim.r2z * sinf(roll) };
     v.fovY = sim.fov;
     return v;
