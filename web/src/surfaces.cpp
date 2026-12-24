@@ -35,7 +35,6 @@
 namespace {
 
 inline float sat(float v) { return clampf(v, 0.0f, 1.0f); }
-inline float smoothstep01(float v) { v = sat(v); return v * v * (3 - 2 * v); }
 inline float sstep(float a, float b, float v) { float t = sat((v - a) / (b - a)); return t * t * (3 - 2 * t); }
 inline float lerpf(float a, float b, float t) { return a + (b - a) * t; }
 
@@ -356,10 +355,6 @@ Surface makeWallpaperSurface() {
 //
 // Clean, as requested: no wear paths or stains. The rotten cells get their dark
 // tint from the mesher (chunk_mesh.cpp).
-// The carpet is darker than the paper above it, as in every photograph of
-// Level 0; at 147.8 it was brighter than the walls and the floor glared.
-const float CARPET_LUMA = 132.0f;
-
 Surface makeCarpetSurface() {
     const int N = 1024, LOOPS = N / 2;
     Canvas c(N, N, 2.0f, 2.0f);
@@ -380,29 +375,17 @@ Surface makeCarpetSurface() {
         uint32_t fl = hs >> 24;
         if (fl < 3) { r *= 0.80f; g *= 0.78f; b *= 0.76f; }
         else if (fl > 252) { r *= 1.10f; g *= 1.10f; b *= 1.06f; }
-        // The loops alone filter to one flat colour a few metres off, and the
-        // floor read as paint. What shows from standing height is how the pile
-        // lies: tufts a few centimetres across leaning together (TUFT),
-        // patches brushed one way or the other (BRUSH, lighter ones a little
-        // yellower, as pile seen along its lean is), and the grey-brown of
-        // dirt walked into it (GRIME). All wrap at the tile's edge.
-        const float TUFT = 0.16f, BRUSH = 0.10f, GRIME = 0.07f;
-        float tuft = c.nz((float)x, (float)y, 64, 64, 0xCA44u, 2) - 0.5f;
-        float brush = c.nz((float)x, (float)y, 6, 6, 0xCA42u, 3) - 0.5f;
-        float dirt = smoothstep01((c.nz((float)x, (float)y, 12, 12, 0xCA45u, 3) - 0.3f) * 1.4f);
+        float shade = 0.96f + 0.08f * c.nz((float)x, (float)y, 7, 7, 0xCA42u, 3);   // pile direction variation
         float rowing = 1.0f + (lat(row % (N / 2), 0, 0xCA43u) - 0.5f) * 0.035f;
-        float v = (1.0f + TUFT * tuft) * (1.0f + BRUSH * brush) * rowing * ((y & 1) ? 0.90f : 1.0f);
-        float warm = 1.0f + 0.5f * BRUSH * brush;
-        float gr = 1.0f - GRIME * dirt;
-        c.set(i, r * v * warm * gr, g * v * gr * (1.0f + 0.02f * dirt), b * v * gr * (1.0f + 0.10f * dirt));
+        float v = shade * rowing * ((y & 1) ? 0.93f : 1.0f);   // darker between rows
+        c.set(i, r * v, g * v, b * v);
         // One loop is two pixels square: the top of the loop, and the row gap
-        // between it and the next row down. Tufts stand a little proud of the
-        // rest, so the low sun of a grazing view finds them.
-        float loopH = 0.0012f + 0.0006f * (((hs >> 16) & 255) / 255.0f) + 0.0016f * tuft;
+        // between it and the next row down.
+        float loopH = 0.0012f + 0.0006f * (((hs >> 16) & 255) / 255.0f);
         c.ht[i] = (y & 1) ? loopH * 0.55f : loopH;
         c.gl[i] = 0.35f;
     }
-    c.matchLuma(CARPET_LUMA);
+    c.matchLuma(147.8f);
     return finishSurface(c, 1.0f);
 }
 

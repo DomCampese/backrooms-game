@@ -7,7 +7,6 @@
 #include "../core/floorplan.h"
 #include "../core/layout.h"
 #include "../core/level_rules.h"
-#include "levels.h"     // CEIL_BOARD: the suspended ceiling's grid
 #include <algorithm>
 #include <cmath>
 
@@ -1869,30 +1868,16 @@ static void addFitting(MB &pr, MB &ce, const LightFitting &lf, int level) {
         return;
     }
     if (level == 0) {
-        // Level 0: lay-in troffers in the grid. The lens sits TROFFER_SET up inside
-        // a frame TROFFER_FRAME deep, so from the side a troffer has depth: a
-        // flange round it and inner faces lit by its own tubes (vertex alpha
-        // 240, the backlit print), which a lens flush with a hairline frame
-        // never had. The light plane (uLY) stays 12 cm down; the shader and the
-        // CPU mirror use it.
-        const float TROFFER_FRAME = 0.034f, TROFFER_SET = 0.016f;
-        float yf = wallTop - TROFFER_FRAME + TROFFER_SET;
-        const float yb = wallTop - TROFFER_FRAME;
+        // Level 0: lay-in troffers flush with the tiles behind a hairline frame. The
+        // light plane (uLY) stays 12 cm down; the shader and the CPU mirror use it.
+        float yf = wallTop - 0.010f;
         Rgba frame = { 186, 182, 166, 254 };
-        addSolidBox(pr, lx-outer, yb, lz-outer, lx-hp, wallTop, lz+outer, frame);
-        addSolidBox(pr, lx+hp, yb, lz-outer, lx+outer, wallTop, lz+outer, frame);
-        addSolidBox(pr, lx-hp, yb, lz-outer, lx+hp, wallTop, lz-hp, frame);
-        addSolidBox(pr, lx-hp, yb, lz+hp, lx+hp, wallTop, lz+outer, frame);
-        if (!broken && !off) {   // the inner faces, between the flange and the lens, in the tubes' light
-            const Rgba inner = { 236, 234, 226, 240 };
-            const float e = hp - 0.003f;   // 3 mm in front of the frame boxes' own inner faces
-            pr.quad({lx-e,yb,lz-e},{lx+e,yb,lz-e},{lx+e,yf,lz-e},{lx-e,yf,lz-e},{0,0,1}, PLAIN_UV,PLAIN_UV,PLAIN_UV,PLAIN_UV, inner);
-            pr.quad({lx+e,yb,lz+e},{lx-e,yb,lz+e},{lx-e,yf,lz+e},{lx+e,yf,lz+e},{0,0,-1}, PLAIN_UV,PLAIN_UV,PLAIN_UV,PLAIN_UV, inner);
-            pr.quad({lx-e,yb,lz+e},{lx-e,yb,lz-e},{lx-e,yf,lz-e},{lx-e,yf,lz+e},{1,0,0}, PLAIN_UV,PLAIN_UV,PLAIN_UV,PLAIN_UV, inner);
-            pr.quad({lx+e,yb,lz-e},{lx+e,yb,lz+e},{lx+e,yf,lz+e},{lx+e,yf,lz-e},{-1,0,0}, PLAIN_UV,PLAIN_UV,PLAIN_UV,PLAIN_UV, inner);
-        }
+        addSolidBox(pr, lx-outer, yf-0.008f, lz-outer, lx-hp, wallTop, lz+outer, frame);
+        addSolidBox(pr, lx+hp, yf-0.008f, lz-outer, lx+outer, wallTop, lz+outer, frame);
+        addSolidBox(pr, lx-hp, yf-0.008f, lz-outer, lx+hp, wallTop, lz-hp, frame);
+        addSolidBox(pr, lx-hp, yf-0.008f, lz+hp, lx+hp, wallTop, lz+outer, frame);
         lens({lx-hp,yf,lz-hp},{lx-hp,yf,lz+hp},{lx+hp,yf,lz+hp},{lx+hp,yf,lz-hp},{0,-1,0});
-        if (broken) brokenTray(yf, 0.006f);   // inside the frame, under the ceiling at yf + 0.018
+        if (broken) brokenTray(yf, 0.006f);   // under the ceiling, which is at yf + 0.010
         return;
     }
     addSolidBox(pr, lx-outer, yq-lip, lz-outer, lx-hp, wallTop, lz+outer, rim);
@@ -2123,58 +2108,6 @@ void bakeChunkGeometry(World &w, int cx, int cz, ChunkGeometry &out) {
             const float x0 = r.x0, x1 = r.x1, z0 = r.z0, z1 = r.z1, cy = r.y;
             ce.quad({x0,cy,z0},{x0,cy,z1},{x1,cy,z1},{x1,cy,z0},{0,-1,0},
                     {x0/2,z0/2},{x0/2,z1/2},{x1/2,z1/2},{x1/2,z0/2},ccol);
-        }
-        // A suspended ceiling's grid as metal, not paint: a T-bar 24 mm wide and
-        // TBAR_DROP under the boards on every board line, cut round the light
-        // fittings, whose frames meet it. Painted on alone, the grid was flat
-        // and lit as the boards; standing proud, each bar catches the light on
-        // its sides and shadows the board beside it. Lines on a rectangle's
-        // far edge belong to the next one (or the next chunk), so none is
-        // drawn twice. UVs sample the texture's own T-bar line (u = 0).
-        const float board = CEIL_BOARD[w.level];
-        if (board > 0.0f) {
-            const float TBAR_HALF = 0.012f, TBAR_DROP = 0.006f;
-            auto bar = [&](bool alongZ, float at, float a0, float a1, float cy) {
-                if (a1 - a0 < 0.02f) return;
-                const float y0 = cy - TBAR_DROP;
-                const Vec2 t = { 0.0005f, 0.25f };
-                if (alongZ) {
-                    const float x0 = at - TBAR_HALF, x1 = at + TBAR_HALF;
-                    ce.quad({x0,y0,a0},{x0,y0,a1},{x1,y0,a1},{x1,y0,a0},{0,-1,0}, t, t, t, t, ccol);
-                    ce.quad({x0,cy,a0},{x0,cy,a1},{x0,y0,a1},{x0,y0,a0},{-1,0,0}, t, t, t, t, ccol);
-                    ce.quad({x1,y0,a0},{x1,y0,a1},{x1,cy,a1},{x1,cy,a0},{1,0,0}, t, t, t, t, ccol);
-                } else {
-                    const float z0 = at - TBAR_HALF, z1 = at + TBAR_HALF;
-                    ce.quad({a0,y0,z0},{a0,y0,z1},{a1,y0,z1},{a1,y0,z0},{0,-1,0}, t, t, t, t, ccol);
-                    ce.quad({a0,y0,z0},{a1,y0,z0},{a1,cy,z0},{a0,cy,z0},{0,0,-1}, t, t, t, t, ccol);
-                    ce.quad({a1,y0,z1},{a0,y0,z1},{a0,cy,z1},{a1,cy,z1},{0,0,1}, t, t, t, t, ccol);
-                }
-            };
-            // The run from a0 to a1 along a line at `at`, less every fitting frame
-            // it would cross (frames are 0.69 m from the centre).
-            auto run = [&](bool alongZ, float at, float a0, float a1, float cy) {
-                struct Cut { float a, b; } cuts[16]; int nc = 0;
-                for (const LightFitting &lf : L.fittings) {
-                    if (!(lf.gap == FittingGap::None || lf.gap == FittingGap::SwitchedOff || lf.gap == FittingGap::Broken)) continue;
-                    const float across = alongZ ? lf.pos.x : lf.pos.z, along = alongZ ? lf.pos.z : lf.pos.x;
-                    if (fabsf(at - across) > 0.69f + TBAR_HALF || nc == 16) continue;
-                    cuts[nc++] = { along - 0.69f, along + 0.69f };
-                }
-                std::sort(cuts, cuts + nc, [](const Cut &x, const Cut &y) { return x.a < y.a; });
-                float from = a0;
-                for (int c = 0; c < nc; c++) {
-                    if (cuts[c].b <= from || cuts[c].a >= a1) continue;
-                    bar(alongZ, at, from, std::min(cuts[c].a, a1), cy);
-                    from = std::max(from, cuts[c].b);
-                }
-                if (from < a1) bar(alongZ, at, from, a1, cy);
-            };
-            for (const CeilingRect &r : F.ceiling) {
-                for (int j = (int)ceilf(r.x0 / board - 1e-3f); j * board < r.x1 - 1e-3f; j++)
-                    run(true, j * board, r.z0, r.z1, r.y);
-                for (int j = (int)ceilf(r.z0 / board - 1e-3f); j * board < r.z1 - 1e-3f; j++)
-                    run(false, j * board, r.x0, r.x1, r.y);
-            }
         }
         // Where the neighbour's ceiling is higher, the floorplan's soffit closes the
         // slot, or you see out of the building.

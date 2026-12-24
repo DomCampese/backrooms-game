@@ -189,7 +189,6 @@ void ModelAsset::draw(Material scene,Matrix placement) {
         std::copy(material.maps,material.maps+MATERIAL_MAP_BRDF+1,maps);
         material.maps=maps;material.shader=scene.shader;
         maps[MATERIAL_MAP_NORMAL].texture=scene.maps[MATERIAL_MAP_NORMAL].texture;
-        maps[MATERIAL_MAP_ROUGHNESS].texture=scene.maps[MATERIAL_MAP_ROUGHNESS].texture;   // bounced light
         maps[MATERIAL_MAP_SPECULAR].texture=detailMaps[index];
         DrawMesh(model.meshes[i],material,MatrixMultiply(model.transform,placement));
     }

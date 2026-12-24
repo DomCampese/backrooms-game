@@ -69,7 +69,7 @@ struct Game {
     char bestPath[512] = {};                  // where the records live
 
     // resources
-    Texture2D texClark{}, texEntity{}, texEntityGlow{}, texPartygoer{}, texUsher{}, texAnimation{}, texProps{}, texScrawl{}, texFixtures{}, texAO{}, texOcc{}, texBounce{},
+    Texture2D texClark{}, texEntity{}, texEntityGlow{}, texPartygoer{}, texUsher{}, texAnimation{}, texProps{}, texScrawl{}, texFixtures{}, texAO{}, texOcc{},
               texAlmondWrap{}, texDeck{}, texParticle{};
     Revolver revolver;
     Mesh flareMesh{};
@@ -81,8 +81,6 @@ struct Game {
     // cell (World::buildOccupancy): this storey, the one below, the one above.
     static constexpr int OCC_N = OCC_CELLS;
     std::vector<unsigned char> occBuf;
-    // Bounced light over the same cells (port/bounce.h), filtered: texture3.
-    std::vector<unsigned char> bounceBuf;
     int occOriginI = 0, occOriginK = 0;
     bool occValid = false;
     // World surfaces (surfaces.cpp), made the first time a level that uses one
@@ -97,7 +95,7 @@ struct Game {
     int locTime = -1, locBlackout = -1, locViewPos = -1, locFlash = -1, locFlashDir = -1,
         locAmb = -1, locFogCol = -1, locFogDen = -1, locLightCol = -1, locLS = -1, locLY = -1,
         locDead = -1, locLightMul = -1, locFlarePos = -1, locFlareInt = -1, locGloss = -1,
-        locEntPos = -1, locEntDark = -1, locOccOrigin = -1, locOccN = -1, locBounce = -1, locEntBlock = -1,
+        locEntPos = -1, locEntDark = -1, locOccOrigin = -1, locOccN = -1, locEntBlock = -1,
         locVary = -1, locFaulty = -1, locWet = -1, locWetFrom = -1, locRoomMask = -1, locLamp = -1,
         locStoreyH = -1, locStorey = -1, locLampCol = -1, locMacro = -1, locBoard = -1, locObjRefl = -1, locDrawRel = -1;
     int locPTime = -1, locPFear = -1, locPWater = -1, locPMigraine = -1,
@@ -108,13 +106,6 @@ struct Game {
     CamcorderReel camReel;
     RenderTexture2D rt{};
     float sceneFovY = 70.0f;   // the scene camera's vertical FOV, degrees, for the post pass
-    bool sceneHdr = false;     // rt's colour is half floats: light, exposed and tone mapped in the post pass
-    Shader expoShader{}, spriteShader{}, toneShader{};
-    RenderTexture2D expo[2]{}; // the eye's exposure, one pixel each, drawn from each other in turn
-    int expoCur = 0;
-    int locPHdr = -1, locPExpo = -1, locHdr = -1, locEPrev = -1, locERate = -1, locELod = -1, locTExpo = -1;
-    void loadExposure();
-    void adaptExposure(float dt);
     bool sceneDepth = false;   // rt's depth is a texture the post pass reads for ambient occlusion
 
     void init();

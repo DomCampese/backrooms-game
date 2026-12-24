@@ -1737,13 +1737,13 @@ the reel, `TAPE_FS`, the sound handles).
   resizes and a failed reel), logging every raylib call, sound, echo and
   light. None differed, and each of ten small changes planted in the new code
   was caught.
-- **The eye sees a clean picture** (`POST_FS`, December 2026; it saw a
-  lighter tape from 31 October). Fear brings back TAPE_FS's line wobble,
-  chroma smear, lifted blacks, scanlines, block noise, tracking band, head
-  switching and dropouts, each scaled by `uFear`; at no fear only a fine
-  grain in the dark is left. On the death card `TAPE_FS` replaces the post
-  pass as before. The numbers are its own, not shared with TAPE_FS, so
-  tuning the tape does not move the eye.
+- **The eye always sees a lighter tape** (`POST_FS`, 31 October 2026). The post pass has TAPE_FS's line wobble, chroma smear,
+  lifted blacks, scanlines, block noise, tracking band, head switching and
+  dropouts at about half strength, with no toggle. On the death card
+  `TAPE_FS` replaces the post pass as before. The
+  numbers are its own, not shared with TAPE_FS, so tuning the tape does not
+  move the eye. The post pass reads 21 taps (was 15): 15 and 16 are the luma's
+  neighbours, 17 to 20 the chroma taps.
 - **The tape's interference reacts to the hunter.** At frame 40 of a
   seed-1337 Level 0 capture the tape is torn because Clark has spawned about
   12 m away, out of sight. That is intended, not a shader bug.
@@ -3551,122 +3551,6 @@ web/src/game.cpp).
   LEVEL FUN, whose dark ceilings meet many walls. A LEVEL FUN capture at frame
   80 can land after the Partygoer spawns, and his dark area dims the room by
   15%; compare at frame 40.
-
-# A sharper picture (December 2026)
-
-The post pass smooths edges, puts a glow round lights and blurs less, and
-Level 0's carpet has a pile you can see (`smoothEdges`, `lensGlow` in
-`POST_FS`, web/src/shaders.cpp; `makeCarpetSurface`).
-
-- **Edges are smoothed in the post pass (FXAA).** The scene target has no
-  multisampling (`FLAG_MSAA_4X_HINT` only reaches the window's own
-  framebuffer), so every edge stepped in whole pixels. `smoothEdges` leaves a
-  pixel alone when its 3 x 3 luma range is under max(0.04, 12% of the
-  brightest), so the carpet and paper grain are not blurred.
-- **The glow reads the scene's mip chain.** `renderScene` rebuilds it after
-  `EndTextureMode` (`rlGenTextureMipmaps`, then `SetTextureFilter`
-  trilinear, or `textureLod` reads level 0). `lensGlow` takes levels 3-6
-  above `GLOW_FROM` (0.82). It is the fallback's glow: with a scene of light
-  (next section) `lightBloom` replaces it. At 0.55 the whole lit ceiling glowed and the
-  picture washed out. The camcorder's reel samples the same texture, now
-  with mips.
-- **The post pass clips to 1 before its contrast curve.** `c*c*(3-2c)` turns
-  down past 1; with the glow's overshoot a tube's centre went blue. The
-  tone curve's output is in 0..1, so with a scene of light this holds by
-  construction.
-- **The carpet's tufts, brushing and grime** are wrapped noise in the tile
-  (`TUFT`, `BRUSH`, `GRIME`), and `CARPET_LUMA` is 132 (was 147.8), so the
-  floor is darker than the paper as in photographs of Level 0. Grime at
-  0.22 made camouflage blotches: "ordinary floors have clean albedo" still
-  holds, so keep it faint.
-
-# The scene is light (December 2026)
-
-The scene target holds light, not a picture, where the GPU can draw into
-half floats: the world shader writes its lighting unbounded and the post
-pass exposes, blooms and tone maps it (`loadSceneTarget`, `loadExposure`,
-`adaptExposure`, web/src/game.cpp and render.cpp; `EXPO_FS`, `SPRITE_FS`,
-`TONE_FS`, `lightBloom` in web/src/shaders.cpp).
-
-- **`uHdr` in both shaders says which.** `loadSceneTarget` tries
-  `PIXELFORMAT_UNCOMPRESSED_R16G16B16A16` first and falls back to bytes, in
-  which case the world shader tone maps as before (`sceneHdr` false) and
-  the post pass takes its old glow and bloom. WebGL 2 draws into half
-  floats only with `EXT_color_buffer_float`, which emscripten enables.
-- **The eye adapts** (`EXPO_FS`): each frame one pixel is drawn from the
-  scene's mip chain at the level about 16 px across (a 5 x 5 log average,
-  weighted to the middle) and the other pixel's last value, `EXPO_TAU`
-  (1.6 s). It goes `EXPO_STRENGTH` (0.45) of the way, in logs, to
-  `EXPO_KEY`, clamped to 0.55-1.7, so a dark level stays dark. At 0.55 and
-  2.2 the theater's lobbies were as bright as Level 0. Both pixels are
-  cleared to 0, which the shader reads as no value yet and answers with the
-  target, so a capture starts adapted.
-- **A tube's face is `TUBE_HDR` (3x) brighter as light** and exit signs
-  `SIGN_HDR` (1.6x). Past white they look the same; what changes is how
-  much they bloom (`BLOOM_FROM` 1.0 to `BLOOM_FULL` 10 of exposed light,
-  mip levels 1.5-5.5).
-- **raylib-shader draws go through `SPRITE_FS`**, the inverse of the tone
-  curve: sprites, particles and shapes are coloured as a picture (lit by
-  `lightAtCPU`), and the target holds light. render.cpp wraps every
-  `drawScene` loop in it. A new loop of raylib draws into `rt` needs the
-  same, or it comes out about a third darker and flatter.
-- **The camcorder's reel copies the scene through `TONE_FS`**, which
-  exposes and tone maps it, since the reel is a picture.
-- **The cleared colour is a picture too**: the post pass leaves a pixel of
-  depth 1 (the sky, the Poolrooms' far fog) as it is.
-- **No tape at rest**: see "The eye sees a clean picture" in the camcorder
-  notes. Without the lifted blacks a dark level's mean luma fell by about
-  5/255 (the casino's spot from 6.4 to 5.8 at frame 40).
-
-# Bounced light (December 2026)
-
-Rooms are lit by the light their surfaces bounce back, worked out over the
-cell grid, in place of most of the flat ambient (`buildBounce`,
-shared/port/bounce.cpp; `bounceAt` in the world shader; `BOUNCE_*` in
-port/levels.h).
-
-- **It is built with the occupancy grid** (`Game::updateOccupancy`), over the
-  same `OCC_N` cells and origin, for the current storey only: each cell's
-  floor gets roomLight's panel term from the fittings it can see (a 2D wall
-  march, no pillars), times `BOUNCE_ALBEDO[level]` and the light colour; then
-  eight spreading steps through open edges (a wall keeps a room's light in),
-  summed with falling weights. Fittings come from core's `fittingAt`, so dead,
-  switched-off, shot and masked ones give none. A switch or a shot sets
-  `shadowsStale`, which rebuilds it.
-- **The shader samples it half a cell into the room a surface faces**
-  (`fragN * 0.9`), or a wall would take the mean of its room and the one
-  behind it. It is texture3, in the material's roughness slot: `DrawMesh`
-  binds it because `worldShader.locs[SHADER_LOC_MAP_ROUGHNESS]` is set, and
-  `ModelAsset::draw` copies it like the occupancy grid. A material that
-  misses it reads black bounce.
-- **Where it is on, a wall lets 2% of a tube's direct light through, not
-  18%**: the 18% stood in for light coming round the wall, which the bounce
-  now carries. Off-grid, on another storey and on levels whose albedo is zero
-  (the Poolrooms, Level 94) everything is as before.
-- **`lightAtCPU` reads the same buffer** (`StoreyLightCPU::bounce`) with the
-  wall weight `BOUNCE_SIDE`, so sprites match the room.
-- Stored as sqrt(value / `BOUNCE_RANGE`) in 8 bits. Blackouts scale it in the
-  shader by `uBlackout`.
-- **It costs 1.7-3.0 ms a build natively** (64 x 64 cells, seed 1337),
-  against 0.09 ms for the occupancy grid; it runs only when that grid is
-  rebuilt (six cells walked, or `shadowsStale`).
-- **The flat ambient goes only as far as the bounce replaces it**
-  (`rep`, the bounce's luma over the ambient's): a room with no working
-  fitting near it keeps its authored ambient. Taking `BOUNCE_AMB_KEEP` of it
-  everywhere made such rooms darker than they were made to be.
-- **Building surfaces reflect it** (vertex alpha 254-255, world detail
-  maps): Schlick's Fresnel with a smoothness of `ENV_GLOSS` x gloss mixes in
-  the bounce `ENV_REACH` (1.2 m) along the reflection, times `ENV_CEIL`
-  (2.4) where it points up at the lit ceiling. Carpet and paper stay matte;
-  a wet patch is a mirror at a glance.
-- **Suspended ceilings have their grid as geometry** (chunk_mesh.cpp, after
-  the ceiling rectangles): a T-bar 24 mm wide, 6 mm under the boards, on
-  every `CEIL_BOARD` line of every ceiling rectangle, cut 0.69 m either side
-  of each fitting drawn there. A line on a rectangle's far edge is the next
-  rectangle's, so none is drawn twice. They are in the ceiling slot,
-  sampling the texture's own T-bar line (u 0). Level 0's troffers sit in a
-  34 mm frame with the lens 16 mm up inside it and inner faces at vertex
-  alpha 240, 3 mm in front of the frame boxes' own.
 
 # District landmarks (December 2026)
 
