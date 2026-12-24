@@ -29,23 +29,6 @@ extern const LevelCfg LEVELS[NLEVELS];
 // pitch surfaces.cpp draws the grid at, or the stains straddle the T-bars.
 extern const float SURF_MACRO[NLEVELS];
 extern const float CEIL_BOARD[NLEVELS];
-// Bounced light (port/bounce.h).
-// Colour of the light a level's rooms reflect back, per unit of light on the
-// floor: the surfaces' mean albedo (floor, walls and ceiling together) and how
-// much of it comes back. Zero turns bounce off for a level, which keeps its
-// flat ambient (Level 94 is daylight; it has no fittings).
-extern const Vec3 BOUNCE_ALBEDO[NLEVELS];
-// The share of the old flat ambient a surface keeps where bounce is on: what
-// is left is the floor the darkest corner never goes under.
-constexpr float BOUNCE_AMB_KEEP = 0.30f;
-// The bounce texture stores sqrt(light / BOUNCE_RANGE) per channel, so the
-// dark end, where the eye is most sensitive, gets most of the 8 bits.
-constexpr float BOUNCE_RANGE = 3.0f;
-// How much of a cell's bounced light a surface gets by the way it faces: a
-// ceiling faces the lit floor, a floor the dimmer ceiling. The shader blends
-// down to up with N.y; a billboard takes the wall's.
-constexpr float BOUNCE_DOWN = 1.15f, BOUNCE_SIDE = 0.85f, BOUNCE_UP = 0.55f;
-
 // The colour a frame is cleared to, 0..1, where nothing is drawn: the
 // Poolrooms' haze, Level 94's sky (dimmed at night as the shader dims its fog,
 // by mix(0.10, 1, blackout)), and black elsewhere.
@@ -75,8 +58,6 @@ struct StoreyLightCPU {
     float storeyH = 0.0f;
     int storey = 0;
     const unsigned char *occ = nullptr;
-    const unsigned char *bounce = nullptr;   // bounced light over the same cells (port/bounce.h)
-    bool bounceOn = false;                    // the level has bounce (BOUNCE_ALBEDO)
     int occN = 0, originI = 0, originK = 0;
 };
 void setStoreyLightCPU(const StoreyLightCPU &s);
