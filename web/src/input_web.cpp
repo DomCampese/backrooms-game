@@ -27,6 +27,7 @@ enum : uint32_t {
     BTN_CROUCH   = 1u << 10,
     BTN_THROW    = 1u << 11,
     BTN_SQUEEZE  = 1u << 12,
+    BTN_PEEK     = 1u << 13,
 };
 
 // One frame's worth of touch state, filled by the EM_ASM block below. Laid out
@@ -127,6 +128,7 @@ bool inKeyDown(int key) {
         case KEY_A:            return g.moveX < -DZ;
         case KEY_LEFT_SHIFT:   return (g.down & BTN_SPRINT) != 0;
         case KEY_C: return (g.down & BTN_SQUEEZE) != 0;
+        case KEY_X: return (g.down & BTN_PEEK) != 0;   // readInput makes it Sim::PEEK_EITHER
         case KEY_LEFT_CONTROL: return (g.down & BTN_CROUCH) != 0;
         // Swimming rises while SPACE is held (Sim::updateSwimming), so JUMP
         // has to answer the held query too, not just the press edge below —

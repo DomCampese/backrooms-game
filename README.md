@@ -763,6 +763,7 @@ The Poolrooms and Manila Room remain safe.
 | SHIFT or double-tap W | sprint |
 | CTRL | crouch |
 | C (hold) | squeeze through narrow gaps; release in open space to straighten up |
+| Z / X (hold) | peek left / right: the eye moves 0.5 m sideways (touch: hold **PEEK**, which picks the side with the longer view ahead). A hunter sees a peeking head at 0.3 of its usual range (9 m in light, 2.7 m in shadow); walking is limited to 1.2 m/s |
 | SPACE | jump / hold to stay up while swimming (let go to dive) |
 | F / L | flashlight |
 | hold right mouse | revolver iron sights (release to lower; no reload while aiming) |

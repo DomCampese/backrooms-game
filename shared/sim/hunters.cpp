@@ -63,7 +63,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
         float ex = ent.x - px, ez = ent.z - pz;
         entDist = sqrtf(ex * ex + ez * ez);
         float dirDot = (entDist > 0.01f) ? (fwd.x * ex + fwd.z * ez) / entDist : 1;
-        bool entLos = world.lineOfSight(px, pz, ent.x, ent.z);
+        bool entLos = world.lineOfSight(headX(), headZ(), ent.x, ent.z);   // the player's view, from a peek too
         bool entVisible = entDist < 36 && dirDot > 0.86f && entLos;
         if (crouchCur > 0.7f && entDist > 7) entVisible = false;   // crouched and over 7 m away: not visible to him
         if (hidden) entVisible = false;
@@ -98,7 +98,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
             float lureX = 0, lureZ = 0;
             if (ent.guarding) {
                 hunterGuard(dt);
-                guardSees = entDist < (inShadow() ? DARK_SIGHT : GUARD_SIGHT) && !hidden && entLos &&
+                guardSees = !hidden && exposedTo(ent.x, ent.z, inShadow() ? DARK_SIGHT : GUARD_SIGHT) &&
                             !(crouchCur > 0.7f && entDist > 7);
                 // A noise it hears that is not the player's own draws it off the door.
                 float nr = loudestNoise(lureX, lureZ);
@@ -274,7 +274,7 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
         foundT = FOUND_TIME;
         play(Sfx::Scare).atPitch(0.7f).atVolume(0.8f);
     }
-    bool sees = entDist < (inShadow() ? DARK_SIGHT : HUNTER_SIGHT) && !hidden && !(crouchCur > 0.7f && entDist > 7) && los;
+    bool sees = !hidden && !(crouchCur > 0.7f && entDist > 7) && exposedTo(ent.x, ent.z, inShadow() ? DARK_SIGHT : HUNTER_SIGHT);
     float noiseX, noiseZ;
     float noise = loudestNoise(noiseX, noiseZ);
     float hx = noiseX - ent.x, hz = noiseZ - ent.z;

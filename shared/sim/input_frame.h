@@ -43,6 +43,9 @@ struct InputFrame {
     bool reload = false, throwFlare = false, flashlight = false;
     bool use = false, drink = false, chalk = false;
     bool useHeld = false;          // the use key down: holds a shut door (Sim::bracing)
+    // Peek round a corner (Sim::updatePeek): -1 left, +1 right, PEEK_EITHER
+    // when touch's one PEEK button is held and the sim picks the side.
+    int peek = 0;
 
     bool begin = false;           // title screen: any key except F11, a click, or a touch start gesture
     DevKeys dev;

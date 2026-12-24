@@ -65,6 +65,7 @@ struct Game {
     bool everFlashed = false;                 // HUD: the flashlight hint shows until first use
     bool chaseKnob = false;                   // BACKROOMS_CHASE: the forced spawn chases (the tape's capture)
     bool spawnKnob = false;                   // BACKROOMS_SPAWN: F3's E on frame 100
+    int peekKnob = 0;          // BACKROOMS_PEEK: -1 or 1, held from frame 40
     bool nightKnob = false;                   // BACKROOMS_NIGHT: F3's B on frame 20 (Level 94: on to dusk)
     char bestPath[512] = {};                  // where the records live
 

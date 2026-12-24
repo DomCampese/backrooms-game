@@ -61,7 +61,7 @@ for (const size of SIZES) {
       return { t: e.id || e.textContent.trim(), x: r.left, y: r.top, w: r.width, h: r.height };
     }));
   const checkBoxes = (boxes, stage, where, minTouch) => {
-    if (boxes.length < 12) note(size, `${where}: expected 12 controls, measured ${boxes.length}`);
+    if (boxes.length < 14) note(size, `${where}: expected 14 controls, measured ${boxes.length}`);
     for (let i = 0; i < boxes.length; i++)
       for (let j = i + 1; j < boxes.length; j++) {
         const a = boxes[i], b = boxes[j];
@@ -74,7 +74,7 @@ for (const size of SIZES) {
         note(size, `${where}: control ${b.t} is outside the stage`);
       // A thumb needs something to land on. 40 CSS px is the usual floor, and
       // it applies to stages a real device actually produces. The squeezed
-      // case below passes 0 deliberately: at 13 controls and a stage under
+      // case below passes 0 deliberately: at 14 controls and a stage under
       // ~330 px tall, 40 px targets and no overlap are arithmetically
       // incompatible (40 / 0.12 = a 333 unit minimum), so that case exists to
       // prove the no-overlap invariant survives an extreme, not to set a size.
