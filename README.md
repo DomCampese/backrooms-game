@@ -371,6 +371,12 @@ AGENTS.md has the module map file by file.
   walks to the last place it saw or heard you, then checks each piece of
   cover within 8 m of it, nearest first, stopping 1 s at each. It gives up
   after 10 s without seeing or hearing you.
+- **What the hunter hears.** Every noise carries a set distance: your
+  footsteps 5 m standing, 11 m walking, 20 m sprinting, a tossed doubloon
+  16 m, a ringing phone 18 m, a shot 45 m. The hunter goes to the noise that
+  is loudest where he stands, with loudness falling evenly to nothing at
+  its distance. A doubloon landing 3 m from him draws him even while a phone
+  rings across the room.
 - **The level clock.** For the first 45 s on a level the hunter's timings
   are as above. After that, each time it goes away it comes back sooner: the
   wait is divided by a factor that grows by 0.25 a minute on Level 0 and 0.1
