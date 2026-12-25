@@ -1,6 +1,6 @@
 # THE BACKROOMS
 
-### ▶ [Play it in your browser](https://domcampese.github.io/backrooms-game/)
+### ▶ [Play it in your browser](https://backrooms.domcampese.com/)
 
 No install. Works on a phone: touch controls appear automatically.
 
@@ -31,7 +31,7 @@ or other Backrooms creators.
 
 ## Play it in a browser
 
-**https://domcampese.github.io/backrooms-game/**
+**https://backrooms.domcampese.com/**
 
 The game compiles to WebAssembly and runs on WebGL 2. Every push to `main`
 publishes it to GitHub Pages via `.github/workflows/pages.yml`, which runs the

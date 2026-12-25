@@ -2868,6 +2868,17 @@ on-screen controls in `web/shell.html`.
     and rounded into an overlap.
   - Do not clamp to `min(stageW, stageH)`; the budgets already account for
     shape.
+- **The top buttons keep to the side safe areas; the world and the splash fill
+  the width** (December 2026). On an iPhone Duo the clock and camera cover about
+  84 px of the right side in the saved app, and hid LAMP and DRINK.
+  `layoutControls()` reads `env(safe-area-inset-left/right)` from `#touch`'s
+  padding and adds it to the top buttons' offsets, and to every button's when
+  the phone is on its side. Upright, the clock ends 155 px down, so the bottom
+  buttons stay in the corners. Never write the width as a
+  number: Safari there moves the page itself and reports 0, so a number would
+  shift it twice. Do not inset `#stage`: the canvas keeps its shape, so a
+  narrower stage puts black bars above and below the world. `mobile-check`
+  has the Duo size.
 - **Below about a 330 px stage, 40 px buttons and no overlap are
   impossible**: 13 controls, the smallest at 0.12 of the unit, need a unit of
   333 to reach 40 px. `mobile-check` requires 40 px only on real device sizes

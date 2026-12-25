@@ -61,6 +61,7 @@ em++ -std=c++17 -O2 -DPLATFORM_WEB \
     -sEXPORTED_RUNTIME_METHODS=FS,ENV,addRunDependency,removeRunDependency,callMain,HEAPF32 \
     -sASSERTIONS=0
 
+cp -f web/icon.png "$OUT/"   # the tab and Home Screen icon, drawn in web/icon.svg
 cp -f LICENSE CREDITS.md "$OUT/" 2>/dev/null || true
 mkdir -p "$OUT/LICENSES" && cp -f LICENSES/*.txt "$OUT/LICENSES/" 2>/dev/null || true
 
