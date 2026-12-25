@@ -38,6 +38,9 @@ const SIZES = [
   // An iPhone on its side with Safari's bar AND the tab strip showing,
   // which is the shape the overlap was photographed on.
   { name: 'iphone landscape', w: 932, h: 300 },
+  // Closed and saved to the Home Screen: the clock and camera cover 84 px of
+  // the page's right side. Safari moves the page clear of them itself.
+  { name: 'iphone duo',       w: 449, h: 678, right: 84 },
   { name: 'tablet',           w: 820, h: 1180 },
   { name: 'desktop',          w: 1440, h: 850 },
 ];
@@ -49,6 +52,10 @@ const browser = await chromium.launch();
 
 for (const size of SIZES) {
   const page = await browser.newPage({ viewport: { width: size.w, height: size.h } });
+  if (size.right) {
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Emulation.setSafeAreaInsetsOverride', { insets: { right: size.right } });
+  }
   // ?touch=1 forces the on-screen controls on, which is the only way to measure
   // them on a desktop browser.
   await page.goto(url + '?touch=1');
@@ -87,6 +94,8 @@ for (const size of SIZES) {
     return { left: r.left, top: r.top, w: r.width, h: r.height };
   });
   checkBoxes(await readBoxes(), await stageBox(), 'full stage', 40);
+  for (const b of await readBoxes())
+    if (b.x + b.w > size.w - (size.right || 0) + 0.5) note(size, `${b.t} is under the phone's clock`);
 
   // ...and not when the stage is much shorter than the viewport, which is the
   // case the first version of this check could not see. Playwright's viewport

@@ -186,7 +186,13 @@
   /* ---- touch controls ---------------------------------------------------- */
   /* The layer never swallows events on its own; only the controls inside it
      do, so a drag that starts on empty space still reaches the look handler. */
-  #touch { position: absolute; inset: 0; z-index: 15; display: none; touch-action: none; }
+  /* The padding is read by layoutControls(), which keeps the buttons clear of
+     what the phone puts over the page's sides: on an iPhone Duo, a column with
+     the clock and camera. The world and the look drag still use the full width. */
+  #touch {
+    position: absolute; inset: 0; z-index: 15; display: none; touch-action: none;
+    padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
+  }
   #touch.on { display: block; }
   #touch * { touch-action: none; user-select: none; -webkit-user-select: none; }
 
@@ -586,30 +592,33 @@
   V_BUDGET += GAP;
   H_BUDGET += GAP;
 
-  var lastU = -1;
+  var lastLayout = '';
   function layoutControls() {
-    var w = stage.clientWidth, h = stage.clientHeight;
-    if (!w || !h) return;
+    var pad = getComputedStyle(layer);
+    var padL = parseFloat(pad.paddingLeft), padR = parseFloat(pad.paddingRight);
+    var w = stage.clientWidth - padL - padR, h = stage.clientHeight;
+    if (w <= 0 || !h) return;
     // Never let the two clusters meet: if the stage is short enough that the
     // bottom stack and the top stack would overlap, the unit shrinks until
     // they do not. Same for left against right.
     // The budgets are the real constraint; min(w, h) was a proxy for them and
     // a bad one on a stage three times wider than it is tall.
     var u = Math.min(U_MAX, h / V_BUDGET, w / H_BUDGET);
-    if (Math.abs(u - lastU) < 0.5) return;
-    lastU = u;
-    var px = function (f) { return (f * u) + 'px'; };
+    var layout = [Math.round(u * 2), padL, padR].join();
+    if (layout === lastLayout) return;
+    lastLayout = layout;
+    var px = function (f, from) { return (f * u + (from || 0)) + 'px'; };
     BUTTONS.forEach(function (b) {
       var e = b.el;
       e.style.width = e.style.height = px(b.size);
       e.style.fontSize = px(b.sm ? .021 : .026);
-      e.style.right  = b.r  !== undefined ? px(b.r)  : '';
-      e.style.left   = b.l  !== undefined ? px(b.l)  : '';
+      e.style.right  = b.r  !== undefined ? px(b.r, padR) : '';
+      e.style.left   = b.l  !== undefined ? px(b.l, padL) : '';
       e.style.bottom = b.b  !== undefined ? px(b.b)  : '';
       e.style.top    = b.t2 !== undefined ? px(b.t2) : '';
     });
     stick.style.width = stick.style.height = px(STICK.size);
-    stickHome = { left: px(STICK.l), bottom: px(STICK.b) };
+    stickHome = { left: px(STICK.l, padL), bottom: px(STICK.b) };
     if (!stickOrigin) homeStick();
   }
 
