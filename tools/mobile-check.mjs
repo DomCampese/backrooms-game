@@ -38,8 +38,9 @@ const SIZES = [
   // An iPhone on its side with Safari's bar AND the tab strip showing,
   // which is the shape the overlap was photographed on.
   { name: 'iphone landscape', w: 932, h: 300 },
-  // Closed and saved to the Home Screen: the clock and camera cover 84 px of
-  // the page's right side. Safari moves the page clear of them itself.
+  // Closed and saved to the Home Screen: the clock and camera cover the top
+  // right, 155 px down, and the phone reports 84 px of the right side as
+  // covered. Safari moves the page clear of them itself.
   { name: 'iphone duo',       w: 449, h: 678, right: 84 },
   { name: 'tablet',           w: 820, h: 1180 },
   { name: 'desktop',          w: 1440, h: 850 },
@@ -95,7 +96,7 @@ for (const size of SIZES) {
   });
   checkBoxes(await readBoxes(), await stageBox(), 'full stage', 40);
   for (const b of await readBoxes())
-    if (b.x + b.w > size.w - (size.right || 0) + 0.5) note(size, `${b.t} is under the phone's clock`);
+    if (size.right && b.y < 155 && b.x + b.w > size.w - size.right + 0.5) note(size, `${b.t} is under the phone's clock`);
 
   // ...and not when the stage is much shorter than the viewport, which is the
   // case the first version of this check could not see. Playwright's viewport
