@@ -136,12 +136,14 @@ for (const size of SIZES) {
       // Is the button inside the gate's visible box as the page first loads?
       startVisible: sr.top >= gr.top - 0.5 && sr.bottom <= gr.bottom + 0.5,
       startH: sr.height,
+      covers: gr.left <= 0 && gr.right >= window.innerWidth,
       hOverflow: document.documentElement.scrollWidth > window.innerWidth + 0.5,
       // Everything below the fold has to be reachable, which needs a scroller.
       overflowY: getComputedStyle(g).overflowY,
     };
   });
   if (gate.hOverflow) note(size, 'the page scrolls sideways');
+  if (!gate.covers) note(size, 'the game shows beside the splash');
   if (gate.startH < 40) note(size, `ENTER is only ${Math.round(gate.startH)} px tall`);
   if (!gate.startVisible)
     note(size, 'ENTER is not on screen when the splash loads');
