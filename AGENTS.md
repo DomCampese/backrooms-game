@@ -368,6 +368,15 @@ port/draw.cpp).
   falls back to `mesh.vertices` there (December 2026). With both, the
   harness runs to the end.
 
+# Peeking removed (December 2026)
+
+Peeking round corners (#271: Z / X, touch PEEK, `Sim::updatePeek`,
+`exposedTo`, `headX/headZ`) was taken out on the owner's request: it did
+not work in play. The change is a revert of #271's merge, so the sim, HUD,
+view, touch shell and mobile-check are as they were before it. The trace
+field `peek` is gone; walk-l0-l2.trace never had it and plays back
+unchanged.
+
 # Breath and sunken loot in the Poolrooms (November 2026)
 
 The Poolrooms had no threat and no reason to dive. Now the player can drown,
