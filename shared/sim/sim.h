@@ -543,6 +543,9 @@ struct Sim {
     static constexpr float TOSS_GAP = 0.6f;
     static constexpr float COIN_NOISE = 16.0f;
     static constexpr float COIN_NOISE_TIME = 0.5f;
+    // A revolver shot and a flare's strike carry this far (m) from the player.
+    static constexpr float SHOT_NOISE = 45.0f;
+    static constexpr float FLARE_STRIKE_NOISE = 30.0f;
     // Empty cans (Sim::updateCans, cans.cpp). Each drink leaves an empty can,
     // up to CAN_CARRY. With empty hands the reload input stands one on the
     // floor CAN_SET_AHEAD m ahead, at most CAN_SET_MAX on a level. A standing
@@ -1799,7 +1802,24 @@ struct Sim {
     bool planAmbush();                          // a way round to the player's route ahead
     bool ambushStep(float dt);                  // follow it; true while it holds him
     void hunterGuard(float dt);                 // keep within GUARD_LEASH of the guard spot
+    // Every noise this tick: where it is, how far it carries (m), and
+    // whether it comes from the player's own body (own: at px, pz). force
+    // marks the shot and a flare's strike, which loudestNoise takes over
+    // anything before them in the list.
+    struct Noise { float x, z, r; bool own, force; };
+    struct NoiseList {
+        static constexpr int MAX = 40;
+        Noise n[MAX];
+        int count = 0;
+        void add(float x, float z, float r, bool own, bool force = false) {
+            if (count < MAX) n[count++] = { x, z, r, own, force };
+        }
+    };
+    void gatherNoises(NoiseList &out) const;
     float loudestNoise(float &x, float &z) const;   // how far the loudest noise carries, and where
+    // The noise a listener at (lx, lz) hears best: inside its radius, the
+    // largest 1 - d / r. False when none reaches it.
+    bool heardNoise(float lx, float lz, Noise &out) const;
     bool hunterChase(float dt, double now, float &fearT);   // true if it ended the run
     bool findDoor(DoorReach &d);            // the doorway in reach and in front, if any
     bool bodyInDoorway(int ci, int ck, bool west) const;   // anyone standing where its leaf swings

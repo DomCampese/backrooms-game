@@ -172,7 +172,7 @@ and 4 (the theater, `THEATER`).
 - **The hurt sound is `Sfx::Hurt`** (`makeHurt`): a 110-50 Hz thud, a 700 Hz
   noise slap and a short breath, 0.32 s. It used to be the soft floor's groan
   pitched up, 1.3 s of low-passed noise that sounded like rushing water.
-- **The hunter hears `Sim::loudestNoise`**, which was the pack's `packNoise`.
+- **The hunter hears `Sim::heardNoise`** (once `loudestNoise`, which was the pack's `packNoise`).
 - **A shot's targets are the hunter (0), the mannequin (1) and balloons
   (-2)**; -1 is level geometry. `BulletImpact::body` is set for the hunter.
 - walk-l0-l2.trace was re-recorded.
@@ -725,7 +725,7 @@ knows (`Sim::hunterChase`, shared/sim/hunters.cpp).
 
 - **He sees the player** within `HUNTER_SIGHT` (30 m) with line of sight,
   unless they are hidden or crouched more than 7 m away. **He hears them**
-  inside `loudestNoise`'s radius: 5 m standing, 11 m
+  inside the radius of the noise `heardNoise` picks: 5 m standing, 11 m
   walking, 20 m sprinting (x0.45 crouched), the tape player, a flare strike, a
   shot. Either sets `Entity::lastX/lastZ` and zeroes `lostT`
   (`Sim::hunterNotice`).
@@ -738,6 +738,33 @@ knows (`Sim::hunterChase`, shared/sim/hunters.cpp).
 - **The search draws from `grng`.** walk-l0-l2.trace has no chase, so it still
   plays back the same; a recording with a chase out of sight would not.
 - No platform code changed.
+
+# Hunter hearing (December 2026)
+
+The hunter hears the noise loudest where he stands, not the loudest on the
+level (`Sim::gatherNoises`, `heardNoise`, shared/sim/hunters.cpp; slice 1 of
+docs/hunter-ai.md, which has the numbers).
+
+- **`gatherNoises` lists every noise this tick** (`NoiseList`, at most 40):
+  position, radius in metres, `own` (at the player's position: footsteps,
+  gasp, door, cough, shush, shot, a flare's strike, a carried deck) and
+  `force` (the shot and the strike). The footsteps are always first, at 0
+  when silent.
+- **`heardNoise(x, z)` picks the noise with the largest 1 - d / r** among
+  those with d < r. The chase (`hunterChase`) and the guard (`updateEntity`)
+  call it at the hunter. Before, both took `loudestNoise`, so a phone ringing
+  anywhere (18 m) outranked a doubloon landing beside him (16 m), and a
+  set-down deck playing across the room hid the player's own steps next to
+  him.
+- **`loudestNoise` is the list reduced by main's rule**: a later noise
+  replaces an earlier one only if its radius is larger, unless it is forced.
+  Checked against a copy of the old function over 400,000 random states:
+  none differ. It is kept for the regression's checks; nothing in the game
+  calls it.
+- **A new noise is a line in `gatherNoises`**, in the order it should take
+  in `loudestNoise`. Nothing else needs to know about it.
+- No rng, nothing in the trace digest; walk-l0-l2.trace has no chase and
+  plays back unchanged. No core change.
 
 # The stalking hunter follows the player (November 2026)
 
@@ -1495,13 +1522,13 @@ and stays there instead of following the player (`Entity::guarding`,
   (`STALK_TIME` does not apply). It chases on sight inside `GUARD_SIGHT`
   (22 m; `DARK_SIGHT` in shadow; not a hidden player, not one crouched more
   than 7 m away), or when the player's own noise reaches it. A noise that
-  is not the player's own (`loudestNoise` at another point: a tossed
+  is not the player's own (`heardNoise` at another point: a tossed
   doubloon, a set-down deck, a door the player is not at) within its radius
   sends it to search there (`hunterNotice`, Chase), which ends the guard.
   Dropping under 12 doubloons ends it too.
-- **`loudestNoise` reports one noise**, the loudest. A ringing phone (18 m)
-  anywhere outranks a tossed doubloon (16 m) beside the guard, so the lure
-  fails while a phone rings. The chase has the same limit.
+- **The guard hears with `heardNoise`** (December 2026; "Hunter hearing"):
+  the noise loudest at its spot, so a tossed doubloon beside it draws it off
+  even while a phone rings.
 - No new `Sfx`, input or rng. walk-l0-l2.trace never holds 12 doubloons and
   plays back unchanged.
 

@@ -101,10 +101,12 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
                 guardSees = !hidden && exposedTo(ent.x, ent.z, inShadow() ? DARK_SIGHT : GUARD_SIGHT) &&
                             !(crouchCur > 0.7f && entDist > 7);
                 // A noise it hears that is not the player's own draws it off the door.
-                float nr = loudestNoise(lureX, lureZ);
-                const bool own = lureX == px && lureZ == pz;
-                lured = !own && portableHypot(lureX - ent.x, lureZ - ent.z) < nr;
-                heard = own && entDist < nr;   // the player's own steps: crouch to come near
+                Noise h;
+                if (heardNoise(ent.x, ent.z, h)) {
+                    lured = !h.own;
+                    heard = h.own;   // the player's own steps: crouch to come near
+                    lureX = h.x; lureZ = h.z;
+                }
             } else hunterStalk(dt, watched);
             if (lured && !guardSees) {
                 ent.guarding = false;
@@ -264,7 +266,7 @@ void Sim::spawnHunter() {
 bool Sim::hunterChase(float dt, double now, float &fearT) {
     fearT = entDist < 8 ? 1.0f : 0.8f;
     // He sees the player with line of sight inside HUNTER_SIGHT, unless they
-    // are hidden or crouched more than 7 m away, and hears loudestNoise. Either
+    // are hidden or crouched more than 7 m away, and hears heardNoise. Either
     // tells him where the player is.
     bool los = world.lineOfSight(ent.x, ent.z, px, pz);
     // A house is not cover he can search: on Level 94 he never comes inside.
@@ -275,11 +277,9 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
         play(Sfx::Scare).atPitch(0.7f).atVolume(0.8f);
     }
     bool sees = !hidden && !(crouchCur > 0.7f && entDist > 7) && exposedTo(ent.x, ent.z, inShadow() ? DARK_SIGHT : HUNTER_SIGHT);
-    float noiseX, noiseZ;
-    float noise = loudestNoise(noiseX, noiseZ);
-    float hx = noiseX - ent.x, hz = noiseZ - ent.z;
+    Noise heard;
     if (sees) hunterNotice(px, pz);
-    else if (hx * hx + hz * hz < noise * noise) hunterNotice(noiseX, noiseZ);
+    else if (heardNoise(ent.x, ent.z, heard)) hunterNotice(heard.x, heard.z);
     else if (!followBlood()) ent.lostT += dt;
     ent.lunge = fmaxf(0, ent.lunge - dt);
     ent.lungeCd = fmaxf(0, ent.lungeCd - dt);
@@ -428,52 +428,80 @@ bool Sim::hunterStalk(float dt, bool watched) {
     return true;
 }
 
-float Sim::loudestNoise(float &x, float &z) const {
-    float noise = 5.0f;
-    x = px; z = pz;
-    if (sprinting) noise = 20.0f;
-    else if (velx * velx + velz * velz > 1.0f) noise = 11.0f;
-    if (crouchCur > 0.7f) noise *= 0.45f;
-    if (holdingBreath && velx * velx + velz * velz <= 1.0f) noise = 0;   // standing still and silent
-    if (vent.crawling) noise = 0;   // in a duct: no footsteps (vents.cpp)
-    if (level == LEVEL_FUN && music.playing) noise *= MUSIC_MASK;   // the music covers footsteps
-    if (filmLevel >= FILM_LOUD) noise *= FILM_MASK;                     // a loud scene covers them too
-    else if (filmLevel >= 0 && filmLevel <= FILM_DARK) noise *= FILM_HUSH;   // and a quiet one carries them
+// The order is loudestNoise's: a later noise replaces an earlier one only
+// when it carries further, unless it is forced.
+void Sim::gatherNoises(NoiseList &out) const {
+    auto add = [&](float x, float z, float r, bool force = false) { out.add(x, z, r, x == px && z == pz, force); };
+    float steps = 5.0f;
+    if (sprinting) steps = 20.0f;
+    else if (velx * velx + velz * velz > 1.0f) steps = 11.0f;
+    if (crouchCur > 0.7f) steps *= 0.45f;
+    if (holdingBreath && velx * velx + velz * velz <= 1.0f) steps = 0;   // standing still and silent
+    if (vent.crawling) steps = 0;   // in a duct: no footsteps (vents.cpp)
+    if (level == LEVEL_FUN && music.playing) steps *= MUSIC_MASK;   // the music covers footsteps
+    if (filmLevel >= FILM_LOUD) steps *= FILM_MASK;                     // a loud scene covers them too
+    else if (filmLevel >= 0 && filmLevel <= FILM_DARK) steps *= FILM_HUSH;   // and a quiet one carries them
     if (!landmarks.empty() && landmarkDist < LANDMARK_MASK_R)           // so does a district's machine
-        noise *= LANDMARK_MASK[(int)landmarks[0].kind];
-    if (deck.playing && TAPE_NOISE > noise) {
-        noise = TAPE_NOISE;
-        x = deck.carried ? px : deck.x;
-        z = deck.carried ? pz : deck.z;
-    }
-    if (gaspNoiseT > 0 && GASP_NOISE > noise) { noise = GASP_NOISE; x = px; z = pz; }   // a gasp for air
-    if (doorNoiseT > 0 && DOOR_NOISE > noise) { noise = DOOR_NOISE; x = px; z = pz; }   // a door shut or opened
-    if (liftNoiseT > 0 && LIFT_NOISE > noise) { noise = LIFT_NOISE; x = liftNoiseX; z = liftNoiseZ; }   // a lift arriving
-    if (tileNoiseT > 0 && TILE_NOISE > noise) { noise = TILE_NOISE; x = tileNoiseX; z = tileNoiseZ; }   // a ceiling tile landing
-    if (slotSpin.t > 0 && SLOT_NOISE > noise) { noise = SLOT_NOISE; x = slotSpin.x; z = slotSpin.z; }   // reels turning
-    if (wheel.spinning && ROULETTE_NOISE > noise) { noise = ROULETTE_NOISE; x = wheel.a * CELL + 1.0f; z = wheel.b * CELL + 1.0f; }   // a ball on the wheel
-    if (parrotNoiseT > 0 && PARROT_NOISE > noise) { noise = PARROT_NOISE; x = parrot.x; z = parrot.z; }   // the parrot squawking
-    if (smoke.coughT > 0 && COUGH_NOISE > noise) { noise = COUGH_NOISE; x = px; z = pz; }   // a smoker's cough
-    if (switchNoiseT > 0 && SWITCH_NOISE > noise) { noise = SWITCH_NOISE; x = switchNoiseX; z = switchNoiseZ; }   // a light switch flipped
-    if (canNoiseT > 0 && CAN_NOISE > noise) { noise = CAN_NOISE; x = canNoiseX; z = canNoiseZ; }   // a can the player knocked over
-    if (slotSpin.bellsT > 0 && SLOT_BELLS_NOISE > noise) { noise = SLOT_BELLS_NOISE; x = slotSpin.x; z = slotSpin.z; }
-    if (shushT > 1.5f && AUDIENCE_NOISE > noise) { noise = AUDIENCE_NOISE; x = px; z = pz; }   // the audience shushing the player
-    if (coinNoiseT > 0 && COIN_NOISE > noise) { noise = COIN_NOISE; x = coinNoiseX; z = coinNoiseZ; }   // a tossed doubloon landing
-    if (presentNoiseT > 0 && PRESENT_NOISE > noise) { noise = PRESENT_NOISE; x = presentNoiseX; z = presentNoiseZ; }   // a jack-in-the-box
-    if (phone.ringing && PHONE_NOISE > noise) { noise = PHONE_NOISE; x = phone.x; z = phone.z; }   // a phone ringing
-    if (glassNoiseT > 0 && glassNoiseR > noise) { noise = glassNoiseR; x = glassNoiseX; z = glassNoiseZ; }   // a step on glass
-    if (breakerNoiseT > 0 && BREAKER_NOISE > noise) { noise = BREAKER_NOISE; x = breakerNoiseX; z = breakerNoiseZ; }   // a breaker thrown
-    if (atmNoiseT > 0 && ATM_NOISE > noise) { noise = ATM_NOISE; x = atmNoiseX; z = atmNoiseZ; }   // an ATM counting out
-    if (ventNoiseT > 0 && VENT_GRATE_NOISE > noise) { noise = VENT_GRATE_NOISE; x = ventNoiseX; z = ventNoiseZ; }   // a duct grille
-    if (muzzleT > 0 || gunCd > SHOT_INTERVAL - 0.07f) { noise = 45.0f; x = px; z = pz; }   // a shot
+        steps *= LANDMARK_MASK[(int)landmarks[0].kind];
+    add(px, pz, steps);
+    if (deck.playing) add(deck.carried ? px : deck.x, deck.carried ? pz : deck.z, TAPE_NOISE);
+    if (gaspNoiseT > 0) add(px, pz, GASP_NOISE);                              // a gasp for air
+    if (doorNoiseT > 0) add(px, pz, DOOR_NOISE);                              // a door shut or opened
+    if (liftNoiseT > 0) add(liftNoiseX, liftNoiseZ, LIFT_NOISE);              // a lift arriving
+    if (tileNoiseT > 0) add(tileNoiseX, tileNoiseZ, TILE_NOISE);              // a ceiling tile landing
+    if (slotSpin.t > 0) add(slotSpin.x, slotSpin.z, SLOT_NOISE);              // reels turning
+    if (wheel.spinning) add(wheel.a * CELL + 1.0f, wheel.b * CELL + 1.0f, ROULETTE_NOISE);   // a ball on the wheel
+    if (parrotNoiseT > 0) add(parrot.x, parrot.z, PARROT_NOISE);              // the parrot squawking
+    if (smoke.coughT > 0) add(px, pz, COUGH_NOISE);                           // a smoker's cough
+    if (switchNoiseT > 0) add(switchNoiseX, switchNoiseZ, SWITCH_NOISE);      // a light switch flipped
+    if (canNoiseT > 0) add(canNoiseX, canNoiseZ, CAN_NOISE);                  // a can the player knocked over
+    if (slotSpin.bellsT > 0) add(slotSpin.x, slotSpin.z, SLOT_BELLS_NOISE);   // a jackpot's bells
+    if (shushT > 1.5f) add(px, pz, AUDIENCE_NOISE);                           // the audience shushing the player
+    if (coinNoiseT > 0) add(coinNoiseX, coinNoiseZ, COIN_NOISE);              // a tossed doubloon landing
+    if (presentNoiseT > 0) add(presentNoiseX, presentNoiseZ, PRESENT_NOISE);  // a jack-in-the-box
+    if (phone.ringing) add(phone.x, phone.z, PHONE_NOISE);                    // a phone ringing
+    if (glassNoiseT > 0) add(glassNoiseX, glassNoiseZ, glassNoiseR);          // a step on glass
+    if (breakerNoiseT > 0) add(breakerNoiseX, breakerNoiseZ, BREAKER_NOISE);  // a breaker thrown
+    if (atmNoiseT > 0) add(atmNoiseX, atmNoiseZ, ATM_NOISE);                  // an ATM counting out
+    if (ventNoiseT > 0) add(ventNoiseX, ventNoiseZ, VENT_GRATE_NOISE);        // a duct grille
+    if (muzzleT > 0 || gunCd > SHOT_INTERVAL - 0.07f) add(px, pz, SHOT_NOISE, true);   // a shot
     bool justStruck = false;   // a flare's strike, whichever flare
     for (const FlareProj &f : litFlares) if (f.active && f.burn > FLAREBURN - 0.6f) justStruck = true;
-    if (justStruck) { noise = 30.0f; x = px; z = pz; }
-    if ((moths.mode == MothMode::Chase || moths.mode == MothMode::Flare) && MOTH_NOISE > noise) {   // a swarm off its light
-        noise = MOTH_NOISE; x = moths.pos.x; z = moths.pos.z;
+    if (justStruck) add(px, pz, FLARE_STRIKE_NOISE, true);
+    if (moths.mode == MothMode::Chase || moths.mode == MothMode::Flare)       // a swarm off its light
+        add(moths.pos.x, moths.pos.z, MOTH_NOISE);
+    if (trapNoiseT > 0) add(trapNoiseX, trapNoiseZ, trapNoise);               // a mantrap snapping shut
+}
+
+float Sim::loudestNoise(float &x, float &z) const {
+    NoiseList all;
+    gatherNoises(all);
+    float noise = all.n[0].r;
+    x = all.n[0].x; z = all.n[0].z;
+    for (int i = 1; i < all.count; i++) {
+        const Noise &e = all.n[i];
+        if (!e.force && e.r <= noise) continue;
+        noise = e.r; x = e.x; z = e.z;
     }
-    if (trapNoiseT > 0 && trapNoise > noise) { noise = trapNoise; x = trapNoiseX; z = trapNoiseZ; }   // a mantrap snapping shut
     return noise;
+}
+
+// Loudness at the listener falls linearly to nothing at the radius, so a
+// doubloon landing beside him outranks a phone at the edge of its 18 m.
+bool Sim::heardNoise(float lx, float lz, Noise &out) const {
+    NoiseList all;
+    gatherNoises(all);
+    float loudest = 0;
+    for (int i = 0; i < all.count; i++) {
+        const Noise &e = all.n[i];
+        if (e.r <= 0) continue;
+        const float dx = e.x - lx, dz = e.z - lz, d2 = dx * dx + dz * dz;
+        if (d2 >= e.r * e.r) continue;
+        const float loud = 1.0f - sqrtf(d2) / e.r;
+        if (loud <= loudest) continue;
+        loudest = loud; out = e;
+    }
+    return loudest > 0;
 }
 
 void Sim::hunterNotice(float x, float z) {
