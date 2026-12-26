@@ -138,10 +138,6 @@ void Sim::updateMovement(const InputFrame &in, float dt, double now) {
         velz *= portableExp(-6.0f * dt);
     }
     if (squeezing) { float v = portableHypot(velx, velz); if (v > speed) { velx *= speed / v; velz *= speed / v; } }
-    if (fabsf(peekCur) > PEEK_SHOWS) {   // leaning out is a slow shuffle, not a walk
-        float v = portableHypot(velx, velz);
-        if (v > PEEK_SPEED) { velx *= PEEK_SPEED / v; velz *= PEEK_SPEED / v; }
-    }
     float oldX = px, oldZ = pz;
     px += velx * dt; pz += velz * dt;
     world.collideCircle(px, pz, squeezing ? SQUEEZE_R : PR, py);
@@ -222,8 +218,6 @@ void Sim::updateMovement(const InputFrame &in, float dt, double now) {
     }
 
     updateGait(spd, speed, inWater, dt);
-    // No peeking in the water, mid-air, at a sprint or squeezed through a gap.
-    updatePeek(swimming || !grounded || sprinting || squeezing ? 0 : in.peek, dt);
 
     // The window's base FOV plus the sprint, aim and slide offsets. The offsets
     // are the same vertical degrees at every window shape; at 1440x850 this is
@@ -470,55 +464,4 @@ void Sim::updateBreath(bool jumpHeld, float dt, double now) {
     fear = fmaxf(fear, 0.9f);
     play(Sfx::Choke, grng.ri(0, 2));
     if (health <= 0.001f) { health = 0; dieRun(now, "THE WATER", "YOU DROWNED"); }
-}
-
-// Where the head can go: PEEK_OFFSET along the right vector times peekCur,
-// pushed off walls and props by a PEEK_HEAD_R circle and pulled back while a
-// wall stands between it and the body.
-static float peekReach(const Sim &s, World &world, float side, float &hx, float &hz) {
-    hx = s.px + s.r2x * Sim::PEEK_OFFSET * side;
-    hz = s.pz + s.r2z * Sim::PEEK_OFFSET * side;
-    world.collideCircle(hx, hz, Sim::PEEK_HEAD_R, s.py);
-    for (int i = 0; i < 4 && !world.lineOfSight(s.px, s.pz, hx, hz); ++i) {
-        hx = s.px + (hx - s.px) * 0.5f;
-        hz = s.pz + (hz - s.pz) * 0.5f;
-    }
-    if (!world.lineOfSight(s.px, s.pz, hx, hz)) { hx = s.px; hz = s.pz; }
-    return portableHypot(hx - s.px, hz - s.pz);
-}
-
-// The held side, or for PEEK_EITHER the side whose head sees further along
-// the view (scored once per press, so the side does not flip mid-peek).
-void Sim::updatePeek(int want, float dt) {
-    if (want == PEEK_EITHER) {
-        if (peekSide == 0) {
-            float longest = -1;
-            for (int side = 1; side >= -1; side -= 2) {
-                float hx, hz;
-                peekReach(*this, world, (float)side, hx, hz);
-                float seen = 0;
-                for (float d = 0.5f; d <= PEEK_PROBE; d += 0.5f) {
-                    if (!world.lineOfSight(hx, hz, hx + fwd.x * d, hz + fwd.z * d)) break;
-                    seen = d;
-                }
-                if (seen > longest) { longest = seen; peekSide = side; }   // a tie keeps the right
-            }
-        }
-        want = peekSide;
-    } else {
-        peekSide = 0;
-    }
-    peekCur += ((float)want - peekCur) * fminf(1, PEEK_RATE * dt);
-    if (want == 0 && fabsf(peekCur) < 0.002f) peekCur = 0;
-    float hx, hz;
-    peekReach(*this, world, peekCur, hx, hz);
-    peekX = hx - px; peekZ = hz - pz;
-}
-
-bool Sim::exposedTo(float ox, float oz, float range) {
-    float d = portableHypot(px - ox, pz - oz);
-    if (d < range && world.lineOfSight(ox, oz, px, pz)) return true;
-    if (fabsf(peekCur) <= PEEK_SHOWS) return false;
-    return portableHypot(headX() - ox, headZ() - oz) < range * PEEK_EXPOSE &&
-           world.lineOfSight(ox, oz, headX(), headZ());
 }

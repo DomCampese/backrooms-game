@@ -201,7 +201,6 @@ void Game::init() {
     camReel.fit(camcorder);
     chaseKnob = getenv("BACKROOMS_CHASE") != nullptr;
     spawnKnob = getenv("BACKROOMS_SPAWN") != nullptr;
-    if (const char *pk = getenv("BACKROOMS_PEEK")) peekKnob = atoi(pk);
     nightKnob = getenv("BACKROOMS_NIGHT") != nullptr;
 
     // The look first: applyLevel's schedules start from after its surfaces are made.
@@ -417,9 +416,6 @@ InputFrame Game::readInput(bool captureClick) {
     in.sprint = inKeyDown(KEY_LEFT_SHIFT);
     in.crouch = inKeyDown(KEY_LEFT_CONTROL);
     in.squeeze = inKeyDown(KEY_C);
-    // Z and X peek left and right; touch's one PEEK button answers X, and the
-    // sim picks the side (Sim::PEEK_EITHER).
-    in.peek = inKeyDown(KEY_Z) ? -1 : inKeyDown(KEY_X) ? (in.touch ? Sim::PEEK_EITHER : 1) : 0;
     in.jumpHeld = inKeyDown(KEY_SPACE);
     in.jumpPressed = inKeyPressed(KEY_SPACE);
     in.look = fromRl(inMouseDelta());
@@ -456,7 +452,6 @@ InputFrame Game::readInput(bool captureClick) {
     in.forceSpawn = shotPath && !benchmark && frame == 300;   // headless: put the hunter in view
     if (chaseKnob && frame == 301) in.dev.chase = true;
     if (spawnKnob && frame == 100) in.dev.spawnAhead = true;
-    if (peekKnob && frame >= 40) in.peek = peekKnob;   // captures: hold a peek from frame 40
     if (nightKnob && frame == 20) in.dev.blackout = true;
     return in;
 }

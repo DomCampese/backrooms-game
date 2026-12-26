@@ -452,7 +452,7 @@
   // two agree; change one and a button quietly starts doing another button's
   // job, which reads as a game bug rather than a mapping bug.
   var BTN = { FIRE:1, AIM:2, RELOAD:4, FLASH:8, INTERACT:16, JUMP:32,
-              WEAPON:64, CHALK:128, DRINK:256, SPRINT:512, CROUCH:1024, THROW:2048, SQUEEZE:4096, PEEK:8192 };
+              WEAPON:64, CHALK:128, DRINK:256, SPRINT:512, CROUCH:1024, THROW:2048, SQUEEZE:4096 };
 
   // A finger travels further than a mouse for the same intent, and it has a
   // hard stop the mouse does not: a mouse can be lifted and replaced, a thumb
@@ -523,11 +523,7 @@
     { t:'DRINK', bit:BTN.DRINK,    r:.04,  t2:.175,size:.12, sm:1 },
     { t:'MARK',  bit:BTN.CHALK,    r:.175, t2:.175,size:.12, sm:1 },
     { t:'SQUEEZE', bit:BTN.SQUEEZE, l:.195, b:.47, size:.13, sm:1 },
-    { t:'DUCK',  bit:BTN.CROUCH,   l:.045, b:.47,  size:.13 },
-    // In DUCK's row, right of SQUEEZE. Above DUCK it lengthened the left
-    // column to .75 of U, and on a 640x360 stage its top came within 18 px
-    // of the stage's top, over the REC mark the dev panel's taps land on.
-    { t:'PEEK',  bit:BTN.PEEK,     l:.345, b:.47,  size:.12, sm:1 }
+    { t:'DUCK',  bit:BTN.CROUCH,   l:.045, b:.47,  size:.13 }
   ];
   // The stick is one of the controls for layout purposes, so the budget below
   // counts it: it is left-anchored and the tallest thing on that side.

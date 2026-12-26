@@ -111,20 +111,6 @@ struct Sim {
     // ---- tuning
     static constexpr float PR = 0.34f;          // player radius
     static constexpr float SQUEEZE_R = 0.12f;   // player radius while squeezing
-    // Peeking (updatePeek, player.cpp): the eye moves sideways along the
-    // view's right vector, so a player standing within PEEK_OFFSET - PR of a
-    // wall's end sees past it while the body stays behind it.
-    static constexpr float PEEK_OFFSET = 0.5f;   // m the head moves out at full peek
-    static constexpr float PEEK_HEAD_R = 0.2f;   // m the head keeps off walls (viewmodels sit inside 0.34 m)
-    static constexpr float PEEK_RATE = 7.0f;     // 1/s toward the held side
-    static constexpr float PEEK_ROLL = 0.09f;    // rad of camera roll at full peek (0.14 looked like a fall)
-    static constexpr float PEEK_SPEED = 1.2f;    // m/s at most while peeking past PEEK_SHOWS
-    static constexpr float PEEK_SHOWS = 0.3f;    // peekCur past which the head counts as out
-    // Only the head showing: an observer sees it within this share of the
-    // range it would see the whole body at (hunter 30 m -> 9 m; in shadow 9 m -> 2.7 m).
-    static constexpr float PEEK_EXPOSE = 0.3f;
-    static constexpr int   PEEK_EITHER = 2;      // InputFrame::peek: the sim picks the side
-    static constexpr float PEEK_PROBE = 8.0f;    // m of view a side is scored on (PEEK_EITHER)
     static constexpr float EYE_H = 1.62f;       // eye above the feet, standing
     static constexpr float FLOAT_PY = WATER_Y - 1.35f;   // feet of a swimmer floating at the surface
     static constexpr int   MAXFLARES = 3;
@@ -913,16 +899,6 @@ struct Sim {
     bool sprinting = false, sprintExhausted = false;
     float bobAmt = 0, eyeY = EYE_H;
     float leanCur = 0, landDip = 0;  // camera lean into a strafe, dip after a landing
-    // Peeking: -1 full left .. +1 full right, smoothed; the head's offset from
-    // (px, pz) after the walls have had their say; the side PEEK_EITHER chose.
-    float peekCur = 0, peekX = 0, peekZ = 0;
-    int peekSide = 0;
-    float headX() const { return px + peekX; }
-    float headZ() const { return pz + peekZ; }
-    // Whether an observer at (ox, oz) sees the player within range: the body
-    // in line of sight, or, while peeking, the head within PEEK_EXPOSE of it.
-    bool exposedTo(float ox, float oz, float range);
-    void updatePeek(int want, float dt);
     float strafeInput = 0;
     float crouchCur = 0;
     bool squeezing = false;

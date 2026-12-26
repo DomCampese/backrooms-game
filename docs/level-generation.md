@@ -32,7 +32,7 @@ plan (docs/run-structure.md) is finished; this one follows it.
 | 1 | **Districts.** Regions of about 3 x 3 chunks that share a room template, so the layout changes as the player walks. | done (#262) |
 | 2 | **Passes as a list.** `World::generate` split into named passes per level, run from a table, each documenting what it reads and writes. The fix-up passes (door thinning, the second Manila stamp) become rules of the passes that caused them where they can. Checked byte-identical against the contract goldens. | done (#264) |
 | 3 | **District landmarks.** One feature per district that can be seen or heard from inside it (an atrium, a lit hall, a machine room), so a player can tell which district they are in and find their way back. | done (#266) |
-| 4 | **Districts and the way on.** The way on (`Sim::updateWayOn`) prefers an exit in a district other than the arrival one, so crossing a district is part of every level. | done (#268) |
+| 4 | **Districts and the way on.** The way on (`Sim::updateWayOn`) prefers an exit in a district other than the arrival one, so crossing a district is part of every level. | this PR |
 
 ## Slice 1: districts
 

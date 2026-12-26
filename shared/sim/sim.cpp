@@ -124,7 +124,7 @@ void Sim::menuDrift(float dt, double now) {
     fwd = { portableCos(pitch) * portableCos(yaw), portableSin(pitch), portableCos(pitch) * portableSin(yaw) };
     f2x = portableCos(yaw); f2z = portableSin(yaw);
     r2x = -portableSin(yaw); r2z = portableCos(yaw);
-    eyeY = EYE_H; bobAmt = 0; leanCur = 0; peekCur = peekX = peekZ = 0; peekSide = 0; landDip = 0; softTimer = 0; softSag = 0;
+    eyeY = EYE_H; bobAmt = 0; leanCur = 0; landDip = 0; softTimer = 0; softSag = 0;
     flashOn = false; flashCur = 0;
     ent.st = EState::Hidden; entDist = 1e9f; entDarkCur = 0;
     usher.st = UState::Gone; usherDist = 1e9f;

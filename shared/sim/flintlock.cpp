@@ -35,7 +35,7 @@ void Sim::updateFlintlock(float dt, double now) {
     }
     const float dx = px - ent.x, dz = pz - ent.z, d = portableHypot(dx, dz);
     auto inSight = [&](float farM) {
-        return !hidden && fabsf(ent.dispY - py) < 1.4f && exposedTo(ent.x, ent.z, farM);
+        return !hidden && d <= farM && fabsf(ent.dispY - py) < 1.4f && world.lineOfSight(ent.x, ent.z, px, pz);
     };
     // + is to the player's right, as for his footsteps.
     const float inv = d > 0.01f ? 1.0f / d : 0.0f;
