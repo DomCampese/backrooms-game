@@ -371,6 +371,13 @@ AGENTS.md has the module map file by file.
   walks to the last place it saw or heard you, then checks each piece of
   cover within 8 m of it, nearest first, stopping 1 s at each. It gives up
   after 10 s without seeing or hearing you.
+- **Out of breath.** Sprinting tires you over 6 s. Once you stop you pant,
+  for up to 10 s after a long sprint, and the hunter can hear it up to 7 m
+  away, which is further than he hears you standing crouched (2.25 m). So
+  sprinting into cover just ahead of him gives you away. Holding your
+  breath in cover silences the panting, but out of breath you can hold it
+  for about 4 s instead of 7. The HUD says when you are panting while a
+  hunter is out.
 - **What the hunter hears.** Every noise carries a set distance: your
   footsteps 5 m standing, 11 m walking, 20 m sprinting, a tossed doubloon
   16 m, a ringing phone 18 m, a shot 45 m. The hunter goes to the noise that

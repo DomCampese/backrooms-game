@@ -635,6 +635,11 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     } else if (sim.holdingBreath) {   // the search cannot find the player while this lasts
         coverLine = "[ hidden · holding your breath ]";
         coverCol = { 150, 200, 225, 190 };
+    } else if (sim.panting() && sim.ent.st != EState::Hidden) {   // a hunter out can hear it (PANT_NOISE)
+        coverLine = sim.hidden ? (in.touch ? "[ hidden · panting · hold JUMP to hold your breath ]"
+                                           : "[ hidden · panting · hold SPACE to hold your breath ]")
+                               : "[ out of breath · it can hear you panting ]";
+        coverCol = { 220, 170, 130, 190 };
     } else if (sim.hidden && sim.breathSpent) {
         coverLine = "[ hidden · catching your breath ]";
         coverCol = { 210, 150, 120, 180 };
