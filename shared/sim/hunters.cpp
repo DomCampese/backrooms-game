@@ -444,6 +444,7 @@ void Sim::gatherNoises(NoiseList &out) const {
     if (!landmarks.empty() && landmarkDist < LANDMARK_MASK_R)           // so does a district's machine
         steps *= LANDMARK_MASK[(int)landmarks[0].kind];
     add(px, pz, steps);
+    if (panting()) add(px, pz, PANT_NOISE * exertion);                       // out of breath after a sprint
     if (deck.playing) add(deck.carried ? px : deck.x, deck.carried ? pz : deck.z, TAPE_NOISE);
     if (gaspNoiseT > 0) add(px, pz, GASP_NOISE);                              // a gasp for air
     if (doorNoiseT > 0) add(px, pz, DOOR_NOISE);                              // a door shut or opened

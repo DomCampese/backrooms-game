@@ -444,7 +444,7 @@ void Sim::updateBreath(bool jumpHeld, float dt, double now) {
         }
         holdingBreath = hold;
         if (!hold) { breath = fminf(1, breath + dt / BREATH_REFILL); return; }
-        breath = fmaxf(0, breath - dt / HOLD_TIME);
+        breath = fmaxf(0, breath - dt / (HOLD_TIME * (1.0f - PANT_HOLD_CUT * exertion)));   // out of breath, it runs out sooner
         // The heartbeat quickens as the breath runs out: 0.95 s apart full, 0.45 s empty.
         holdBeatT -= dt;
         if (holdBeatT <= 0) {
@@ -470,6 +470,18 @@ void Sim::updateBreath(bool jumpHeld, float dt, double now) {
     fear = fmaxf(fear, 0.9f);
     play(Sfx::Choke, grng.ri(0, 2));
     if (health <= 0.001f) { health = 0; dieRun(now, "THE WATER", "YOU DROWNED"); }
+}
+
+void Sim::updatePanting(float dt) {
+    if (inMenu || deathT > 0) { exertion = 0; return; }
+    exertion = clampf(exertion + (sprinting ? dt / PANT_BUILD : -dt / PANT_RECOVER), 0.0f, 1.0f);
+    if (!panting()) { pantT = fminf(pantT, 0.2f); return; }
+    pantT -= dt;
+    if (pantT > 0) return;
+    const float k = (exertion - PANT_FROM) / (1.0f - PANT_FROM);
+    pantT = PANT_GAP_SLOW + (PANT_GAP_FAST - PANT_GAP_SLOW) * k;
+    // The variant follows the breath count, not grng, so panting moves no draw.
+    play(Sfx::Pant, pantCount++ % 3).atVolume(0.18f + 0.32f * k).atPitch(1.0f + 0.06f * k);
 }
 
 // Where the head can go: PEEK_OFFSET along the right vector times peekCur,

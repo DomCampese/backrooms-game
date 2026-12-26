@@ -917,6 +917,40 @@ shared/sim/player.cpp; the find in `hunterChase`).
 - The new fields are not in the trace digest, and walk-l0-l2.trace never
   hides with the jump key down, so it plays back unchanged.
 
+# Panting after a sprint (December 2026)
+
+A player who sprints into cover pants, and the hunter hears it
+(`Sim::updatePanting`, `panting`, shared/sim/player.cpp; `PANT_*` in sim.h).
+
+- **`exertion`** rises to 1 over `PANT_BUILD` (6 s) of `sprinting` and
+  falls to 0 over `PANT_RECOVER` (12 s) otherwise. `beginDescent` and the
+  title and death cards zero it; a level change keeps it.
+- **`panting()`** is exertion over `PANT_FROM` (0.15), not sprinting, not
+  swimming, not holding the breath and not in a duct. While it holds,
+  `gatherNoises` lists a noise of `PANT_NOISE` (7 m) x exertion at the
+  player, right after the footsteps. It is `own`, so the chase and the guard
+  treat it as the player (`heardNoise`, which needs #275's list: with
+  main's `loudestNoise` it only counted when it was the loudest noise on the
+  level).
+- **Measured** (scratch test, crouched still and hidden, not holding the
+  breath): after a 6 s sprint the player pants for 10.2 s, and a hunter 4 m
+  off hears them for 5.1 s of the next 15, at 6 m for 1.7 s. Without a
+  sprint, only within the 2.25 m of the crouched footsteps.
+- **A held breath empties faster**: `HOLD_TIME` x (1 - `PANT_HOLD_CUT` (0.5)
+  x exertion). From full exertion it lasted 4.1 s in the scratch test
+  against 7 s rested, since exertion keeps falling while it is held.
+- **`Sfx::Pant`** (3 variants, `makePant`, port/sounds.cpp): an inhale of
+  noise through 1.1 and 2.4 kHz resonators and an exhale through 650 Hz and
+  1.5 kHz with a 115-130 Hz pulse train, 0.62 s, peak 0.64. It plays every
+  `PANT_GAP_SLOW`..`PANT_GAP_FAST` (1.3-0.62 s) at 0.18-0.5, the variant
+  from `pantCount`, not `grng`. It is the last `Sfx` value.
+- The HUD's cover line says "[ out of breath · it can hear you panting ]",
+  or hidden "[ hidden · panting · hold SPACE (JUMP) to hold your breath ]",
+  while a hunter is out, after the held-breath line.
+- walk-l0-l2.trace sprints for about 0.2 s of sim time (a 3 s key hold at
+  1.4 fps), under `PANT_FROM`, so it never pants and plays back unchanged.
+  No rng, nothing in the trace digest, no core change.
+
 # Shadow hides the player from a chasing hunter (November 2026)
 
 In a chase the hunter saw the player from `HUNTER_SIGHT` (30 m) anywhere. Now

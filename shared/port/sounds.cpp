@@ -2434,6 +2434,45 @@ Pcm makeLandmarkFan(int variant)
     return toPcm(mix, 0.6f);
 }
 
+// Pant: one breath of a player out of breath, 0.62 s. The inhale (0.20-0.24 s
+// from 5 ms) is noise through two-pole resonators at 1.1 and 2.4 kHz (radius
+// 0.96), level 0.55, attack 30 ms, release 40 ms. After a 40 ms gap the
+// exhale (0.26-0.30 s) is noise through 650 Hz and 1.5 kHz, level 1.0, with
+// a 115-130 Hz pulse train under it at 0.12 for the voice, attack 15 ms and
+// exp(-6t) decay. The variant moves the formants by up to 8% and the lengths
+// by 20 ms each, so three breaths in a row do not repeat. Peak 0.7.
+Pcm makePant(int variant)
+{
+    Rng r(0x9A47ULL + (uint64_t)variant * 131u);
+    const float shift = 1.0f + 0.04f * (float)(variant - 1);
+    const float inLen = 0.20f + 0.02f * (float)variant, gap = 0.04f;
+    const float outLen = 0.30f - 0.02f * (float)variant, f0 = 115.0f + 7.5f * (float)variant;
+    const float t0 = 0.005f, outAt = t0 + inLen + gap;
+    std::vector<float> d((int)(0.62f * SAMPLE_RATE), 0.0f);
+    struct Res { float y1 = 0, y2 = 0; float step(float x, float f, float rr) {
+        const float w = TAU * f / SAMPLE_RATE, y = x * (1.0f - rr) * 4.0f + 2.0f * rr * cosf(w) * y1 - rr * rr * y2;
+        y2 = y1; y1 = y; return y; } } a, b, c, e;
+    float phase = 0;
+    for (int i = 0; i < (int)d.size(); i++) {
+        const float t = (float)i / SAMPLE_RATE, x = r.f01() * 2.0f - 1.0f;
+        float v = 0;
+        const float u = t - t0;
+        if (u >= 0 && u < inLen) {
+            const float env = fminf(1.0f, u / 0.03f) * fminf(1.0f, (inLen - u) / 0.04f);
+            v += 0.55f * env * (a.step(x, 1100.0f * shift, 0.96f) + 0.6f * b.step(x, 2400.0f * shift, 0.96f));
+        }
+        const float o = t - outAt;
+        if (o >= 0 && o < outLen) {
+            const float env = fminf(1.0f, o / 0.015f) * expf(-o * 6.0f) * fminf(1.0f, (outLen - o) / 0.03f);
+            phase += f0 / SAMPLE_RATE;
+            const float pulse = phase - floorf(phase) < 0.08f ? 1.0f : 0.0f;
+            v += env * (c.step(x, 650.0f * shift, 0.96f) + 0.5f * e.step(x, 1500.0f * shift, 0.96f) + 0.12f * pulse);
+        }
+        d[i] = v;
+    }
+    return toPcm(d, 0.7f);
+}
+
 // LandmarkEngine: 3 s of a diesel generator at 1500 rpm, four cylinders:
 // 50 firings a second, each a 55 Hz thump (decay 40/s) and 4 ms of noise into
 // a 320 Hz resonator, at 0.75-1.0 by a draw, over a 400 Hz whine from the
@@ -2607,6 +2646,7 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::LandmarkClock:   return { 2, 1.0f, 0.85f };
     case Sfx::LandmarkFan:     return { 2, 1.0f, 0.7f };
     case Sfx::LandmarkEngine:  return { 2, 1.0f, 0.8f };
+    case Sfx::Pant:            return { 3, 1.0f, 0.5f };
     default:             return { 1, 1.0f, 1.0f };
     }
 }
@@ -2698,6 +2738,7 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::LandmarkClock:   return makeLandmarkClock(variant);
     case Sfx::LandmarkFan:     return makeLandmarkFan(variant);
     case Sfx::LandmarkEngine:  return makeLandmarkEngine(variant);
+    case Sfx::Pant:            return makePant(variant);
     }
     return {};
 }

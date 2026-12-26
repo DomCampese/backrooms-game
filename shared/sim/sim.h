@@ -180,6 +180,23 @@ struct Sim {
     static constexpr float HOLD_AGAIN = 0.5f;
     static constexpr float GASP_NOISE = 12.0f;
     static constexpr float GASP_NOISE_TIME = 0.6f;
+    // Panting (Sim::updatePanting, player.cpp). exertion rises to 1 over
+    // PANT_BUILD s of sprinting and falls to 0 over PANT_RECOVER s
+    // otherwise. Over PANT_FROM, out of the water and not sprinting, the
+    // player pants: a noise of PANT_NOISE x exertion m at the player
+    // (gatherNoises), and Sfx::Pant every PANT_GAP_SLOW..PANT_GAP_FAST s.
+    // At full exertion that is 7 m, over the 2.25 m of standing crouched, so
+    // a searching hunter hears a player who sprinted into cover. Holding the
+    // breath silences it, but empties the breath faster: HOLD_TIME x
+    // (1 - PANT_HOLD_CUT x exertion): about 4 s from full exertion, which
+    // keeps falling while it is held.
+    static constexpr float PANT_BUILD = 6.0f;
+    static constexpr float PANT_RECOVER = 12.0f;
+    static constexpr float PANT_FROM = 0.15f;
+    static constexpr float PANT_NOISE = 7.0f;
+    static constexpr float PANT_GAP_SLOW = 1.3f;
+    static constexpr float PANT_GAP_FAST = 0.62f;
+    static constexpr float PANT_HOLD_CUT = 0.5f;
     // Loot on the floor of the Poolrooms' deep water (floor at SUNKEN_DEPTH or
     // lower): a doubloon in SUNKEN_COIN_RATE cells, a carton of almond water in
     // SUNKEN_ALMOND_RATE. A swimmer floating at the surface is too far above it
@@ -891,6 +908,10 @@ struct Sim {
     float breath = 1.0f, drownT = 0;   // breath 0..1; drownT counts to the next DROWN_TICK
     bool holdingBreath = false;      // the jump key held while hidden (HOLD_TIME)
     bool breathSpent = false;        // gasped: cannot hold again until breath is over HOLD_AGAIN
+    float exertion = 0;              // 0..1, built by sprinting (PANT_BUILD)
+    float pantT = 0;                 // s to the next breath of panting
+    int pantCount = 0;               // breaths panted, which picks the clip's variant
+    bool panting() const { return exertion > PANT_FROM && !sprinting && !swimming && !holdingBreath && !vent.crawling; }
     float holdBeatT = 0;             // s to the next heartbeat while holding
     float gaspNoiseT = 0;            // s left of the noise of a gasp
     bool headUnder = false;
@@ -1672,6 +1693,7 @@ struct Sim {
     void updateSprint(bool requested, bool moving, bool crouched, float dt);
     bool updateSwimming(float dt, bool rise);
     void updateBreath(bool jumpHeld, float dt, double now);
+    void updatePanting(float dt);   // exertion from sprinting, and the breaths it costs
     void updateSqueeze(bool held, float dt);
     void updateSoftFloor(float dt, double now);
     void updateGait(float spd, float speed, bool inWater, float dt);
