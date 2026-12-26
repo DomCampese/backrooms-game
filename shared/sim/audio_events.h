@@ -104,6 +104,7 @@ enum class Sfx : uint8_t {
     LandmarkClock,    // 2: a long-case clock's tick and tock; 1 strikes the hour over them
     LandmarkFan,      // 2: an air handler's fan and rattling panel, alternated so they overlap
     LandmarkEngine,   // 2: a diesel generator's beat, alternated so they overlap
+    Pant,             // 3: one breath in and out, after a sprint (Sim::updatePanting)
 };
 
 // What the ambience synth (audio.cpp) chases. The rules write each field where

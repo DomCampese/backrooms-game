@@ -32,6 +32,7 @@ void Sim::step(const InputFrame &given, float dt, double now) {
     updateMovement(still, dt, now);
     updateTraps(in, dt, now);   // after movement: where the feet landed
     updateBreath(still.jumpHeld, dt, now);
+    updatePanting(dt);   // after the breath: a held breath silences it
     updateDevKeys(in.dev, now);
     updateWeapons(in, dt, now);
     updateBullets(dt);
@@ -197,7 +198,7 @@ void Sim::beginDescent(double now) {
     // deathCount and winCount stay: they count this session's runs, and
     // dieRun increments deathCount just before calling here.
     fear = 0; boostT = 0;
-    stamina = 1; breath = 1; drownT = 0; headUnder = false; holdingBreath = breathSpent = false; gaspNoiseT = 0; sprintExhausted = false; aiming = false; aimBlend = 0;
+    stamina = 1; breath = 1; drownT = 0; headUnder = false; holdingBreath = breathSpent = false; gaspNoiseT = 0; exertion = 0; pantT = 0; sprintExhausted = false; aiming = false; aimBlend = 0;
     health = 1; hurtT = 0; sinceHurt = 0;
     sanity = 1.0f; sanityStage = 0; sanityWarnT = 0; sanityLine = "";
     migraine = 0; migraineWarned = false; notesRead = false; manilaSeen = false; noteT = 0;
