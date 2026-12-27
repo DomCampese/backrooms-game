@@ -53,6 +53,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
     if (ent.st != EState::Stalk || ent.guarding) ambush.active = false;
     entDist = 1e9f;
     if (ent.st == EState::Hidden) {
+        sense = HunterSense{};   // nothing to see or hear him by
         if (level == MOTION) ent.nextSpawn = fmin(ent.nextSpawn, now + NIGHT_RETURN);   // plentiful at night
         if (sprinting) ent.nextSpawn -= 1.5 * dt;   // sprinting brings the spawn forward
         if (now > ent.nextSpawn) spawnHunter();
@@ -61,12 +62,11 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
         playerLight += (lightAtPlayer() - playerLight) * fminf(1, 4 * dt);
         inSmilerLight = smilerBarred(px, pz);
         float ex = ent.x - px, ez = ent.z - pz;
-        entDist = sqrtf(ex * ex + ez * ez);
-        float dirDot = (entDist > 0.01f) ? (fwd.x * ex + fwd.z * ez) / entDist : 1;
-        bool entLos = world.lineOfSight(px, pz, ent.x, ent.z);
-        bool entVisible = entDist < 36 && dirDot > 0.86f && entLos;
-        if (crouchCur > 0.7f && entDist > 7) entVisible = false;   // crouched and over 7 m away: not visible to him
-        if (hidden) entVisible = false;
+        senseHunter();
+        entDist = sense.dist;
+        const bool entLos = sense.los;
+        // In the stare's cone and visible to him: counts toward the 1.6 s stare.
+        const bool entVisible = sense.visible && sense.inView(STARE_COS);
         if (ent.st == EState::Stalk || ent.st == EState::Chase) {
             // Any flare within 6 m makes him flee, whichever was thrown first.
             const FlareProj *fire = nearestLitFlare(ent.x, ent.z);
@@ -92,20 +92,18 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
             if (entVisible) ent.gaze += dt;
             // In the player's view at all (not only the stare's narrow cone),
             // he holds still; out of it he comes closer.
-            bool watched = entDist < 36 && dirDot > STALK_WATCH_COS && entLos && !hidden;
+            bool watched = sense.inView(STALK_WATCH_COS) && !hidden;
             if (ent.guarding && !wayOpen()) ent.guarding = false;   // the doubloons went: an ordinary stalk
             bool guardSees = false, lured = false, heard = false;
             float lureX = 0, lureZ = 0;
             if (ent.guarding) {
                 hunterGuard(dt);
-                guardSees = entDist < (inShadow() ? DARK_SIGHT : GUARD_SIGHT) && !hidden && entLos &&
-                            !(crouchCur > 0.7f && entDist > 7);
+                guardSees = sense.sees(GUARD_SIGHT);
                 // A noise it hears that is not the player's own draws it off the door.
-                Noise h;
-                if (heardNoise(ent.x, ent.z, h)) {
-                    lured = !h.own;
-                    heard = h.own;   // the player's own steps: crouch to come near
-                    lureX = h.x; lureZ = h.z;
+                if (sense.hears) {
+                    lured = !sense.heard.own;
+                    heard = sense.heard.own;   // the player's own steps: crouch to come near
+                    lureX = sense.heard.x; lureZ = sense.heard.z;
                 }
             } else hunterStalk(dt, watched);
             if (lured && !guardSees) {
@@ -260,26 +258,45 @@ void Sim::spawnHunter() {
     ent.dispY = world.groundAt(ent.x, ent.z, py + 1.0f);
 }
 
+// One perception step for the hunter. The line of sight is the player's
+// to him (World::lineOfSight samples the same points either way). Seen, and
+// heard, are decided here and nowhere else.
+void Sim::senseHunter() {
+    HunterSense &s = sense;
+    s.x = ent.x; s.z = ent.z;
+    const float ex = ent.x - px, ez = ent.z - pz;
+    s.dist = sqrtf(ex * ex + ez * ez);
+    s.facing = s.dist > 0.01f ? (fwd.x * ex + fwd.z * ez) / s.dist : 1;
+    s.los = world.lineOfSight(px, pz, ent.x, ent.z);
+    s.visible = s.los && !hidden && !(crouchCur > CROUCH_UNSEEN && s.dist > CROUCH_UNSEEN_M);
+    s.dark = inShadow();
+    s.hears = heardNoise(ent.x, ent.z, s.heard);
+}
+
+const Sim::HunterSense &Sim::senseNow() {
+    if (sense.x != ent.x || sense.z != ent.z) senseHunter();
+    return sense;
+}
+
 // He catches the player only during a lunge, which starts inside LUNGE_REACH,
 // has a warning, and lasts LUNGE_TIME. Sprinting away escapes it; walking
 // does not.
 bool Sim::hunterChase(float dt, double now, float &fearT) {
     fearT = entDist < 8 ? 1.0f : 0.8f;
-    // He sees the player with line of sight inside HUNTER_SIGHT, unless they
-    // are hidden or crouched more than 7 m away, and hears heardNoise. Either
-    // tells him where the player is.
-    bool los = world.lineOfSight(ent.x, ent.z, px, pz);
+    // He sees the player inside HUNTER_SIGHT and hears what senseHunter
+    // heard. Either tells him where the player is.
+    const HunterSense &sn = senseNow();
     // A house is not cover he can search: on Level 94 he never comes inside.
     // Breathing gives the cover away; a held breath does not.
-    if (hidden && !sheltered && !vent.crawling && !holdingBreath && entDist < FIND_REACH && los) {   // he has walked up to the player's cover
+    if (hidden && !sheltered && !vent.crawling && !holdingBreath && entDist < FIND_REACH && sn.los) {   // he has walked up to the player's cover
         hidden = false;
         foundT = FOUND_TIME;
         play(Sfx::Scare).atPitch(0.7f).atVolume(0.8f);
+        senseHunter();   // found, the player is in view
     }
-    bool sees = entDist < (inShadow() ? DARK_SIGHT : HUNTER_SIGHT) && !hidden && !(crouchCur > 0.7f && entDist > 7) && los;
-    Noise heard;
+    bool sees = sense.sees(HUNTER_SIGHT);
     if (sees) hunterNotice(px, pz);
-    else if (heardNoise(ent.x, ent.z, heard)) hunterNotice(heard.x, heard.z);
+    else if (sense.hears) hunterNotice(sense.heard.x, sense.heard.z);
     else if (!followBlood()) ent.lostT += dt;
     ent.lunge = fmaxf(0, ent.lunge - dt);
     ent.lungeCd = fmaxf(0, ent.lungeCd - dt);

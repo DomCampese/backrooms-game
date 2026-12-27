@@ -726,6 +726,33 @@ docs/hunter-ai.md, which has the numbers).
 - No rng, nothing in the trace digest; walk-l0-l2.trace has no chase and
   plays back unchanged. No core change.
 
+# Hunter perception (December 2026)
+
+What the hunter sees and hears is taken once for where he stands
+(`Sim::senseHunter`, `senseNow`, `Sim::sense`, a `HunterSense`;
+shared/sim/hunters.cpp; slice 2 of docs/hunter-ai.md).
+
+- **Read `sense`; do not test sight or hearing again.** The stalk, the
+  guard, the ambush's spring, the chase and Clark's pistol all read it.
+  `visible` holds the hidden and crouch rules (`CROUCH_UNSEEN`,
+  `CROUCH_UNSEEN_M`), `sees(range)` the range and `DARK_SIGHT` in shadow,
+  `inView(cos)` the player's view of him (`VIEW_M`, `STARE_COS`). A new
+  rule about being seen goes in `senseHunter`, or the readers disagree, as
+  the stalk's, guard's and chase's three copies could.
+- **Code that moves him and then reads it calls `senseNow()`**, which
+  retakes the record when his position differs from the one it was taken
+  at. Code that changes `hidden` calls `senseHunter()` again (the chase's
+  find does). Reading `sense` after a move reads the old position.
+- **It is cleared while he is `Hidden`**, so `sense.los` is false then.
+- **A test that calls `hunterChase` directly calls `senseHunter()` first**,
+  as `updateEntity` does. `senseNow` retakes the record only when he has
+  moved, so a test that changes the player's light or torch and calls the
+  chase again with him in the same place read the old `dark`: the
+  regression's torch check failed that way.
+- Checked against the old code over 54,000 ticks of 60 forced chases:
+  identical positions, states, `hidden` and health, in 14% less step time.
+  walk-l0-l2.trace plays back unchanged.
+
 # The stalking hunter follows the player (November 2026)
 
 A stalking hunter used to stand where he spawned until the player stared at
