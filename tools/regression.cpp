@@ -1183,7 +1183,7 @@ int main() {
         sim.ent.st=EState::Chase; sim.ent.x=sim.px+1.0f; sim.ent.z=sim.pz; sim.ent.lunge=0; sim.ent.lungeCd=0;
         sim.health=1; sim.hurtT=0;
         float fearT=0;
-        for (int i=0;i<60;++i) { sim.entDist=1.0f; sim.hunterChase(1.0f/30,now,fearT); }
+        for (int i=0;i<60;++i) { sim.entDist=1.0f; sim.senseHunter(); sim.hunterChase(1.0f/30,now,fearT); }
         CHECK(sim.hidden && sim.health==1 && sim.foundT<=0);
         // A bed: no sleep with it at the door; with it gone, the screen fades
         // out and it is morning, healed.
@@ -1977,6 +1977,7 @@ int main() {
             sim.ent.lastX=-999; sim.ent.lastZ=-999; sim.entDarkCur=0;
             float d=hypotf(hx-sim.px,hz-sim.pz); sim.entDist=d;
             sim.playerLight=sim.lightAtPlayer();
+            sim.senseHunter();   // as updateEntity does before the chase
             float fearT=0; sim.hunterChase(1.0f/30,600.0,fearT);
             return sim.ent.lastX==sim.px && sim.ent.lastZ==sim.pz;
         };

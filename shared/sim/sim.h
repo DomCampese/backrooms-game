@@ -474,6 +474,13 @@ struct Sim {
     // only within DARK_SIGHT m.
     static constexpr float DARK_SIGHT = 9.0f;
     static constexpr float SHADOW_LIT = 0.3f;
+    // Crouched past CROUCH_UNSEEN of crouchCur and more than CROUCH_UNSEEN_M
+    // from him, the player is not seen at any range.
+    static constexpr float CROUCH_UNSEEN = 0.7f, CROUCH_UNSEEN_M = 7.0f;
+    // The player's view of him (HunterSense::inView): within VIEW_M with
+    // line of sight. Inside STARE_COS of their forward (30 degrees) counts
+    // toward the stare.
+    static constexpr float VIEW_M = 36.0f, STARE_COS = 0.86f;
     static constexpr float SEARCH_SPEED = 2.6f;
     // Stalking (Sim::hunterStalk), he walks toward the player at STALK_SPEED
     // m/s while they are not looking his way: his direction within
@@ -1818,6 +1825,32 @@ struct Sim {
     // The noise a listener at (lx, lz) hears best: inside its radius, the
     // largest 1 - d / r. False when none reaches it.
     bool heardNoise(float lx, float lz, Noise &out) const;
+    // What the hunter perceives of the player, taken by senseHunter
+    // (hunters.cpp) for where he stands. Every reader (the stalk, the guard,
+    // the ambush's spring, the chase and Clark's pistol) reads it instead of
+    // testing sight and hearing itself. senseNow retakes it if he has moved
+    // since, so a tick that moves him (a stalk turning into a chase) still
+    // reads the place he is at.
+    struct HunterSense {
+        float x = 0, z = 0;        // where he stood when it was taken
+        float dist = 1e9f;         // m, hunter to player
+        float facing = 1;          // the player's forward . unit direction to him
+        bool los = false;          // World::lineOfSight between them
+        // He can see the player at some range: line of sight, not hidden,
+        // and not crouched past CROUCH_UNSEEN more than CROUCH_UNSEEN_M off.
+        bool visible = false;
+        bool dark = false;         // inShadow(): his sight is cut to DARK_SIGHT
+        bool hears = false;        // heardNoise at his position
+        Noise heard{};
+        // Seen within `lit` m, or DARK_SIGHT in shadow.
+        bool sees(float lit) const { return visible && dist < (dark ? DARK_SIGHT : lit); }
+        // In the player's view: within VIEW_M, line of sight, and within
+        // `cosMin` of their forward.
+        bool inView(float cosMin) const { return los && dist < VIEW_M && facing > cosMin; }
+    };
+    HunterSense sense;
+    void senseHunter();
+    const HunterSense &senseNow();
     bool hunterChase(float dt, double now, float &fearT);   // true if it ended the run
     bool findDoor(DoorReach &d);            // the doorway in reach and in front, if any
     bool bodyInDoorway(int ci, int ck, bool west) const;   // anyone standing where its leaf swings

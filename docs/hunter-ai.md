@@ -37,8 +37,8 @@ plan (docs/level-generation.md), which is done.
 | slice | what | status |
 |---|---|---|
 | 1 | **Hearing as a list.** Every noise of the tick is listed with its position and radius; the hunter hears the one loudest where he stands (loudness 1 - d / r). | done |
-| 2 | **One perception step.** Sight and hearing computed once a tick into one record (what he sees, at what range, what he hears and whether it is the player's own), read by the stalk, the guard, the ambush and the chase. The hidden, crouch and shadow rules in one function. | next |
-| 3 | **Suspicion.** A level that sight and noise raise and time lowers, and an Investigate state between Stalk and Chase: a glimpse or a noise sends him to look; the chase starts when the level is full or he sees the player close. The player hears and sees the difference (his pace, a sound cue). | |
+| 2 | **One perception step.** Sight and hearing computed once a tick into one record (what he sees, at what range, what he hears and whether it is the player's own), read by the stalk, the guard, the ambush and the chase. The hidden, crouch and shadow rules in one function. | done |
+| 3 | **Suspicion.** A level that sight and noise raise and time lowers, and an Investigate state between Stalk and Chase: a glimpse or a noise sends him to look; the chase starts when the level is full or he sees the player close. The player hears and sees the difference (his pace, a sound cue). | next |
 | 4 | **Search by prediction.** On losing contact, a flood from the last-seen cell at the player's speed gives the cells the player can have reached; he searches those he cannot see, nearest the player's heading first, instead of random spots. | |
 | 5 | **Hunter profiles.** Each hunter's speeds, sight and hearing ranges, timings and rules (the Smiler's light, the Animation's houses, Clark's pistol and lantern) in one table, replacing the level tests in the state code. | |
 | 6 | **Memory.** Per level visit, where he found the player and where he lost them; a later search checks those first. | |
@@ -75,3 +75,37 @@ plan (docs/level-generation.md), which is done.
 - No rng, no new `Sfx`, nothing in the trace digest. walk-l0-l2.trace has
   no chase and plays back unchanged. No core change, so the contract
   goldens are unchanged.
+
+## Slice 2: one perception step
+
+- **`Sim::senseHunter`** (hunters.cpp) fills `Sim::sense`, a
+  `HunterSense`, for where the hunter stands: `dist`, `facing` (the
+  player's forward against the direction to him), `los`, `visible`,
+  `dark` (`inShadow`), and `hears` with the `heard` noise. `updateEntity`
+  takes it once a tick while he is out, and clears it while he is `Hidden`.
+- **Seen is decided once.** `visible` is line of sight, not `hidden`, and
+  not crouched past `CROUCH_UNSEEN` (0.7) more than `CROUCH_UNSEEN_M` (7 m)
+  away. `sees(range)` adds the range, or `DARK_SIGHT` in shadow: the chase
+  asks for `HUNTER_SIGHT`, the guard for `GUARD_SIGHT`. The player's view
+  of him is `inView(cos)`: line of sight within `VIEW_M` (36 m) and inside
+  `cos` of their forward; the stare uses `STARE_COS` (0.86), the stalk's
+  hold `STALK_WATCH_COS`. The chase, the guard and the stalk had three
+  copies of these tests with the numbers written in.
+- **`senseNow`** retakes the record if he has moved since it was taken: a
+  tick where a stalk becomes a chase moves him in `hunterStalk` before
+  `hunterChase` reads it. The chase's find of a hidden player retakes it
+  too, since `hidden` changed. Clark's pistol reads `senseNow().los`.
+- **One line of sight a tick instead of up to three.** The chase and the
+  pistol each cast their own; `World::lineOfSight` samples the same points
+  from either end, so the player's line to him serves for all of them.
+  The guard and the chase share one `heardNoise`.
+- **Checked against the old code**: a scratch harness ran the old and new
+  sim through the same 60 forced chases (900 ticks each, Levels 0, 1 and
+  LEVEL FUN, the player walking, sprinting and crouching with random
+  turns). Every tick's hunter position, state, `hidden` and health matched
+  over all 54,000 ticks. They included 7 finds of a hidden player and a
+  stalk that became a chase. The sim's step took 14% less time
+  (2.55 s against 2.97 s, best of two).
+- Nothing a player can see or hear changed. No rng, nothing in the trace
+  digest; walk-l0-l2.trace plays back unchanged. No core change, so the
+  contract goldens are unchanged.
