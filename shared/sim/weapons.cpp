@@ -122,7 +122,7 @@ void Sim::updateTossedCoins(float dt) {
 
 // Along the sight ray, so the front blade is the aim point.
 void Sim::fireBullet() {
-    Vec3 origin{headX(), eyeY, headZ()};   // a shot from a peek leaves from the head
+    Vec3 origin{px, eyeY, pz};
     bullets.push_back({origin, origin, normalize(fwd), 60.0f, 0.0f});
 }
 
