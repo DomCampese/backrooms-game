@@ -331,7 +331,10 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         const Sim::PhoneCall &c = sim.phone;
         float dist;
         int eighth;
-        if (c.voiceT > 0 || c.searching)
+        if (c.falseT > 0)   // the hunter's ring (Sim::PHONE_FALSE_*)
+            textC("it was him on the line · he knows where you are", sw / 2, sh - hud(190), hud(18),
+                  fade({ 230, 150, 120, 230 }, fminf(1.0f, c.falseT / 1.0f)));
+        else if (c.voiceT > 0 || c.searching)
             textC("a voice on the line, too faint to make out", sw / 2, sh - hud(190), hud(18), { 200, 196, 170, 220 });
         else if (sim.phoneWay(dist, eighth))
             textC(fmt("%s · %.0f m · %s", sim.finalLevel() ? "the way out" : "the way on", dist, WAY[eighth]), sw / 2, sh - hud(190), hud(18),
