@@ -488,6 +488,7 @@ void Sim::updatePhone(float dt) {
         else searchForExit();
     }
     c.voiceT = fmaxf(0.0f, c.voiceT - dt);
+    c.falseT = fmaxf(0.0f, c.falseT - dt);
     if (!c.searching && c.voiceT <= 0) c.hintT = fmaxf(0.0f, c.hintT - dt);
     if (c.ringing) {
         c.ringT -= dt;
@@ -495,12 +496,12 @@ void Sim::updatePhone(float dt) {
         float dx = c.x - px, dz = c.z - pz, d = sqrtf(dx * dx + dz * dz);
         phoneNear = d < PHONE_REACH;
         if (c.bellT <= 0 && c.ringT > 0) {
-            c.bellT += PHONE_BELL_GAP;
+            c.bellT += c.false_ ? PHONE_FALSE_GAP : PHONE_BELL_GAP;
             if (d < PHONE_HEAR_M) {
                 float near = 1.0f - d / PHONE_HEAR_M;
                 bool seen = world.lineOfSight(px, pz, c.x + c.nx * 0.3f, c.z + c.nz * 0.3f);
                 float inv = d > 0.01f ? 1.0f / d : 0.0f;
-                play(Sfx::PhoneRing)
+                play(Sfx::PhoneRing, c.false_ ? 1 : 0)
                     .atPan(clampf((dx * r2x + dz * r2z) * inv, -1.0f, 1.0f))
                     .atVolume(near * near * (seen ? 1.0f : 0.5f));
             }
@@ -536,6 +537,9 @@ bool Sim::ringAPhone() {
     c.storey = world.storey;
     c.ringT = PHONE_RING_TIME;
     c.bellT = 0;
+    // Never the first ring of a visit, so the true ring is heard first.
+    c.false_ = c.rings > 0 && ih(c.rings, (int)levelEntries, (uint32_t)world.seed ^ 0xFA15E0u) % PHONE_FALSE_ODDS == 0;
+    c.rings++;
     return true;
 }
 
@@ -544,6 +548,17 @@ bool Sim::ringAPhone() {
 void Sim::answerPhone() {
     PhoneCall &c = phone;
     c.ringing = false;
+    if (c.false_) {   // the hunter's ring: no way on, and he knows where the player is
+        c.false_ = false;
+        c.falseT = PHONE_FALSE_SHOW;
+        c.found = c.searching = false;
+        c.hintT = 0;
+        play(Sfx::PhoneVoice).atPitch(PHONE_FALSE_PITCH);
+        play(Sfx::Scare).atPitch(0.7f).atVolume(0.7f);
+        fear = fmaxf(fear, PHONE_FALSE_FEAR);
+        callHunter();
+        return;
+    }
     c.voiceT = PHONE_VOICE;
     c.searching = true;
     c.found = c.dead = false;

@@ -477,6 +477,11 @@ AGENTS.md has the module map file by file.
   nearest exit is and which way it is from where you face, for 60 s, and a
   chalk arrow by the phone points to it. If no exit is within about 130 m of
   the phone, the line goes dead.
+  After the first ring on a level, one ring in three is the hunter's. It
+  rings faster (every 2.4 s, not 3.5 s), its bells are lower, and each burst
+  has two short gaps in it. Answering it gives no directions: the HUD says
+  "it was him on the line", and the hunter comes for you from wherever he
+  is. A wall note on Levels 0 and 1 describes the difference.
 - **Broken glass.** Under some dead ceiling lights the tube has fallen and
   broken on the floor. Each step on the glass crunches, and the hunter hears
   it from 14 m. Crouch across it and it carries 3 m. The HUD says when you

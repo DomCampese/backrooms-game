@@ -676,6 +676,16 @@ struct Sim {
     static constexpr float PHONE_HEAR_M = 40.0f, PHONE_NOISE = 18.0f;
     static constexpr float PHONE_REACH = 1.55f, PHONE_VOICE = 3.4f, PHONE_HINT_TIME = 60.0f;
     static constexpr int   PHONE_SEARCH_RINGS = 4, PHONE_SEARCH_CHUNKS = 2;
+    // One ring in PHONE_FALSE_ODDS after a visit's first is the hunter's
+    // (PhoneCall::false_, a hash of the ring count, not phoneRng, so the
+    // schedule is unchanged). It bursts every PHONE_FALSE_GAP s instead of
+    // PHONE_BELL_GAP, in the stuttering variant of Sfx::PhoneRing. Answered,
+    // it gives no way on: the voice plays at PHONE_FALSE_PITCH, fear goes to
+    // PHONE_FALSE_FEAR and callHunter runs. The HUD says so for
+    // PHONE_FALSE_SHOW s.
+    static constexpr int   PHONE_FALSE_ODDS = 3;
+    static constexpr float PHONE_FALSE_GAP = 2.4f, PHONE_FALSE_PITCH = 0.62f;
+    static constexpr float PHONE_FALSE_FEAR = 0.85f, PHONE_FALSE_SHOW = 4.0f;
     // Fallen tube glass (core's floorGlass; Sim::updateGait, player.cpp).
     // Each footfall on a glass cell plays Sfx::GlassStep and is a GLASS_NOISE
     // m noise at the foot for GLASS_NOISE_TIME s, or GLASS_NOISE_QUIET m with
@@ -1074,6 +1084,9 @@ struct Sim {
         float exitX = 0, exitZ = 0, exitD = 0;
         float hintT = 0;              // s left showing the way; 0 with found false is a dead line
         bool dead = false;            // answered, and no exit within the search
+        int rings = 0;                // rings started this visit
+        bool false_ = false;          // this ring is the hunter's (PHONE_FALSE_*)
+        float falseT = 0;             // s left of the HUD's line after answering one
     };
     PhoneCall phone;
     Rng phoneRng{1};

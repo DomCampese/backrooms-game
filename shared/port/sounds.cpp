@@ -1778,16 +1778,24 @@ Pcm makeMothFlutter()
 // partials per bell (1050/2630/4170 Hz and 1110/2790/4410 Hz) decaying at
 // 7/11/16 per second, plus a 2 ms high-passed noise tick. roomTail (0.6 s,
 // a fifth wet) for the corridor. Peak 0.8.
-Pcm makePhoneRing()
+// Variant 1 is the hunter's ring (Sim::PHONE_FALSE_*): the bells 8% lower,
+// struck at 16 Hz for 1.5 s, with strikes 8-11 and 16-19 (counting from 0)
+// left out: two 0.25 s gaps in the burst.
+Pcm makePhoneRing(int variant)
 {
     const int n = (int)(2.0f * SAMPLE_RATE);
-    const float BELL[2][3] = { { 1050.0f, 2630.0f, 4170.0f }, { 1110.0f, 2790.0f, 4410.0f } };
+    const bool hunter = variant == 1;
+    const float tune = hunter ? 0.92f : 1.0f, rate = hunter ? 16.0f : 20.0f;
+    const int strikes = hunter ? 24 : 30;
+    const float BELL[2][3] = { { 1050.0f * tune, 2630.0f * tune, 4170.0f * tune },
+                               { 1110.0f * tune, 2790.0f * tune, 4410.0f * tune } };
     const float AMP[3] = { 1.0f, 0.55f, 0.3f }, DECAY[3] = { 7.0f, 11.0f, 16.0f };
     Rng r(0x7E1E1ULL);
     std::vector<float> near(n, 0.0f);
     float prev = 0;
-    for (int s = 0; s < 30; s++) {
-        const float ts = s / 20.0f;
+    for (int s = 0; s < strikes; s++) {
+        if (hunter && ((s >= 8 && s < 12) || (s >= 16 && s < 20))) continue;
+        const float ts = s / rate;
         const int bell = s & 1, i0 = (int)(ts * SAMPLE_RATE);
         const float hit = 0.85f + 0.15f * r.f01();
         for (int i = i0; i < n; i++) {
@@ -2626,7 +2634,7 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::DrainStart: return { 1, 1.0f, 0.7f };
     case Sfx::TrapSnap:   return { 1, 1.0f, 0.85f };
     case Sfx::MothFlutter: return { 1, 1.0f, 0.6f };
-    case Sfx::PhoneRing:  return { 1, 1.0f, 0.75f };
+    case Sfx::PhoneRing:  return { 2, 1.0f, 0.75f };
     case Sfx::PhoneVoice: return { 1, 1.0f, 0.8f };
     case Sfx::Squawk:     return { 3, 1.0f, 0.85f };
     case Sfx::VentGrate:  return { 1, 1.0f, 0.75f };
@@ -2718,7 +2726,7 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::DrainStart:     return makeDrainStart();
     case Sfx::TrapSnap:       return makeTrapSnap();
     case Sfx::MothFlutter:    return makeMothFlutter();
-    case Sfx::PhoneRing:      return makePhoneRing();
+    case Sfx::PhoneRing:      return makePhoneRing(variant);
     case Sfx::PhoneVoice:     return makePhoneVoice();
     case Sfx::Squawk:         return makeSquawk(variant);
     case Sfx::VentGrate:      return makeVentGrate();

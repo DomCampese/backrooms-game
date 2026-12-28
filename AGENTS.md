@@ -1099,6 +1099,22 @@ it shows the way to the nearest exit (`Sim::updatePhone`, shared/sim/place.cpp).
 - Both sounds are synthesized in port/sounds.cpp and are the last two `Sfx`
   values, so the game loads them with no platform code. The HUD lines are in
   `hudDraws`. No platform code changed.
+- **One ring in `PHONE_FALSE_ODDS` (3) after a visit's first is the
+  hunter's** (December 2026; `PhoneCall::false_`, set in `ringAPhone` from
+  `ih(rings, levelEntries, seed ^ 0xFA15E0)`). The hash, not `phoneRng`, so
+  the ring schedule is the same as before. It bursts every
+  `PHONE_FALSE_GAP` (2.4 s) in `Sfx::PhoneRing` variant 1 (bells 8% lower,
+  16 strikes a second, two 0.25 s gaps). Answering it plays the voice at
+  `PHONE_FALSE_PITCH` (0.62) and a low Scare, sets fear to
+  `PHONE_FALSE_FEAR` (0.85), calls `callHunter` and starts no exit search;
+  the HUD says "it was him on the line" for `PHONE_FALSE_SHOW` (4 s).
+  Scratch test (120 seeds x Levels 0 and 1, 600 s each, hunter and
+  Mannequin kept away): 32% of later rings false, none first, every answer
+  a chase at the player. Keep the Mannequin off in such a test: it kills a
+  player standing still at about 157 s and restarts the run, which reset
+  the ring count and read as 11% false. walk-l0-l2.trace hears no ring and
+  plays back unchanged. A wall note on each level says how to tell them
+  apart; Level 0's list is 18 notes, so its other notes move walls.
 - The contract golden gained only phone lines (and their chunks' fixture
   counts).
 
@@ -3424,7 +3440,7 @@ a player learns them.
   Over 64 chunks at seeds 1337, 7 and 99: 0.33-0.70 a chunk on every level.
   The Poolrooms have few walls, hence 14.
 - **The text is `(h >> 16) % wallNoteCount(level)`** into that level's list
-  in notes.cpp (17 on Level 0, 4-11 elsewhere), four lines each, read by
+  in notes.cpp (18 on Level 0, 4-11 elsewhere), four lines each, read by
   `wallNoteLine`. Every line states a rule the sim has; a rule that changes
   changes its note.
 - **The use key reads one** within `NOTE_REACH` (1.3 m), in front of it,
