@@ -30,6 +30,13 @@ struct Entity {
     float x = 0, z = 0;
     double nextSpawn = 12.0;
     float gaze = 0, life = 0;
+    // Suspicion (Sim::stalkSuspicion, slice 3 of docs/hunter-ai.md): 0..1 in
+    // a stalk, raised by sight of the player and their noise, lowered by time;
+    // at 1 he chases. Looking: he walks to (lookX, lookZ), a noise that is not
+    // the player's own or the spot he glimpsed them, and stands there lookT s.
+    float sus = 0;
+    bool looking = false, alerted = false;
+    float lookX = 0, lookZ = 0, lookT = 0, lookFor = 0;
     // Where he last saw or heard the player, and s since then. In a chase
     // without contact he walks there and searches (Sim::hunterChase).
     float lastX = 0, lastZ = 0, lostT = 0;

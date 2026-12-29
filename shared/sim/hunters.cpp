@@ -86,6 +86,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
                 ent.litT = 0;
             }
         }
+        if (ent.st != EState::Stalk) { ent.sus = 0; ent.looking = false; ent.alerted = false; }
         if (ent.st == EState::Stalk) {
             ent.life += dt;
             fearT = entVisible ? 0.45f : 0.15f;
@@ -94,30 +95,24 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
             // he holds still; out of it he comes closer.
             bool watched = sense.inView(STALK_WATCH_COS) && !hidden;
             if (ent.guarding && !wayOpen()) ent.guarding = false;   // the doubloons went: an ordinary stalk
-            bool guardSees = false, lured = false, heard = false;
-            float lureX = 0, lureZ = 0;
-            if (ent.guarding) {
-                hunterGuard(dt);
-                guardSees = sense.sees(GUARD_SIGHT);
-                // A noise it hears that is not the player's own draws it off the door.
-                if (sense.hears) {
-                    lured = !sense.heard.own;
-                    heard = sense.heard.own;   // the player's own steps: crouch to come near
-                    lureX = sense.heard.x; lureZ = sense.heard.z;
-                }
-            } else hunterStalk(dt, watched);
-            if (lured && !guardSees) {
+            const bool guardSees = ent.guarding && sense.sees(GUARD_SIGHT);
+            bool lured = false;
+            const bool full = stalkSuspicion(dt, entVisible, guardSees, lured);
+            if (lured) {   // a noise drew him off the door or off the player's trail
                 ent.guarding = false;
-                ent.st = EState::Chase; ent.repathT = 0;
-                hunterNotice(lureX, lureZ);
-            } else if (guardSees || heard || ent.gaze > 1.6f || (entVisible && entDist < 8) || (entDist < 3.0f && !hidden) ||
-                       (ambush.active && ambush.waiting && entDist < AMBUSH_SPRING && entLos && !hidden)) {
+                if (ambush.active) { ambush = Ambush{}; ambush.restT = AMBUSH_REST; }
+            }
+            if (ent.looking) hunterLook(dt);
+            else if (ent.guarding) hunterGuard(dt);
+            else hunterStalk(dt, watched);
+            if (full || (entDist < 3.0f && !hidden) ||
+                (ambush.active && ambush.waiting && entDist < AMBUSH_SPRING && entLos && !hidden)) {
                 ent.guarding = false;
                 ent.st = EState::Chase; ent.repathT = 0;
                 hunterNotice(px, pz);
                 if (level == MOTION) play(Sfx::Cackle).atVolume(clampf(1.4f / (1.0f + 0.02f * entDist * entDist), 0.25f, 0.9f));
             }
-            else if (!ent.guarding && !ambush.active && ent.life > STALK_TIME && !entVisible) ent.st = EState::Hidden, ent.nextSpawn = now + hunterGap(18 + grng.f01() * 35);
+            else if (!ent.guarding && !ent.looking && !ambush.active && ent.life > STALK_TIME && !entVisible) ent.st = EState::Hidden, ent.nextSpawn = now + hunterGap(18 + grng.f01() * 35);
         }
         if (ent.st == EState::Chase && hunterChase(dt, now, fearT)) return;
         if (ent.st == EState::Flee) {   // runs from the nearest flare, or from the player once none are lit
@@ -412,6 +407,62 @@ void Sim::hunterGuard(float dt) {
     if (smilerBarred(ent.wpx, ent.wpz)) return;
     float sx = ent.wpx - ent.x, sz = ent.wpz - ent.z, sl = sqrtf(sx * sx + sz * sz) + 1e-4f;
     float step = fminf(STALK_SPEED * dt, sl);
+    ent.x += sx / sl * step;
+    ent.z += sz / sl * step;
+    world.collideCircle(ent.x, ent.z, 0.38f, ent.dispY);
+}
+
+// Suspicion in a stalk (SUS_*, slice 3 of docs/hunter-ai.md). The stare,
+// the guard's sight and the player's own noise raise it; time lowers it. A
+// noise that is not the player's own sends him to look (`lured`). True when
+// the chase should start.
+bool Sim::stalkSuspicion(float dt, bool entVisible, bool guardSees, bool &lured) {
+    float rise = 0;
+    if (entVisible && ent.gaze >= 0) {
+        if (sense.dist < SUS_CLOSE_M) return true;
+        rise += sense.dist < SUS_NEAR_M ? SUS_NEAR : SUS_STARE;
+    }
+    if (guardSees) rise += SUS_SEE;
+    if (sense.hears) {
+        const Noise &n = sense.heard;
+        const float d = portableHypot(n.x - ent.x, n.z - ent.z);
+        if (n.own) rise += SUS_NOISE * (1.0f - d / n.r);
+        else if (!guardSees && (!ent.looking || portableHypot(n.x - ent.lookX, n.z - ent.lookZ) > LOOK_REACH)) {
+            ent.looking = true;
+            ent.lookX = n.x; ent.lookZ = n.z;
+            ent.lookT = ent.lookFor = 0;
+            ent.sus = fmaxf(ent.sus, SUS_ALERT);
+            lured = true;
+        }
+    }
+    ent.sus = rise > 0 ? fminf(1.0f, ent.sus + rise * dt) : fmaxf(0.0f, ent.sus - SUS_DECAY * dt);
+    if (!ent.alerted && ent.sus >= SUS_ALERT) {   // the player hears that he has noticed something
+        ent.alerted = true;
+        const float dx = ent.x - px, dz = ent.z - pz, d = sense.dist, inv = d > 0.01f ? 1.0f / d : 0.0f;
+        const float nearness = clampf(1.0f - d / 40.0f, 0.0f, 1.0f);
+        play(Sfx::HunterAlert, (int)(ent.gait) & 1)
+            .atPan(clampf((dx * r2x + dz * r2z) * inv, -1.0f, 1.0f))
+            .atVolume(fmaxf(0.15f, nearness * nearness) * (sense.los ? 1.0f : 0.5f));
+    }
+    return ent.sus >= 1.0f;
+}
+
+// Walks to the spot he is looking at, at LOOK_SPEED, and stands there. He
+// does not step indoors on Level 94 or, on the Smiler's levels, into light.
+void Sim::hunterLook(float dt) {
+    ent.lookFor += dt;
+    const float d = portableHypot(ent.lookX - ent.x, ent.lookZ - ent.z);
+    if (d < LOOK_REACH) {
+        ent.lookT += dt;
+        if (ent.lookT > LOOK_STAND) ent.looking = false;
+        return;
+    }
+    if (ent.lookFor > LOOK_GIVEUP) { ent.looking = false; return; }
+    if (ent.stagger > 0) return;   // shot: he stands until it wears off
+    hunterWaypoint(ent.lookX, ent.lookZ, dt, false);
+    if (world.indoors(cellOf(ent.wpx), cellOf(ent.wpz)) || smilerBarred(ent.wpx, ent.wpz)) { ent.looking = false; return; }
+    float sx = ent.wpx - ent.x, sz = ent.wpz - ent.z, sl = sqrtf(sx * sx + sz * sz) + 1e-4f;
+    float step = fminf(LOOK_SPEED * dt, sl);
     ent.x += sx / sl * step;
     ent.z += sz / sl * step;
     world.collideCircle(ent.x, ent.z, 0.38f, ent.dispY);

@@ -105,6 +105,7 @@ enum class Sfx : uint8_t {
     LandmarkFan,      // 2: an air handler's fan and rattling panel, alternated so they overlap
     LandmarkEngine,   // 2: a diesel generator's beat, alternated so they overlap
     Pant,             // 3: one breath in and out, after a sprint (Sim::updatePanting)
+    HunterAlert,      // 2: the hunter's sniff and grunt as his suspicion rises (Sim::stalkSuspicion)
 };
 
 // What the ambience synth (audio.cpp) chases. The rules write each field where

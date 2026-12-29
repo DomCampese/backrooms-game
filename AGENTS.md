@@ -766,7 +766,8 @@ shared/sim/hunters.cpp), on every level with a hunter.
   (`entVisible`, which still counts `gaze` toward the 1.6 s chase), so a
   hunter at the edge of the view holds still without starting a chase.
 - **The chase still starts at 3 m**, so a player who never looks back is
-  caught up with. A player walking (3 m/s) outpaces him.
+  caught up with (a stalk's other ways into a chase go through its suspicion;
+  "Suspicion in a stalk"). A player walking (3 m/s) outpaces him.
 - **He does not follow a hidden player**, route through a shut door
   (`throughShut` false), or step indoors on Level 94.
 - **`STALK_TIME` (35 s, was 24) unseen sends him away.**
@@ -775,6 +776,34 @@ shared/sim/hunters.cpp), on every level with a hunter.
 - **His footfalls draw from `grng`** (the variant), so a moving stalker
   shifts everything after it. walk-l0-l2.trace has a stalk at frame 21 and
   was re-recorded.
+
+# Suspicion in a stalk (December 2026)
+
+A stalker fills a meter before it chases, and a noise it did not hear from
+the player sends it to look (`Entity::sus`, `looking`; `Sim::stalkSuspicion`,
+`hunterLook`, shared/sim/hunters.cpp; slice 3 of docs/hunter-ai.md, which has
+the numbers).
+
+- **The chase starts at `sus` 1**, or at once in view within `SUS_CLOSE_M`
+  (4 m), within 3 m, or at an ambush's spring. The stare's rate is 1/1.6 a
+  second, so a stare from far off still takes 1.6 s. In view within 8 m, a
+  guard's sighting and the player's own noise used to start the chase on
+  the tick; now they fill the meter.
+- **`sus`, `looking` and `alerted` are cleared whenever he is not in
+  Stalk**, at the top of the stalk block, so every way into a stalk starts
+  at 0. A new way into Chase needs no change.
+- **F3's E spawns with `gaze` -100**, and `stalkSuspicion` counts the stare
+  only while `gaze >= 0`, so a capture with `BACKROOMS_SPAWN=1` is not
+  chased by being looked at, as before.
+- **Looking is a flag on Stalk, not an `EState`**, so the flare, light,
+  trap, HUD and digest tests that read the state are unchanged. A noise
+  that is not the player's own ends a guard and an ambush. A guard lured
+  this way used to start a chase at the noise.
+- **`Sfx::HunterAlert`** (2 variants, `makeHunterAlert`, port/sounds.cpp)
+  plays once a stalk at `SUS_ALERT` (0.35). It is the last `Sfx` value.
+- **walk-l0-l2.trace was re-recorded** (KEY_HOLD=2): its stalk at frame
+  140 is in view and the alert changed its `audioHash`. No rng; no core
+  change, so the contract goldens are unchanged.
 
 # The stalker's ambush (December 2026)
 

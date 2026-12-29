@@ -488,6 +488,22 @@ struct Sim {
     // view) with line of sight holds him still. A stare of 1.6 s or his
     // coming within 3 m starts the chase. Unseen for STALK_TIME s, he goes.
     static constexpr float STALK_SPEED = 1.5f;
+    // Suspicion in a stalk (Sim::stalkSuspicion). Per second: SUS_STARE while
+    // the player looks at him in the stare's cone (1.6 s to full, the old
+    // stare), SUS_NEAR while they do so within SUS_NEAR_M, SUS_SEE while a
+    // guard sees them, SUS_NOISE x loudness while he hears their own noise.
+    // With none of these it falls by SUS_DECAY. The chase starts at 1, or at
+    // once within SUS_CLOSE_M in view, within 3 m, or at an ambush's spring.
+    // At SUS_ALERT he makes Sfx::HunterAlert (once per stalk, `alerted`).
+    // A noise he hears that is not the player's own sends him to look
+    // (`looking`) at LOOK_SPEED: he stands LOOK_STAND s within LOOK_REACH of
+    // it, or gives up after LOOK_GIVEUP s, then stalks again. A shot adds
+    // SUS_SHOT at once (it was 0.8 s of stare). F3's E spawns with gaze -100,
+    // so the stare raises nothing for captures.
+    static constexpr float SUS_STARE = 1.0f / 1.6f, SUS_NEAR = 2.5f, SUS_NEAR_M = 8.0f;
+    static constexpr float SUS_CLOSE_M = 4.0f, SUS_SEE = 0.8f, SUS_NOISE = 0.5f;
+    static constexpr float SUS_DECAY = 0.15f, SUS_ALERT = 0.35f, SUS_SHOT = 0.5f;
+    static constexpr float LOOK_SPEED = 2.6f, LOOK_REACH = 1.2f, LOOK_STAND = 4.0f, LOOK_GIVEUP = 15.0f;
     static constexpr float STALK_WATCH_COS = 0.64f;
     static constexpr float STALK_TIME = 35.0f;
     // The ambush (Sim::planAmbush, ambush.cpp). A stalker AMBUSH_MIN_D to
@@ -1817,6 +1833,8 @@ struct Sim {
     }
     void hunterWaypoint(float tx, float tz, float dt, bool throughShut);
     bool hunterStalk(float dt, bool watched);   // true if he moved
+    bool stalkSuspicion(float dt, bool entVisible, bool guardSees, bool &lured);   // true: chase now
+    void hunterLook(float dt);                  // walk to the spot he is looking at
     bool planAmbush();                          // a way round to the player's route ahead
     bool ambushStep(float dt);                  // follow it; true while it holds him
     void hunterGuard(float dt);                 // keep within GUARD_LEASH of the guard spot

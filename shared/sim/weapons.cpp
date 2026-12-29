@@ -60,7 +60,7 @@ void Sim::updateWeapons(const InputFrame &in, float dt, double now) {
             fireBullet();
             // A shot is loud: it brings the hunter's spawn forward, or alerts him.
             if (ent.st == EState::Hidden) ent.nextSpawn = fmin(ent.nextSpawn, now + 5 + grng.f01() * 6);
-            else if (ent.st == EState::Stalk) ent.gaze += 0.8f;
+            else if (ent.st == EState::Stalk) ent.sus = fminf(1.0f, ent.sus + SUS_SHOT);
         }
     }
     tossCd = fmaxf(0, tossCd - dt);
