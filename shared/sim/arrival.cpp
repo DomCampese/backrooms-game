@@ -1,7 +1,7 @@
 // The state a level is in when the player arrives: the power out, the hunter
 // already following, dusk close on Level 94, or the lurker awake in the
 // Poolrooms. Rolled once per level entry, so the same level differs between
-// runs (AGENTS.md, "Arrival states").
+// runs (docs/notes/levels.md).
 #include "../core/fp_strict.h"
 #include "sim.h"
 #include <cmath>

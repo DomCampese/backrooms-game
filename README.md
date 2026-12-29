@@ -236,7 +236,7 @@ make run
 | `tools/` | build scripts, the contract and replay checks, mapdump, texdump, captures |
 | `tests/` | the goldens and recorded traces the game is checked against |
 
-AGENTS.md has the module map file by file.
+Notes on each part of the code are in [docs/notes](docs/notes).
 
 ## How it works
 

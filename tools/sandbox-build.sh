@@ -26,8 +26,7 @@ shopt -u nullglob
 # Delete the target before compiling, so a failed build cannot leave a working
 # binary behind. c++ only replaces its output on success, so without this the
 # previous ./backrooms survives the failure and the next tools/shot.sh captures
-# the old build. That cost two debugging sessions (AGENTS.md, "Check that a
-# build printed 'built'").
+# the old build. That cost two debugging sessions.
 #
 # Belt and braces with `set -e`: this way the failure is visible as a missing
 # binary even when someone pipes the build's output through a filter and only

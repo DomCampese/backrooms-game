@@ -144,7 +144,7 @@ const char *wallNoteLine(int level, int text, int line) {
 
 // One bare solid edge in this many. The levels have very different numbers of
 // walls; each rate gives about one note in two chunks (measured over 64
-// chunks at seeds 1337, 7 and 99, AGENTS.md).
+// chunks at seeds 1337, 7 and 99).
 uint32_t Sim::noteRate(int lv) {
     static const uint32_t RATE[NLEVELS] = { 120, 100, 14, 160, 36, 55, 11 };
     return lv >= 0 && lv < NLEVELS ? RATE[lv] : 0;

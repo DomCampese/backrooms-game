@@ -11,7 +11,7 @@ if [[ $(uname -s) == Linux ]]; then
     # Check for an Xvfb on this display, not any Xvfb. The old `pgrep -x Xvfb`
     # was true if one ran on another display, so a second display was never
     # started and every capture failed at GLFW. pgrep -f only reads, so unlike
-    # pkill -f (AGENTS.md) it cannot kill this shell.
+    # pkill -f it cannot kill this shell.
     if ! pgrep -f "Xvfb ${DISPLAY} " >/dev/null; then
         # A dead Xvfb leaves its socket behind, so waiting for the socket would
         # return at once and the capture would fail at "GLFW: Failed to detect

@@ -21,7 +21,7 @@ command -v em++ >/dev/null || {
 # raylib for the browser, built as WebGL 2 rather than the Makefile's default
 # WebGL 1. The world shader uses dFdx and texelFetch, which GLSL ES 2.0 lacks.
 # A failed compile does not crash: raylib falls back to its default shader and
-# draws a black frame (AGENTS.md).
+# draws a black frame (docs/notes/rendering.md).
 if [ ! -f "$RAYLIB_SRC/libraylib.a" ]; then
     echo "building raylib $RAYLIB_TAG for web..."
     rm -rf "$ROOT/.raylib-web"

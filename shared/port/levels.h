@@ -53,7 +53,7 @@ void setLightExtrasCPU(const float mask[4], const float lamp[4]);
 // one below, the one above). A sprite on a flight is lit by the tubes of the
 // floor it is nearest, a panel over an opening is not there to light it, and a
 // sprite in a double-height hall also gets the floor above's tubes, as in the
-// shader, or sprites and rooms are lit differently (AGENTS.md).
+// shader, or sprites and rooms are lit differently (docs/notes/rendering.md).
 struct StoreyLightCPU {
     float storeyH = 0.0f;
     int storey = 0;

@@ -10,7 +10,7 @@
 #include <unordered_set>
 
 namespace {
-// The detail map an object carries (see Rendering notes, AGENTS.md): RG the
+// The detail map an object carries (docs/model-pipeline.md): RG the
 // tangent-space slopes from the glTF normal map, B a gloss from the
 // metallic-roughness map's roughness (G) and metalness (B), and alpha 128-188
 // marking an object map and carrying metalness. `out` may be `normal`.

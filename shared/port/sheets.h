@@ -20,5 +20,5 @@ constexpr int ENT_FRAME_W = 128, ENT_FRAME_H = 256;
 // Rows 3-4 are the front-facing head, sheared to lean into the direction of
 // travel. This is a shear in the sprite rather than a rotation at the draw call
 // because raylib's DrawBillboardPro does not place a billboard the way
-// DrawBillboardRec does (AGENTS.md).
+// DrawBillboardRec does (docs/notes/rendering.md).
 enum EntRow { ENT_ROW_AWAY = 0, ENT_ROW_HALF, ENT_ROW_FACE, ENT_ROW_LEAN_L, ENT_ROW_LEAN_R, ENT_ROWS };
