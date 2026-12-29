@@ -2481,6 +2481,45 @@ Pcm makePant(int variant)
     return toPcm(d, 0.7f);
 }
 
+// HunterAlert: the hunter's suspicion rising, 0.8 s. Two sniffs at 5 and
+// 150 ms, each 70 ms of noise through a two-pole resonator at 1.8 kHz (radius
+// 0.95) with a 10 ms attack; then from 0.32 s a 0.38 s grunt, a pulse train
+// at 82 Hz (88 Hz for variant 1) falling 15% over its length, through 420 Hz
+// and 1.1 kHz resonators, attack 30 ms and exp(-4t) decay. roomTail (0.6 s),
+// a quarter wet. Peak 0.69.
+Pcm makeHunterAlert(int variant)
+{
+    const int n = (int)(0.8f * SAMPLE_RATE);
+    Rng r(0xA1E27ULL + (uint64_t)variant * 17u);
+    std::vector<float> near(n, 0.0f);
+    struct Res { float y1 = 0, y2 = 0; float step(float x, float f, float rr) {
+        const float w = TAU * f / SAMPLE_RATE, y = x * (1.0f - rr) * 4.0f + 2.0f * rr * cosf(w) * y1 - rr * rr * y2;
+        y2 = y1; y1 = y; return y; } } sn, g1, g2;
+    const float f0 = variant ? 88.0f : 82.0f, gruntAt = 0.32f, gruntLen = 0.38f;
+    float phase = 0;
+    for (int i = 0; i < n; i++) {
+        const float t = (float)i / SAMPLE_RATE, x = r.f01() * 2.0f - 1.0f;
+        float v = 0;
+        for (float s0 : { 0.005f, 0.15f }) {
+            const float u = t - s0;
+            if (u >= 0 && u < 0.07f) v += 0.6f * fminf(1.0f, u / 0.01f) * fminf(1.0f, (0.07f - u) / 0.02f) * sn.step(x, 1800.0f, 0.95f);
+        }
+        const float o = t - gruntAt;
+        if (o >= 0 && o < gruntLen) {
+            const float env = fminf(1.0f, o / 0.03f) * expf(-o * 4.0f) * fminf(1.0f, (gruntLen - o) / 0.04f);
+            phase += f0 * (1.0f - 0.15f * o / gruntLen) / SAMPLE_RATE;
+            const float pulse = phase - floorf(phase) < 0.1f ? 1.0f : 0.0f;
+            const float src = pulse + 0.15f * x;
+            v += env * (g1.step(src, 420.0f, 0.97f) + 0.5f * g2.step(src, 1100.0f, 0.96f));
+        }
+        near[i] = v;
+    }
+    const std::vector<float> room = roomTail(near, 0.6f);
+    std::vector<float> mix(n);
+    for (int i = 0; i < n; i++) mix[i] = near[i] * 0.75f + room[i] * 0.25f;
+    return toPcm(mix, 0.75f);
+}
+
 // LandmarkEngine: 3 s of a diesel generator at 1500 rpm, four cylinders:
 // 50 firings a second, each a 55 Hz thump (decay 40/s) and 4 ms of noise into
 // a 320 Hz resonator, at 0.75-1.0 by a draw, over a 400 Hz whine from the
@@ -2655,6 +2694,7 @@ ClipSpec clipSpec(Sfx sfx) {
     case Sfx::LandmarkFan:     return { 2, 1.0f, 0.7f };
     case Sfx::LandmarkEngine:  return { 2, 1.0f, 0.8f };
     case Sfx::Pant:            return { 3, 1.0f, 0.5f };
+    case Sfx::HunterAlert:     return { 2, 1.0f, 0.8f };
     default:             return { 1, 1.0f, 1.0f };
     }
 }
@@ -2747,6 +2787,7 @@ Pcm clipPcm(Sfx sfx, int variant) {
     case Sfx::LandmarkFan:     return makeLandmarkFan(variant);
     case Sfx::LandmarkEngine:  return makeLandmarkEngine(variant);
     case Sfx::Pant:            return makePant(variant);
+    case Sfx::HunterAlert:     return makeHunterAlert(variant);
     }
     return {};
 }

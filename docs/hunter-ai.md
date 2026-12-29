@@ -38,7 +38,7 @@ plan (docs/level-generation.md), which is done.
 |---|---|---|
 | 1 | **Hearing as a list.** Every noise of the tick is listed with its position and radius; the hunter hears the one loudest where he stands (loudness 1 - d / r). | done |
 | 2 | **One perception step.** Sight and hearing computed once a tick into one record (what he sees, at what range, what he hears and whether it is the player's own), read by the stalk, the guard, the ambush and the chase. The hidden, crouch and shadow rules in one function. | done |
-| 3 | **Suspicion.** A level that sight and noise raise and time lowers, and an Investigate state between Stalk and Chase: a glimpse or a noise sends him to look; the chase starts when the level is full or he sees the player close. The player hears and sees the difference (his pace, a sound cue). | next |
+| 3 | **Suspicion.** A level that sight and noise raise and time lowers, and an Investigate state between Stalk and Chase: a glimpse or a noise sends him to look; the chase starts when the level is full or he sees the player close. The player hears and sees the difference (his pace, a sound cue). | done |
 | 4 | **Search by prediction.** On losing contact, a flood from the last-seen cell at the player's speed gives the cells the player can have reached; he searches those he cannot see, nearest the player's heading first, instead of random spots. | |
 | 5 | **Hunter profiles.** Each hunter's speeds, sight and hearing ranges, timings and rules (the Smiler's light, the Animation's houses, Clark's pistol and lantern) in one table, replacing the level tests in the state code. | |
 | 6 | **Memory.** Per level visit, where he found the player and where he lost them; a later search checks those first. | |
@@ -109,3 +109,56 @@ plan (docs/level-generation.md), which is done.
 - Nothing a player can see or hear changed. No rng, nothing in the trace
   digest; walk-l0-l2.trace plays back unchanged. No core change, so the
   contract goldens are unchanged.
+
+## Slice 3: suspicion
+
+- **`Entity::sus`** (0..1) is the stalk's suspicion, filled by
+  `Sim::stalkSuspicion` from `sense` each tick. Per second it rises by
+  `SUS_STARE` (1/1.6) while the player looks at him in the stare's cone,
+  `SUS_NEAR` (2.5) when that is within `SUS_NEAR_M` (8 m), `SUS_SEE` (0.8)
+  while a guard sees the player, and `SUS_NOISE` (0.5) x loudness for the
+  player's own noise (`sense.heard.own`). With none of these it falls by
+  `SUS_DECAY` (0.15). A shot adds `SUS_SHOT` (0.5) at once. At 1 the chase
+  starts. In view within `SUS_CLOSE_M` (4 m), within 3 m at all, and an
+  ambush's spring still start it at once.
+- **What it replaced.** `ent.gaze > 1.6` is `SUS_STARE`'s 1.6 s, so a stare
+  from far off works as before. "In view within 8 m" and "the guard sees
+  the player" and "the guard hears the player's own noise" each started the
+  chase on the tick; now they fill the meter in 0.4 s, 1.25 s and 2 s or
+  more. A shot added 0.8 s of stare. An ordinary stalker ignored noise
+  altogether; now the player's own noise fills the meter and any other
+  noise sends him to look.
+- **Looking** (`Entity::looking`, `Sim::hunterLook`) is the Investigate
+  state. It is a flag on `EState::Stalk`, not a new state, so every place
+  that tests the state (flares, the Smiler's light, traps, the HUD, the
+  digest) is unchanged. A noise he hears that is not the player's own sets
+  `lookX/lookZ` to it and suspicion to at least `SUS_ALERT`, ends a guard
+  and an ambush (`AMBUSH_REST`), and he walks there at `LOOK_SPEED`
+  (2.6 m/s, the search's speed) by `hunterWaypoint`. He stands `LOOK_STAND`
+  (4 s) within `LOOK_REACH` (1.2 m) of it, then stalks again. He gives up
+  after `LOOK_GIVEUP` (15 s), or when the next waypoint is indoors on
+  Level 94 or barred by light on the Smiler's levels. `STALK_TIME` does
+  not send him away while he looks. A guard lured this way used to start a
+  full chase at the noise; now it looks.
+- **The cue.** At `SUS_ALERT` (0.35), once per stalk (`alerted`), he plays
+  `Sfx::HunterAlert`: two 70 ms sniffs through a 1.8 kHz resonator and a
+  0.38 s grunt, an 82 or 88 Hz pulse train falling 15% through 420 Hz and
+  1.1 kHz resonators, in `roomTail`. Panned by bearing, level
+  (1 - d / 40)^2 from 0.15, halved out of sight. The HUD says "it has
+  noticed you · look away, get out of its sight" while `sus` is at or over
+  `SUS_ALERT`, and "it heard something · it is going to look" while he
+  looks.
+- **Measured** (scratch test, Levels 0, 1 and LEVEL FUN, seeds 1-60, main
+  against this branch):
+
+  | case | main | slice 3 |
+  |---|---|---|
+  | doubloon lands 6 m from a stalker 14 m off | 9 of 180 reach it, 92 chases | 132 reach it (2.8 s), 0 chases |
+  | stare from 12 m / 20 m | chase in 1.60 s | 1.58 s |
+  | stare from 6 m | chase on the tick (0.08 s) | 0.45 s |
+  | sprinting back and forth facing away, from 14 m | 77 of 120 chases in 20 s, at 3.0 m | 91 of 120, at 8.0 m |
+  | walking the same | 53 of 120, at 3.0 m | 57 of 120, at 3.2 m |
+
+- No rng. `Sfx::HunterAlert` is the last value. walk-l0-l2.trace has a
+  stalk in view at frame 140 and plays the alert there, so it was
+  re-recorded. No core change, so the contract goldens are unchanged.

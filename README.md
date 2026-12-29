@@ -357,6 +357,14 @@ AGENTS.md has the module map file by file.
   1.6 s or let it get within 3 m. Walking away outpaces it, and it does not
   follow you while you are hidden or through a shut door. After 35 s unseen
   it goes away.
+- **Suspicion.** A stalker does not chase at the first sign of you. Your
+  stare (1.6 s from far off, 0.4 s within 8 m), your footsteps and other
+  noise you make fill a meter; looking away and keeping quiet empties it
+  over about 7 s. At a third full it sniffs and grunts once and the screen
+  says it has noticed you; full, it chases. Within 4 m in view, or 3 m at
+  all, it chases at once. A noise you did not make yourself (a tossed
+  doubloon, a phone, a can) sends it to stand at that spot for 4 s, and the
+  screen says it is going to look.
 - **Ambush.** A stalker 6-30 m behind a player who keeps moving looks for a
   way round: a route through cells the player cannot see to a cell beside
   the path ahead of them, which it reaches at 6 m/s at least 1.5 s before

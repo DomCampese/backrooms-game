@@ -323,6 +323,13 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         else if (pr.st == Sim::PState::Peck)
             textC("the parrot went for the doubloon", sw / 2, sh - hud(236), hud(17), { 214, 200, 160, 200 });
     }
+    if (sim.ent.st == EState::Stalk && sim.deathT <= 0 && sim.winT <= 0) {   // his suspicion (Sim::stalkSuspicion)
+        if (sim.ent.looking)
+            textC("it heard something · it is going to look", sw / 2, sh / 2 - hud(72), hud(15), { 220, 190, 140, 200 });
+        else if (sim.ent.sus >= Sim::SUS_ALERT)
+            textC("it has noticed you · look away, get out of its sight", sw / 2, sh / 2 - hud(72), hud(15),
+                  { 230, 160, 120, (unsigned char)(120 + 110 * fminf(1.0f, sim.ent.sus)) });
+    }
     if (sim.pistol.aiming && sim.deathT <= 0 && sim.winT <= 0)   // Clark aims his flintlock (Level 0)
         textC("he is aiming at you · get out of his sight", sw / 2, sh / 2 - hud(72), hud(16), { 230, 150, 120, 220 });
     if (sim.deathT <= 0 && sim.winT <= 0) {   // a wall phone (Levels 0 and 1)
