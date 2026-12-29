@@ -3532,8 +3532,8 @@ keeps it out (`Sim::switchAt`, `switchRoom`, `flipSwitch`,
   `shadowsStale`. `unloadAll` clears it, so a new level starts with every light
   on. `fittingFor` reports such a fitting as `FittingGap::SwitchedOff`, so:
   - the mesher builds it with its luminous faces as a plain opal diffuser in
-    the props slot (vertex alpha 254), which neither the shader's panel path
-    lights;
+    the props slot (vertex alpha 254), which the shader's panel path does
+    not light;
   - the sim's `lightAt` skips it, so `inShadow`, `smilerBarred` and the
     Smiler's burn follow;
   - `buildOccupancy` sets `OCC_NO_FITTING` at its corner on the player's
@@ -3541,8 +3541,7 @@ keeps it out (`Sim::switchAt`, `switchRoom`, `flipSwitch`,
     any level. With nothing off on a level without storeys it returns as
     before, so the contract golden's occupancy hashes are unchanged.
 - **The shader reads the occupancy byte on every level** (`own` in
-  `roomLight`, web/src/shaders.cpp, and `Own` in `BRRoomLight`,
-  BackroomsWorld.ush). It was read only when `uStoreyH > 0`, so a switched-off
+  `roomLight`, web/src/shaders.cpp). It was read only when `uStoreyH > 0`, so a switched-off
   fitting on Level 1 still lit the room. It costs one texel fetch per fragment
   on the levels without storeys. `lightAtCPU` checks `OCC_NO_FITTING` on every
   level for the same reason. The specular lobe does not check the masks (as
@@ -4723,8 +4722,8 @@ three rules:
 
 # The Mannequin
 
-- Rules live in shared/sim/mannequin.cpp. Its body and HUD are shared by both
-  builds. Sim::step derives observation from the active player's view and
+- Rules live in shared/sim/mannequin.cpp; its body and HUD are drawn from
+  shared/port. Sim::step derives observation from the active player's view and
   screen FOV. The continuously recording camera has no handheld toggle.
 - MannequinStep has its own sound channel. Reusing another footstep channel
   would leave that clip with the Mannequin's spatial volume and pan.
