@@ -98,6 +98,9 @@ struct SolidTracer {
     virtual bool nearestSolid(const Ray3 &ray, float &nearest, Vec3 &normal) = 0;
 };
 
+// Whether light passes between two points, by cell walls alone (ambush.cpp).
+bool cellSight(World &w, float ax, float az, float bx, float bz);
+
 struct Sim {
     struct Mannequin {
         bool active = false, pinned = false, warded = false;
@@ -465,9 +468,9 @@ struct Sim {
     static constexpr float LUNGE_TIME = 0.6f;
     static constexpr float CATCH_REACH = 1.25f;
     // A chasing hunter sees the player within HUNTER_SIGHT m with line of
-    // sight; otherwise he walks at SEARCH_SPEED m/s to where he last saw or
-    // heard them, then to spots SEARCH_STEP_MIN..MAX m around it, and gives up
-    // after SEARCH_TIME s without contact.
+    // sight; otherwise he searches (SEARCH_*, below), and gives up after
+    // SEARCH_TIME s without contact. With nowhere left to look he tries spots
+    // SEARCH_STEP_MIN..MAX m round where he lost them.
     static constexpr float HUNTER_SIGHT = 30.0f;
     // In shadow (no working fitting lighting the spot, lightAtPlayer under
     // SHADOW_LIT) with the flashlight off, a chasing hunter sees the player
@@ -539,10 +542,31 @@ struct Sim {
     static constexpr int AMBUSH_PATH_MAX = 48;
     static constexpr float SEARCH_STEP_MIN = 3.0f, SEARCH_STEP_MAX = 7.0f;
     static constexpr float SEARCH_TIME = 10.0f;
-    // Searching, he first walks to the cover (hideSpotAt) within SEARCH_COVER_R m
-    // of where he last saw or heard the player, nearest first, and stands at
-    // each for CHECK_TIME s. A hidden player within FIND_REACH m of him, in
-    // line of sight and not holding their breath, is found: hiding is lost for
+    // The search (search.cpp). He goes to where he lost the player, at
+    // SEARCH_GO while it is over SEARCH_NEAR m off and SEARCH_SPEED after. He
+    // stands there SEARCH_PAUSE s looking the way they went, runs that way at
+    // SEARCH_RUSH for SEARCH_RUSH_TIME s, then walks. That way is the line from
+    // a point trailing SEARCH_TRAIL m behind them; a noise more than
+    // SEARCH_JUMP m from the last is not taken for them moving.
+    //
+    // From SEARCH_OPEN s after losing them he sees only within SEARCH_VIEW_COS
+    // of the way he faces (45 degrees either side), or SEARCH_BEHIND_M m all
+    // round, so they can pass behind him. Every SEARCH_LOOK_GAP s he ticks off
+    // the cells he can see within SEARCH_LOOK_M m, or SEARCH_COVER_M for one
+    // beside cover.
+    //
+    // He goes to a cell they can have walked to since at SEARCH_THEIR_SPEED,
+    // scored in metres: less for the walk there, more by SEARCH_AHEAD for each
+    // metre along the way they went, and by SEARCH_COVER_WORTH for cover within
+    // SEARCH_COVER_R m of where he lost them. He stands at cover CHECK_TIME s.
+    static constexpr float SEARCH_GO = 5.0f, SEARCH_NEAR = 10.0f, SEARCH_PAUSE = 2.0f;
+    static constexpr float SEARCH_RUSH = 5.2f, SEARCH_RUSH_TIME = 4.0f;
+    static constexpr float SEARCH_TRAIL = 3.0f, SEARCH_JUMP = 4.0f, SEARCH_HEADING_MIN = 1.0f;
+    static constexpr float SEARCH_OPEN = 0.3f, SEARCH_LOOK_GAP = 0.2f;
+    static constexpr float SEARCH_LOOK_M = 10.0f, SEARCH_COVER_M = 2.4f;
+    static constexpr float SEARCH_VIEW_COS = 0.7f, SEARCH_BEHIND_M = 2.5f;
+    static constexpr float SEARCH_THEIR_SPEED = 3.6f, SEARCH_AHEAD = 3.0f, SEARCH_COVER_WORTH = 4.0f;
+    // A hidden player within FIND_REACH m of him, in line of sight and not holding their breath, is found: hiding is lost for
     // FOUND_TIME s. It was 1.4 m before the breath could be held.
     static constexpr float SEARCH_COVER_R = 8.0f;
     static constexpr float CHECK_TIME = 1.0f;
@@ -1889,7 +1913,12 @@ struct Sim {
     // door the player locked, unlock it and take the key back.
     void useDoor();
     bool canLockDoor() const;   // the use key would lock doorReach now
-    bool nextCover(Vec2 &spot);                    // the next cover to check while searching
+    HunterSearch search;
+    bool searching() const { return ent.st == EState::Chase && ent.lostT > SEARCH_OPEN; }
+    bool inFront(float x, float z) const;          // within SEARCH_VIEW_COS of the way he faces
+    void updateSearch(float dt);                   // what he has looked at since losing the player
+    bool nextSearchSpot(Vec2 &spot);               // where he looks next
+    float searchPace() const;                      // m/s, without contact
     bool hunterOpensDoor(float dt);              // true while he stands at a shut door, knocking on it
     void updateBracing(bool held);
     bool hunterAtDoor(const DoorReach &d) const;

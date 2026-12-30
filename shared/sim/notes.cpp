@@ -17,6 +17,8 @@ const NoteText NOTES_L0[] = {
         "he gives up after a few.", "" } },
     { { "the boxes are the only cover on this floor.", "crouch beside them and keep still.",
         "he walks right past.", "" } },
+    { { "when he loses you he stops, then runs the way you were going.", "don't be there. crouch and go off to the side.",
+        "he doesn't look behind him.", "" } },
     { { "when he's searching close by, hold your breath.", "let it out too late and you gasp. he hears that.", "", "" } },
     { { "the phones ring. answer them.", "the voice tells you where the nearest exit is.",
         "someone chalks an arrow by the phone.", "" } },

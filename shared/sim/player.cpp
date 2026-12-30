@@ -343,6 +343,7 @@ void Sim::changeStorey(int dir, double now) {
         }
     }
     world.setStorey(world.storey + dir);
+    search.open = false; search.target = -1;   // its cells were the other storey's
     py -= sh; fallFrom -= sh; eyeY -= sh;
     for (FlareProj &f : litFlares) {
         if (!f.active) continue;

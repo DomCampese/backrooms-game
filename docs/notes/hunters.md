@@ -22,9 +22,13 @@ state didn't have to change.
 **Chasing.** He goes where he last saw or heard you. In the dark he sees only
 9 m, where normally it's 30.
 
-**Searching.** Once he loses you, he checks that spot, follows any blood
-nearby, looks behind the cover around it, and gives up after 10 seconds. He can
-find you in hiding from 2.6 m away unless you're holding your breath.
+**Searching.** Once he loses you, he goes to that spot, hurrying if it's far
+off. He stops there for two seconds, looking the way you were heading, then runs
+that way and slows down to look. He keeps track of the places you could have
+walked to and ticks them off as he sees them (`search.cpp`). Blood leads him on,
+nearby cover is worth a detour, and he gives up after 10 seconds. He can't see
+behind him while he searches. He can find you in hiding from 2.6 m away unless
+you're holding your breath.
 
 ## Things to know when changing it
 
@@ -36,6 +40,11 @@ find you in hiding from 2.6 m away unless you're holding your breath.
   carries. He reacts to whichever is loudest from where he's standing, so a
   coin landing beside him beats a phone across the room. `loudestNoise` remains
   only for the regression tests.
+- **The start of a search decides most of them.** Making him run to the spot
+  where he lost you, or skipping the pause there, makes sneaking away much
+  harder. Changing how he scores places to look hardly matters. If you tune it,
+  play out chases with several kinds of player and compare them, because a
+  change that catches runners usually catches careful players too.
 - **Every start of a chase calls `hunterNotice`** with a position, or he
   searches wherever the previous chase ended. `callHunter` does this for you,
   spawning him first if necessary, and it's what whistles, jackpots and alarms

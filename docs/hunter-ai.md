@@ -13,8 +13,8 @@ one.
 | 1 | **Hearing.** He reacts to whichever noise is loudest from where he's standing. | done (#275) |
 | 2 | **One set of senses.** What he can see and hear is worked out once a tick, and every state reads it. | done (#281) |
 | 3 | **Suspicion.** Glimpses and noises build up before a chase, and a noise sends him to look. | done (#283) |
-| 4 | **Searching where you could be.** When he loses you, he works out where you could have got to and checks the likeliest places. | next |
-| 5 | **Hunter profiles.** Each hunter's speeds, senses and rules move into one table, replacing level checks scattered through the code. | |
+| 4 | **Searching where you could be.** When he loses you, he works out where you could have got to and checks the likeliest places. | done |
+| 5 | **Hunter profiles.** Each hunter's speeds, senses and rules move into one table, replacing level checks scattered through the code. | next |
 | 6 | **Memory.** He remembers where he found and lost you on this visit, and checks there first next time. | |
 
 ## What was wrong
@@ -24,24 +24,20 @@ one.
 - Sight rules were written out three times, with small differences.
 - He could hear only the loudest noise on the level, so a phone ringing across
   the map stopped him hearing a coin land at his feet.
-- When he loses you, he checks nearby hiding places and then random spots. He
-  never considers which way you were running.
+- When he lost you, he checked nearby hiding places and then random spots. He
+  never considered which way you were running.
 - All four hunters share the same speeds and senses, with special cases spread
   through the code.
 - He forgets everything between encounters.
 
-The first three are fixed.
+The first four are fixed.
 
 ## Notes for the remaining slices
 
-**Slice 4.** When contact is lost, search outward from the last place he saw or
-heard you, at the player's speed, to find the cells you could have reached. He
-should check the ones he can't already see, starting with those in the direction
-you were heading. For the player, running straight on should become a bad idea,
-and doubling back a good one. Test it by playing out many escapes on `main` and
-on the branch, and comparing how often he finds a player who keeps going with
-one who turns back. He still has to be escapable, so watch how long searches
-last and how often they end in a catch.
+**Slice 4, what we learned.** Running or walking straight on used to be the
+safest way to lose him, and now sneaking off to the side is about as safe as
+walking on. Hiding close to where he lost you, or waiting on the corner, still
+nearly always fails, as it did before. That's worth looking at in slice 5 or 6.
 
 **Slice 5.** This is mostly tidying, but it should end with hunters who feel
 different to play against. Give them different speeds or senses once the table
