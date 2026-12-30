@@ -375,10 +375,12 @@ Notes on each part of the code are in [docs/notes](docs/notes).
   plays a sound and lasts 0.6 s, and only a lunge in progress can hit you.
   Sprint out of reach and it has to reposition.
 - **Losing the hunter.** In a chase the hunter goes straight for you while it
-  can see you. Once a wall is between you, it does not know where you are. It
-  walks to the last place it saw or heard you, then checks each piece of
-  cover within 8 m of it, nearest first, stopping 1 s at each. It gives up
-  after 10 s without seeing or hearing you.
+  can see you. Once it can't see or hear you, it goes to the last place it
+  noticed you and stops for 2 s, looking the way you were heading. Then it runs
+  that way, slows down, and looks through the places you could have reached,
+  including nearby cover. It can't see behind itself while it searches, so
+  crouch and slip off to one side. It gives up after 10 s without seeing or
+  hearing you.
 - **Out of breath.** Sprinting tires you over 6 s. Once you stop you pant,
   for up to 10 s after a long sprint, and the hunter can hear it up to 7 m
   away, which is further than he hears you standing crouched (2.25 m). So
