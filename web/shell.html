@@ -67,97 +67,101 @@
     position: absolute; inset: 0; z-index: 20;
     display: flex; overflow-y: auto; overscroll-behavior: contain;
     -webkit-overflow-scrolling: touch;
-    padding: calc(2rem + env(safe-area-inset-top)) calc(6vw + env(safe-area-inset-right))
-             calc(2rem + env(safe-area-inset-bottom)) calc(6vw + env(safe-area-inset-left));
-    background: #090c0b; color: #e8eae2;
-    text-align: left; isolation: isolate;
-    transition: opacity .35s ease;
+    padding: calc(1.5rem + env(safe-area-inset-top)) calc(6vw + env(safe-area-inset-right))
+             calc(1.5rem + env(safe-area-inset-bottom)) calc(6vw + env(safe-area-inset-left));
+    color: var(--on); text-align: left;
+    transition: opacity .2s ease, visibility 0s .2s;
   }
-  .splash-hall {
-    position: absolute; inset: 0; width: 100%; height: 100%; z-index: -2;
-    pointer-events: none;
-  }
-  #gate::before {
-    content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none;
-    background: linear-gradient(90deg, #090c0bf5 5%, #090c0bd6 38%, #090c0b30 100%),
-                repeating-linear-gradient(0deg, #0002 0 1px, transparent 1px 4px);
-  }
+  /* Beside the hall the words are on its lit wall, in the doorway's black.
+     On an upright phone they are under it, on the floor, in the grin's white. */
+  #frame { --door: #17120a; --grin: #fff6cf; --on: #17120a; --on2: #17120a; --hall: min(62vw, 100vh); }
   #gate-in {
-    margin: auto; width: 100%; max-width: 76rem;
+    margin: auto 0; width: 100%; max-width: min(48vw, 46rem);
     display: flex; flex-direction: column; align-items: flex-start;
   }
   #gate.hidden { opacity: 0; pointer-events: none; visibility: hidden; }
-  .splash-meta {
-    width: 100%; display: flex; justify-content: space-between; gap: 1rem;
-    padding-bottom: 1.2rem; border-bottom: 1px solid #e8eae22b;
-    color: #b5bcb5; font-size: .68rem; letter-spacing: .1em;
-  }
+  .splash-meta { font-size: .68rem; letter-spacing: .1em; }
   .splash-rec::before {
     content: ""; display: inline-block; width: .5rem; height: .5rem;
-    margin-right: .75rem; background: #c43a2e;
+    margin-right: .75rem; background: #a3241a;
   }
-  .splash-hero { padding: clamp(2rem, 7vh, 5rem) 0 2rem; width: 100%; }
+  .splash-hero { padding: clamp(1rem, 4vh, 2.5rem) 0; width: 100%; }
   #gate h1 {
-    margin: 0; font: 700 clamp(2.3rem, 8.6vw, 7rem)/.95 Arial, Helvetica, sans-serif;
-    letter-spacing: -.045em; color: #e8eae2;
+    margin: 0; font: 700 clamp(2.3rem, 7.8vw, 7rem)/.95 Arial, Helvetica, sans-serif;
+    letter-spacing: -.045em;
   }
   #gate h1 span {
     display: block; margin-bottom: .8rem; font-size: .26em;
     letter-spacing: .08em; font-weight: 400;
   }
-  #gate .sub {
-    margin: 1.5rem 0 2.2rem; color: #b5bcb5;
-    font-size: .7rem; letter-spacing: .18em;
-  }
+  #gate .sub { margin: 1.2rem 0 1.8rem; font-size: .75rem; letter-spacing: .18em; }
+  /* The button is the doorway: the same black, the same white. */
   #start {
     appearance: none; cursor: pointer; touch-action: manipulation;
     display: inline-flex; align-items: center; justify-content: space-between; gap: 2rem;
     min-width: 13rem; min-height: 3.25rem; padding: .85rem 1.1rem;
     font: inherit; font-size: .85rem; letter-spacing: .12em;
-    color: #e8eae2; background: #101612e6;
-    border: 1px solid #b5bcb560; border-left: 3px solid #c43a2e; border-radius: 0;
-    transition: background .15s ease, border-color .15s ease;
+    color: var(--grin); background: var(--door); border: 1px solid var(--door); border-radius: 0;
+    transition: background .15s ease, color .15s ease;
   }
   #start::after { content: "→"; font-size: 1.25rem; }
-  #start:hover:not(:disabled) { background: #29322b; border-color: #e8eae2; border-left-color: #c43a2e; }
-  #start:focus-visible, #gate a:focus-visible, #bar a:focus-visible {
-    outline: 2px solid #e8eae2; outline-offset: 5px;
-  }
-  #start:disabled { color: #a5aea6; cursor: progress; }
+  #start:hover:not(:disabled) { background: var(--grin); color: var(--door); }
+  #start:focus-visible, #gate a:focus-visible { outline: 2px solid var(--on); outline-offset: 4px; }
+  #bar a:focus-visible { outline: 2px solid var(--grin); outline-offset: 5px; }
+  #start:disabled { color: #c9b98a; cursor: progress; }
   #start:disabled::after { content: "···"; }
-  #keys {
-    margin: 1.4rem 0 0; max-width: 42rem;
-    color: #a5aea6; font-size: .68rem; line-height: 1.9;
+  #keys { margin: 1.4rem 0 0; font-size: .68rem; line-height: 1.9; }
+  #keys b { font-weight: 700; }
+  #legal { max-width: 36rem; margin: 0; color: var(--on2); font-size: .65rem; line-height: 1.7; }
+  #legal a { color: inherit; text-underline-offset: 3px; }
+
+  /* The hall is the gate's backdrop, but outside it: the gate scrolls on a
+     small phone, and ENTER sends the two off differently. */
+  #hall { position: absolute; inset: 0; z-index: 19; overflow: hidden; background: #5c441a; pointer-events: none; }
+  #hall svg {
+    position: absolute; left: 74%; top: 50%; width: var(--hall); height: var(--hall);
+    margin: calc(var(--hall) / -2) 0 0 calc(var(--hall) / -2);
+    overflow: visible; transform-origin: 50% 60%;   /* the mouth */
   }
-  #keys b { color: #e8eae2; font-weight: 600; }
-  #legal {
-    width: 100%; max-width: 64rem; margin: 0; padding-top: 1.25rem;
-    border-top: 1px solid #e8eae22b;
-    color: #a5aea6; font-size: .65rem; line-height: 1.8;
+  #hall .dark { fill: #0b0804; opacity: 0; animation: hall-dip 11s linear infinite; }
+  #hall .eyes {
+    transform-box: fill-box; transform-origin: center;
+    animation: eyes-open 1s .5s ease-out backwards, eyes-blink 6.5s 3s infinite;
   }
-  #legal a { color: #e8eae2; text-underline-offset: 3px; }
-  @media (max-width: 600px) {
-    #gate { padding-left: calc(1.5rem + env(safe-area-inset-left));
-            padding-right: calc(1.5rem + env(safe-area-inset-right)); }
-    .splash-meta { font-size: .58rem; letter-spacing: .04em; }
-    .splash-id { display: none; }
-    .splash-hero { padding-top: 3rem; }
-    #gate h1 { font-size: clamp(2rem, 10vw, 3.75rem); }
-    #gate::before { background: linear-gradient(90deg, #090c0be8, #090c0b99); }
+  #hall .teeth {
+    opacity: clamp(0, (var(--p, 0) - .1 - var(--i) * .2) * 12, 1);
+    transition: opacity .25s ease calc(var(--i) * .09s);
+  }
+  @keyframes eyes-open { from { transform: scaleY(0); } }
+  @keyframes eyes-blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(.06); } }
+  /* The light fails for a moment. What is in the doorway does not. */
+  @keyframes hall-dip { 0%, 92%, 95%, 96.5%, 100% { opacity: 0; } 93%, 94%, 97.5%, 99% { opacity: .72; } }
+  /* ENTER: in through the doorway, and the game is on the other side. */
+  #gate.hidden + #hall { opacity: 0; visibility: hidden; transition: opacity .3s .45s, visibility 0s .75s; }
+  #gate.hidden + #hall svg { transform: scale(11); transition: transform .6s cubic-bezier(.6, 0, .9, .5); }
+
+  @media (max-aspect-ratio: 1/1) {
+    #frame { --hall: min(100vw, 50vh); --on: #fff6cf; --on2: #dcca97; }
+    #hall svg { left: 50%; top: 0; margin-top: 0; }
+    #gate { padding: calc(var(--hall) + 1.5rem) calc(1.5rem + env(safe-area-inset-right))
+                     calc(1.25rem + env(safe-area-inset-bottom)) calc(1.5rem + env(safe-area-inset-left)); }
+    #gate-in { margin: 0 auto; max-width: 40rem; }
+    .splash-meta { display: none; }
+    .splash-hero { padding: 0 0 1.75rem; }
+    #gate h1 { font-size: clamp(2.3rem, 13.5vw, 6rem); }
+    #gate .sub { margin: .9rem 0 1.4rem; }
+    #start { width: 100%; }
   }
   @media (max-height: 620px) {
-    #gate { padding-top: calc(1rem + env(safe-area-inset-top));
-            padding-bottom: calc(1rem + env(safe-area-inset-bottom)); }
-    .splash-meta { padding-bottom: .65rem; }
-    .splash-hero { padding: 1.25rem 0; }
-    #gate h1 { font-size: clamp(2rem, 7vw, 3.5rem); }
+    .splash-hero { padding: 1rem 0; }
     #gate h1 span { margin-bottom: .35rem; }
-    #gate .sub { margin: .75rem 0 1rem; }
+    #gate .sub { margin: .7rem 0 1rem; }
     #keys { margin-top: 1rem; line-height: 1.6; }
-    #legal { padding-top: .75rem; line-height: 1.6; }
   }
   @media (prefers-reduced-motion: reduce) {
-    #gate, #start { transition: none; }
+    #gate, #start, #hall .teeth { transition: none; }
+    #hall .dark, #hall .eyes { animation: none; }
+    #gate.hidden + #hall, #gate.hidden + #hall svg { transition: none; }
   }
 
   /* ---- footer: the notices a conveyed binary has to carry ---- */
@@ -168,13 +172,13 @@
     padding-left: calc(.9rem + env(safe-area-inset-left));
     padding-right: calc(.9rem + env(safe-area-inset-right));
     padding-bottom: calc(.45rem + env(safe-area-inset-bottom));
-    border-top: 1px solid #e8eae22b; background: #090c0b;
-    font-size: .68rem; letter-spacing: .05em; color: #a5aea6;
+    background: #17120a;
+    font-size: .68rem; letter-spacing: .05em; color: #b5a677;
   }
-  #bar a { color: #b5bcb5; text-decoration: none; border-bottom: 1px solid transparent; }
-  #bar a:hover { color: #e8eae2; border-bottom-color: #e8eae2; }
+  #bar a { color: #d6c592; text-decoration: none; border-bottom: 1px solid transparent; }
+  #bar a:hover { color: #fff6cf; border-bottom-color: #fff6cf; }
   #bar .spacer { flex: 1 1 auto; }
-  #bar .note { color: #a5aea6; }
+  #bar .note { color: #b5a677; }
   /* 44rem, not 34: the bar is the only thing between the viewport and the
      canvas, so every line it wraps to is a line of game it takes away. A
      640 px landscape phone was wrapping it to two. */
@@ -256,35 +260,8 @@
     <div id="dev" hidden></div>
 
     <div id="gate">
-     <svg class="splash-hall" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice" aria-hidden="true" focusable="false">
-      <defs>
-       <linearGradient id="hall-wall"><stop stop-color="#515447"/><stop offset="1" stop-color="#161d18"/></linearGradient>
-       <linearGradient id="hall-floor" x2="0" y2="1"><stop stop-color="#111612"/><stop offset="1" stop-color="#353b2e"/></linearGradient>
-       <radialGradient id="hall-light"><stop stop-color="#c4cbb0" stop-opacity=".14"/><stop offset="1" stop-color="#c4cbb0" stop-opacity="0"/></radialGradient>
-      </defs>
-      <path fill="#141a16" d="M0 0h1440v900H0z"/>
-      <path fill="url(#hall-wall)" d="M0 0l920 340v220L0 900z"/>
-      <path fill="#3a4033" d="M1440 0l-400 340v220l400 340z"/>
-      <path fill="url(#hall-floor)" d="M0 900l920-340h120l400 340z"/>
-      <path fill="#090e0b" d="M920 340h120v220H920z"/>
-      <g fill="none" stroke="#a5ae8b" stroke-opacity=".12">
-       <path d="M0 0l920 340m520-340l-400 340M0 900l920-340m520 340l-400-340M0 175h1234M0 285h1104M710 0l245 340M1235 0l-225 340"/>
-       <path d="M420 156v589M710 263v375M1170 229v453M1320 102v696"/>
-      </g>
-      <g fill="#090e0b" stroke="#626b53" stroke-width="3">
-       <path d="M1168 332l114-52v442l-114-70z"/>
-       <path d="M1076 369l46-19v242l-46-26z"/>
-       <path d="M580 320l134 41v270l-134 51z"/>
-      </g>
-      <g fill="#d8ddbd">
-       <path d="M835 93h158l-17 12H851z" opacity=".75"/>
-       <path d="M932 247h65l-5 5h-55z" opacity=".55"/>
-       <path d="M966 311h30l-2 3h-26z" opacity=".35"/>
-      </g>
-      <ellipse cx="980" cy="330" rx="500" ry="400" fill="url(#hall-light)"/>
-     </svg>
      <div id="gate-in">
-      <div class="splash-meta"><span class="splash-rec">REC / UNIDENTIFIED LOCATION</span><span class="splash-id">TAPE 001</span></div>
+      <div class="splash-meta"><span class="splash-rec">REC / UNIDENTIFIED LOCATION</span></div>
       <div class="splash-hero">
       <h1><span>THE</span>BACKROOMS</h1>
       <p class="sub">NO KNOWN EXIT</p>
@@ -307,6 +284,31 @@
       </p>
      </div>
     </div>
+    <!-- The icon (web/icon.svg), with its hall carried on past the frame. The
+         teeth come in from the middle outwards as --p, the load, goes 0 to 1. -->
+    <div id="hall" aria-hidden="true">
+     <svg viewBox="0 0 512 512" focusable="false">
+      <path fill="#7d6325" d="M-2600 -2600H3112V512H-2600Z"/>
+      <path fill="#5c441a" d="M120 414H392L3112 2635H-2600Z"/>
+      <path fill="#b98f2b" d="M120 122V414L-2600 2635V-2643Z"/>
+      <path fill="#93701f" d="M392 122V414L3112 2635V-2643Z"/>
+      <path fill="#ae8527" d="M116 118L110 112V422L116 417ZM101 103L93 95V436L101 429ZM83 84L73 74V453L83 444ZM59 60L46 47V474L59 464ZM28 29L11 11V503L28 489ZM-14 -15L-39 -40V544L-14 524ZM-76 -77L-115 -117V606L-76 574ZM-175 -178L-243 -247V710L-175 655ZM-357 -363L-504 -513V924L-357 804ZM-808 -821L-1344 -1366V1610L-808 1172Z"/>
+      <path fill="#82611a" d="M396 118L402 112V422L396 417ZM411 103L419 95V436L411 429ZM429 84L439 74V453L429 444ZM453 60L466 47V474L453 464ZM484 29L501 11V503L484 489ZM526 -15L551 -40V544L526 524ZM588 -77L627 -117V606L588 574ZM687 -178L755 -247V710L687 655ZM869 -363L1016 -513V924L869 804ZM1320 -821L1856 -1366V1610L1320 1172Z"/>
+      <path fill="#cfa53a" d="M120 122H392V414H120Z"/>
+      <path fill="#fff3b8" d="M152.8 32.2H359.2L332.1 92H179.9Z"/>
+      <path fill="#17120a" opacity=".3" d="M164 414H348L1900 2600H-1388Z"/>
+      <path class="dark" d="M-2600 -2600H3112V3112H-2600Z"/>
+      <path fill="#17120a" d="M164 415V174H348V415Z"/>
+      <g fill="#fff6cf">
+       <path class="eyes" d="M241.0 264.0Q220.0 234.0 193.0 229.5Q202.0 264.0 241.0 264.0ZM271.0 264.0Q292.0 234.0 319.0 229.5Q310.0 264.0 271.0 264.0Z"/>
+       <path class="teeth" style="--i:0" d="M248.3 299.7L263.7 299.7L256.0 327.8ZM248.3 344.1L263.7 344.1L256.0 317.2Z"/>
+       <path class="teeth" style="--i:1" d="M231.6 297.3L247.1 299.7L239.3 325.5ZM231.6 337.3L247.1 344.1L239.3 315.0ZM264.9 299.7L280.4 297.3L272.7 325.5ZM264.9 344.1L280.4 337.3L272.7 315.0Z"/>
+       <path class="teeth" style="--i:2" d="M214.9 292.6L230.4 297.3L222.7 318.6ZM214.9 323.7L230.4 337.3L222.7 308.1ZM281.6 297.3L297.1 292.6L289.3 318.6ZM281.6 337.3L297.1 323.7L289.3 308.1Z"/>
+       <path class="teeth" style="--i:3" d="M198.3 285.5L213.7 292.6L206.0 307.1ZM198.3 303.3L213.7 323.7L206.0 296.6ZM298.3 292.6L313.7 285.5L306.0 307.1ZM298.3 323.7L313.7 303.3L306.0 296.6Z"/>
+       <path class="teeth" style="--i:4" d="M181.6 276.0L197.1 285.5L189.3 291.0ZM181.6 276.0L197.1 303.3L189.3 280.5ZM314.9 285.5L330.4 276.0L322.7 291.0ZM314.9 303.3L330.4 276.0L322.7 280.5Z"/>
+      </g>
+     </svg>
+    </div>
   </div>
 
   <div id="bar">
@@ -325,6 +327,7 @@
   var gate   = document.getElementById('gate');
   var start  = document.getElementById('start');
   var status = document.getElementById('status');
+  var hall   = document.getElementById('hall');
 
   // ---- no zoom -------------------------------------------------------------
   // The page never zooms. iOS Safari ignores user-scalable=no and treats
@@ -398,6 +401,7 @@
     setStatus: function (t) {
       if (!t) return;
       var m = /([0-9.]+)\/([0-9.]+)/.exec(t);
+      if (m && +m[2]) hall.style.setProperty('--p', m[1] / m[2]);
       start.textContent = m ? 'LOADING ' + Math.round(m[1] / m[2] * 100) + '%' : 'LOADING…';
     },
     preRun: [function () {
@@ -442,6 +446,7 @@
     }],
     onRuntimeInitialized: function () {
       start.disabled = false;
+      hall.style.setProperty('--p', 1);   // the whole grin, however little of the load was counted
       start.textContent = 'ENTER';
     }
   };
