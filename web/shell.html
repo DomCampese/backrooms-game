@@ -117,7 +117,9 @@
 
   /* The hall is the gate's backdrop, but outside it: the gate scrolls on a
      small phone, and ENTER sends the two off differently. */
-  #hall { position: absolute; inset: 0; z-index: 19; overflow: hidden; background: #5c441a; pointer-events: none; }
+  /* The drawing covers this background. iOS Safari still tints the strip above
+     the page with it, during the game too, so it stays near black. */
+  #hall { position: absolute; inset: 0; z-index: 19; overflow: hidden; background: #090c0b; pointer-events: none; }
   #hall svg {
     position: absolute; left: 74%; top: 50%; width: var(--hall); height: var(--hall);
     margin: calc(var(--hall) / -2) 0 0 calc(var(--hall) / -2);
