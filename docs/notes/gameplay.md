@@ -45,6 +45,11 @@ up to 7 seconds, so a searching hunter can't find you. Run out and you gasp. The
 limit has to stay below the 10 seconds he searches for, or one breath would beat
 every search.
 
+So timing is the skill, and the HUD has to teach it. It asks you to hold your
+breath only once he's within `HOLD_CUE` (4 m). When it asked as soon as a hunter
+was out, players who did as they were told ran out of air beside him and were
+caught as often as those who never held their breath.
+
 In shadow, a chasing hunter sees you only from close by, unless your flashlight
 or a cigarette is lit. The flashlight also cuts out as the hunter gets near, as
 a warning.

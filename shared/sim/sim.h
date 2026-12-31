@@ -167,6 +167,9 @@ struct Sim {
     static constexpr float HOLD_TIME = 7.0f;   // under his SEARCH_TIME, so it must be timed
     static constexpr float HOLD_QUIET = 0.3f;
     static constexpr float HOLD_AGAIN = 0.5f;
+    // The HUD says to hold it once he is this close (breathCue). Under 3.5 m
+    // is too late to react before FIND_REACH; from 5 m it runs out first.
+    static constexpr float HOLD_CUE = 4.0f;
     static constexpr float GASP_NOISE = 12.0f;
     static constexpr float GASP_NOISE_TIME = 0.6f;
     // Panting (Sim::updatePanting, player.cpp). exertion rises to 1 over
@@ -955,6 +958,11 @@ struct Sim {
     float pantT = 0;                 // s to the next breath of panting
     int pantCount = 0;               // breaths panted, which picks the clip's variant
     bool panting() const { return exertion > PANT_FROM && !sprinting && !swimming && !holdingBreath && !vent.crawling; }
+    // Hidden, with a hunter close enough that a held breath matters.
+    bool breathCue() const {
+        return hidden && !sheltered && !vent.crawling && entDist < HOLD_CUE
+            && (ent.st == EState::Stalk || ent.st == EState::Chase);
+    }
     float holdBeatT = 0;             // s to the next heartbeat while holding
     float gaspNoiseT = 0;            // s left of the noise of a gasp
     bool headUnder = false;

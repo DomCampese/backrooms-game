@@ -387,7 +387,8 @@ Notes on each part of the code are in [docs/notes](docs/notes).
   sprinting into cover just ahead of him gives you away. Holding your
   breath in cover silences the panting, but out of breath you can hold it
   for about 4 s instead of 7. The HUD says when you are panting while a
-  hunter is out.
+  hunter is out, and asks you to hold your breath once it is within 4 m.
+  Hold it sooner and you run out while it is still beside you.
 - **What the hunter hears.** Every noise carries a set distance: your
   footsteps 5 m standing, 11 m walking, 20 m sprinting, a tossed doubloon
   16 m, a ringing phone 18 m, a shot 45 m. The hunter goes to the noise that

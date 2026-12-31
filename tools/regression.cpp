@@ -1725,6 +1725,12 @@ int main() {
             sim.updateEntity(1.0f/30, 400.0+frames/30.0);
         }
         CHECK(sim.ent.st==EState::Hidden && sim.hidden);
+        // The HUD's cue to hold the breath: only while he is close.
+        CHECK(!sim.breathCue());
+        sim.ent.st=EState::Chase; sim.entDist=Sim::HOLD_CUE-0.1f; CHECK(sim.breathCue());
+        sim.entDist=Sim::HOLD_CUE+0.1f; CHECK(!sim.breathCue());
+        sim.entDist=3; sim.hidden=false; CHECK(!sim.breathCue());
+        sim.ent.st=EState::Hidden; sim.entDist=1e9f;
         sim.crouchCur=0; sim.hidden=false;
     }
     printf("PASS searching, he checks cover near where he lost the player and finds a player hidden there\n");

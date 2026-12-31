@@ -36,8 +36,9 @@ The first four are fixed.
 
 **Slice 4, what we learned.** Running or walking straight on used to be the
 safest way to lose him, and now sneaking off to the side is about as safe as
-walking on. Hiding close to where he lost you, or waiting on the corner, still
-nearly always fails, as it did before. That's worth looking at in slice 5 or 6.
+walking on. Waiting on the corner still nearly always fails, as it did before.
+Hiding works if you hold your breath only when he's close. Our first scripted
+player held it too early, which made hiding look hopeless.
 
 **Slice 5.** This is mostly tidying, but it should end with hunters who feel
 different to play against. Give them different speeds or senses once the table
