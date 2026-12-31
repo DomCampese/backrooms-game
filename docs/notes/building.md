@@ -46,6 +46,9 @@ on every push to `main`. Code specific to the browser sits behind
   player leaves has to happen during play.
 - **It needs WebGL 2**, because the world shader uses `dFdx` and `texelFetch`.
   raylib's Makefile defaults to an older version, so the script sets it.
+- **The splash is the icon.** `#hall` in `web/shell.html` repeats the shapes of
+  `web/icon.svg`, so change both together. The grin fills in with `--p`, which is
+  how much of the game has loaded.
 - **Records are stored in IndexedDB.** `web/shell.html` holds `main()` back
   until they've loaded, and `Game::saveRecords` flushes them.
 - **Link with `em++`**, since `emcc` leaves out the C++ library. Keep `HEAPF32`
