@@ -70,11 +70,13 @@ mkdir -p "$OUT/LICENSES" && cp -f LICENSES/*.txt "$OUT/LICENSES/" 2>/dev/null ||
 # an old page cached by Pages notice that a newer build is live.
 BUILD_ID=$(cat "$OUT/index.js" "$OUT/index.wasm" | sha256sum | cut -c1-12)
 # emscripten minifies the shell, so the tag may be src=index.js or src="index.js"
-python3 - "$OUT/index.html" "$BUILD_ID" <<'PYTHON'
+python3 - "$OUT/index.html" "$BUILD_ID" "$(wc -c < "$OUT/index.wasm")" <<'PYTHON'
 import re, sys
 from pathlib import Path
 path = Path(sys.argv[1])
 html = path.read_text().replace('__BUILD_ID__', sys.argv[2])
+assert '__WASM_BYTES__' in html, 'web-build: no place for the wasm size, so no loading progress'
+html = html.replace('__WASM_BYTES__', sys.argv[3].strip())
 html = re.sub(r'src=("?)index\.js\1(?=[ >])',
               lambda _: 'src="index.js?v=' + sys.argv[2] + '"', html)
 path.write_text(html)

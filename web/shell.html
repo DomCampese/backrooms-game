@@ -286,7 +286,7 @@
     </div>
     <!-- The icon (web/icon.svg), with its hall carried on past the frame. The
          teeth come in from the middle outwards as --p, the load, goes 0 to 1. -->
-    <div id="hall" aria-hidden="true">
+    <div id="hall" data-bytes="__WASM_BYTES__" aria-hidden="true">
      <svg viewBox="0 0 512 512" focusable="false">
       <path fill="#7d6325" d="M-2600 -2600H3112V512H-2600Z"/>
       <path fill="#5c441a" d="M120 414H392L3112 2635H-2600Z"/>
@@ -398,11 +398,37 @@
     },
     print: function (t) { console.log(t); },
     printErr: function (t) { console.warn(t); },
-    setStatus: function (t) {
-      if (!t) return;
-      var m = /([0-9.]+)\/([0-9.]+)/.exec(t);
-      if (m && +m[2]) hall.style.setProperty('--p', m[1] / m[2]);
-      start.textContent = m ? 'LOADING ' + Math.round(m[1] / m[2] * 100) + '%' : 'LOADING…';
+    // Count the download, for the button and the grin. The server gzips the
+    // file, so Content-Length is not the size that arrives here;
+    // tools/web-build.sh stamps the real one on #hall
+    // (in here, the minifier works the placeholder out to NaN). The last tenth is left for
+    // compiling. If anything here fails, load it again the plain way.
+    instantiateWasm: function (imports, done) {
+      var url = Module.locateFile('index.wasm', ''), total = +hall.dataset.bytes, got = 0;
+      fetch(url, { credentials: 'same-origin' }).then(function (res) {
+        if (!res.ok || !res.body || !total) throw new Error('no progress to show');
+        var reader = res.body.getReader();
+        var counted = new ReadableStream({
+          pull: function (out) {
+            return reader.read().then(function (r) {
+              if (r.done) { out.close(); return; }
+              got += r.value.length;
+              var p = Math.min(1, got / total);
+              hall.style.setProperty('--p', p * .9);
+              start.textContent = 'LOADING ' + Math.round(p * 100) + '%';
+              out.enqueue(r.value);
+            });
+          }
+        });
+        return WebAssembly.instantiateStreaming(
+          new Response(counted, { headers: { 'Content-Type': 'application/wasm' } }), imports);
+      }).catch(function (e) {
+        console.warn('loading without progress:', e);
+        return fetch(url, { credentials: 'same-origin' })
+          .then(function (res) { return res.arrayBuffer(); })
+          .then(function (bytes) { return WebAssembly.instantiate(bytes, imports); });
+      }).then(function (r) { done(r.instance, r.module); });
+      return {};
     },
     preRun: [function () {
       // The dev knobs the native build reads from the environment are the same
@@ -446,7 +472,7 @@
     }],
     onRuntimeInitialized: function () {
       start.disabled = false;
-      hall.style.setProperty('--p', 1);   // the whole grin, however little of the load was counted
+      hall.style.setProperty('--p', 1);   // the last teeth
       start.textContent = 'ENTER';
     }
   };
