@@ -1,5 +1,5 @@
 // The Web build's entry point: raylib and OpenGL 3.3 natively, WebGL 2 (GLSL ES
-// 3.00) under Emscripten. AGENTS.md has the module map.
+// 3.00) under Emscripten. docs/migration.md describes the layers.
 #include "game.h"
 
 #ifdef PLATFORM_WEB

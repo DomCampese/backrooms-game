@@ -7,7 +7,7 @@
 #include <vector>
 
 // A vertex colour, 0..255 a channel, laid out as raylib's Color. The alpha is
-// the world shader's material code (AGENTS.md, "The shader's alpha coding").
+// the world shader's material code (docs/notes/rendering.md, "Shaders").
 struct Rgba { uint8_t r, g, b, a; };
 // Not WHITE: raylib defines that as a macro, and the Web build's files see both.
 constexpr Rgba RGBA_WHITE = { 255, 255, 255, 255 };

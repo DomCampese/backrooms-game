@@ -45,12 +45,12 @@ struct Entity {
     // will take before he gives up (Sim::hunterOpensDoor).
     int doorI = 0, doorK = 0; bool doorWest = false;
     int shoves = 0, shovesToQuit = 0;
-    // His search: the centre (the last place he saw or heard the player), the
-    // cover he has already checked there (cell keys, oldest overwritten), and
-    // s left standing at the cover he is checking now.
+    // His search (search.cpp): the last place he saw or heard the player, a
+    // point trailing behind it that gives the way they were going, and s left
+    // standing at the cover he is checking now.
     float searchX = 0, searchZ = 0;
-    uint64_t checked[6] = {};
-    int nChecked = 0;
+    float fromX = 0, fromZ = 0;
+    float faceX = 1, faceZ = 0;   // the way he is walking in a chase, which is the way he looks
     float checkT = 0;
     float trailT = -1;   // bloodClock of the newest blood drop he has followed
     bool atCover = false;
@@ -71,4 +71,20 @@ struct Entity {
     int hp = 3;
     float wpx = 0, wpz = 0;   // chase waypoint: next cell centre on the path to the player
     double repathT = 0;       // when to recompute the route
+};
+
+// What he has looked at since he lost the player: a window of cells round the
+// last place he knew they were (Sim::updateSearch, search.cpp).
+struct HunterSearch {
+    static constexpr int R = 14, WIN = 2 * R + 1;
+    bool open = false, arrived = false;   // arrived: he has been to the last place
+    int i0 = 0, k0 = 0;              // the window's corner cell
+    int target = -1;                 // the cell he is walking to look at
+    float lookT = 0;
+    float rushT = 0;                 // s left of running the way he thinks they went
+    int16_t dist[WIN * WIN] = {};    // cells of walking from the last place, -1 out of reach
+    bool looked[WIN * WIN] = {}, cover[WIN * WIN] = {};
+    int index(int i, int k) const {
+        return i < i0 || k < k0 || i >= i0 + WIN || k >= k0 + WIN ? -1 : (k - k0) * WIN + (i - i0);
+    }
 };

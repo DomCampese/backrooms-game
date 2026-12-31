@@ -1644,6 +1644,10 @@ int main() {
             Vec2 c=w.findOpenSpot(na*CELL+1+4.5f, nb*CELL+1);
             float d=hypotf(c.x-(na*CELL+1), c.y-(nb*CELL+1));
             if (d<3 || d>6 || coversNear(c.x,c.y,Sim::SEARCH_COVER_R)!=1) continue;
+            // No armed mantrap near: he would step in one, and its snap is a noise.
+            bool trap=false; Vec3 tp;
+            for (int i=na-5;i<=na+5;++i) for (int k=nb-5;k<=nb+5;++k) trap|=sim.trapArmed(i,k,tp);
+            if (trap) continue;
             // In sight of S: behind a wall (a warren's 4 m rooms), the walk round
             // can outlast SEARCH_TIME, and this check is about the cover, not the route.
             if (!w.lineOfSight(c.x, c.y, na*CELL+1, nb*CELL+1)) continue;
@@ -1721,9 +1725,44 @@ int main() {
             sim.updateEntity(1.0f/30, 400.0+frames/30.0);
         }
         CHECK(sim.ent.st==EState::Hidden && sim.hidden);
+        // The HUD's cue to hold the breath: only while he is close.
+        CHECK(!sim.breathCue());
+        sim.ent.st=EState::Chase; sim.entDist=Sim::HOLD_CUE-0.1f; CHECK(sim.breathCue());
+        sim.entDist=Sim::HOLD_CUE+0.1f; CHECK(!sim.breathCue());
+        sim.entDist=3; sim.hidden=false; CHECK(!sim.breathCue());
+        sim.ent.st=EState::Hidden; sim.entDist=1e9f;
         sim.crouchCur=0; sim.hidden=false;
     }
     printf("PASS searching, he checks cover near where he lost the player and finds a player hidden there\n");
+
+    // ---- searching, he sees what is in front of him and not what is behind,
+    // and he looks first along the way the player was going.
+    {
+        sim.applyLevel(0,GetTime()); sim.beginDescent(0);
+        sim.inMenu=false; sim.deathT=0; sim.health=1; sim.hurtT=0; sim.hidden=false; sim.crouchCur=0; sim.foundT=0;
+        sim.velx=sim.velz=0; sim.sprinting=false; sim.mannequin.active=false;
+        World &w=sim.world;
+        // An open run of cells along x: him in the middle, the player 5 m off.
+        bool found=false; float x0=0,z0=0;
+        for (int a=-40;a<40 && !found;++a) for (int b=-40;b<40 && !found;++b) {
+            bool open=true;
+            for (int i=a-3;i<a+4 && open;++i) open=w.canStep(i,b,i+1,b) && w.canStep(i+1,b,i,b);
+            if (open) { x0=a*CELL+1; z0=b*CELL+1; found=true; }
+        }
+        CHECK(found);
+        sim.px=x0-5; sim.pz=z0; sim.py=0;
+        sim.ent=Entity{}; sim.ent.st=EState::Chase; sim.ent.x=x0; sim.ent.z=z0; sim.ent.lostT=2;
+        sim.ent.faceX=1; sim.ent.faceZ=0; sim.senseHunter(); CHECK(sim.sense.los && !sim.sense.visible);
+        sim.ent.faceX=-1; sim.senseHunter(); CHECK(sim.sense.visible);
+        // Seen walking along +x to where he stands, then lost: he looks that way.
+        sim.hunterNotice(x0-20,z0);
+        for (float x=x0-4;x<=x0;x+=0.1f) sim.hunterNotice(x,z0);
+        sim.hunterNotice(x0,z0);
+        sim.ent.faceX=1; sim.ent.lostT=3; sim.updateSearch(0.05f);
+        Vec2 spot; CHECK(sim.nextSearchSpot(spot) && spot.x>x0);
+        sim.ent=Entity{}; sim.ent.nextSpawn=1e9; sim.search=HunterSearch{};
+    }
+    printf("PASS searching, he cannot see behind him and looks the way the player was going\n");
 
     // ---- stalking, he walks toward the player only while they look away.
     // Watched (inside STALK_WATCH_COS, line of sight) he stands still; with

@@ -3,8 +3,8 @@
 #
 # There is no raylib package in the Claude Code web sandbox, but the Python
 # wheel ships a complete raylib shared object plus cffi-preprocessed headers,
-# and C++ links against both perfectly well. This turns the prose recipe in
-# AGENTS.md into one command. Idempotent; safe to re-run.
+# and C++ links against both perfectly well. This does that in
+# one command (docs/notes/building.md). Idempotent; safe to re-run.
 #
 # Writes:  rlshim/{raylib,raymath,rlgl}.h   and   .rlwheel/  (both gitignored)
 set -euo pipefail

@@ -287,7 +287,7 @@ void skirting(Canvas &c, int i, int x, int y, float hgt, float cr, float cg, flo
 //
 // 1024 px for the 3 m the wall UVs span, and the 256 px motif repeats exactly
 // four times across it: a period that does not divide the texture puts half a
-// chevron at every seam (AGENTS.md). The roll seams are on the motif's repeat,
+// chevron at every seam. The roll seams are on the motif's repeat,
 // 0.75 m apart.
 //
 // Vertically the paper has a second constraint: on a storeyed level a wall

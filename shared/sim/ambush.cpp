@@ -11,6 +11,8 @@ namespace {
 constexpr int WIN = 2 * Sim::AMBUSH_CELLS + 1;
 constexpr int DI[4] = { 1, -1, 0, 0 }, DK[4] = { 0, 0, 1, -1 };
 
+}  // namespace
+
 // Whether a sight line from (ax, az) to (bx, bz) crosses no wall that stops
 // light, walking the cells it passes through. World::lineOfSight samples
 // every 0.22 m and gathers nine cells of boxes at each sample; over the
@@ -35,7 +37,6 @@ bool cellSight(World &w, float ax, float az, float bx, float bz) {
         }
     }
     return true;
-}
 }
 
 bool Sim::planAmbush() {

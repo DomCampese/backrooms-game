@@ -264,6 +264,8 @@ void Sim::senseHunter() {
     s.facing = s.dist > 0.01f ? (fwd.x * ex + fwd.z * ez) / s.dist : 1;
     s.los = world.lineOfSight(px, pz, ent.x, ent.z);
     s.visible = s.los && !hidden && !(crouchCur > CROUCH_UNSEEN && s.dist > CROUCH_UNSEEN_M);
+    // Searching, he sees only what is in front of him, or right beside him.
+    if (searching() && s.dist > SEARCH_BEHIND_M && !inFront(px, pz)) s.visible = false;
     s.dark = inShadow();
     s.hears = heardNoise(ent.x, ent.z, s.heard);
 }
@@ -292,7 +294,7 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
     bool sees = sense.sees(HUNTER_SIGHT);
     if (sees) hunterNotice(px, pz);
     else if (sense.hears) hunterNotice(sense.heard.x, sense.heard.z);
-    else if (!followBlood()) ent.lostT += dt;
+    else if (!followBlood()) { ent.lostT += dt; updateSearch(dt); }
     ent.lunge = fmaxf(0, ent.lunge - dt);
     ent.lungeCd = fmaxf(0, ent.lungeCd - dt);
     // Ignore a catch across a large height difference on stairs.
@@ -305,7 +307,8 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
         fearT = 1.0f;
     }
     float chaseSpd = 3.3f + 1.0f * clampf(1 - entDist / 25.0f, 0, 1) + (ent.lunge > 0 ? 3.2f : 0.0f);
-    if (!sees && ent.lunge <= 0) chaseSpd = SEARCH_SPEED;
+    if (!sees && ent.lunge <= 0) chaseSpd = searchPace();
+    if (ent.checkT <= 0) search.rushT = fmaxf(0, search.rushT - dt);
     if (ent.stagger > 0) chaseSpd *= 0.35f;
     if (!sees) fearT = 0.5f;
     // Straight at the target when there is line of sight to it; otherwise
@@ -313,14 +316,21 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
     // otherwise the last place he saw or heard them, then spots around it.
     float tx = sees ? px : ent.lastX, tz = sees ? pz : ent.lastZ;
     float ldx = ent.lastX - ent.x, ldz = ent.lastZ - ent.z;
-    if (!sees && ldx * ldx + ldz * ldz < 1.0f) {
+    const bool seenEmpty = search.open && search.target >= 0 && search.looked[search.target] && !ent.atCover && ent.checkT <= 0;
+    if (!sees && (ldx * ldx + ldz * ldz < 1.0f || seenEmpty)) {
         if (ent.atCover) { ent.atCover = false; ent.checkT = CHECK_TIME; }   // arrived: stand and look
+        if (search.open && !search.arrived) {   // where he lost them: he stops and looks the way they went
+            search.arrived = true;
+            ent.checkT = SEARCH_PAUSE;
+            const float hx = ent.searchX - ent.fromX, hz = ent.searchZ - ent.fromZ, hl = portableHypot(hx, hz);
+            if (hl > SEARCH_HEADING_MIN) { ent.faceX = hx / hl; ent.faceZ = hz / hl; search.rushT = SEARCH_RUSH_TIME; }
+        }
         if (ent.checkT > 0) {
             ent.checkT -= dt;
             chaseSpd = 0;
         } else {
             Vec2 spot;
-            if (!nextCover(spot)) {
+            if (!nextSearchSpot(spot)) {
                 float a = grng.f01() * TAU, d = SEARCH_STEP_MIN + grng.f01() * (SEARCH_STEP_MAX - SEARCH_STEP_MIN);
                 spot = world.findOpenSpot(ent.searchX + portableCos(a) * d, ent.searchZ + portableSin(a) * d);
             }
@@ -356,6 +366,7 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
     float sx = ent.wpx - ent.x, sz = ent.wpz - ent.z, sl = sqrtf(sx * sx + sz * sz) + 1e-4f;
     ent.x += sx / sl * chaseSpd * dt;
     ent.z += sz / sl * chaseSpd * dt;
+    if (chaseSpd > 0 && sl > 0.05f) { ent.faceX = sx / sl; ent.faceZ = sz / sl; }
     world.collideCircle(ent.x, ent.z, 0.38f, ent.dispY);
     if (ent.lostT > SEARCH_TIME) {
         ent.st = EState::Hidden;
@@ -574,46 +585,25 @@ bool Sim::heardNoise(float lx, float lz, Noise &out) const {
 }
 
 void Sim::hunterNotice(float x, float z) {
+    // Which way they are going: (fromX, fromZ) trails SEARCH_TRAIL m behind
+    // the places he notices. A jump is another noise, not the player moving.
+    const float jx = x - ent.searchX, jz = z - ent.searchZ;
+    if (jx * jx + jz * jz > SEARCH_JUMP * SEARCH_JUMP) { ent.fromX = x; ent.fromZ = z; }
+    const float tx = x - ent.fromX, tz = z - ent.fromZ, tl = portableHypot(tx, tz);
+    if (tl > SEARCH_TRAIL) {
+        ent.fromX = x - tx / tl * SEARCH_TRAIL;
+        ent.fromZ = z - tz / tl * SEARCH_TRAIL;
+    }
+    search.open = search.arrived = false;
+    search.target = -1;
+    search.rushT = 0;
     ent.lastX = x;
     ent.lastZ = z;
     ent.lostT = 0;
     ent.searchX = x;
     ent.searchZ = z;
-    ent.nChecked = 0;
     ent.checkT = 0;
     ent.atCover = false;
-}
-
-// The unchecked cover nearest him within SEARCH_COVER_R of the search centre,
-// and the open cell beside it he stands in to look, 0.4 m toward it. False when
-// all of it is checked.
-bool Sim::nextCover(Vec2 &spot) {
-    const int ci = cellOf(ent.searchX), ck = cellOf(ent.searchZ), r = (int)(SEARCH_COVER_R / CELL) + 1;
-    float nearest = 1e30f;
-    uint64_t bestKey = 0;
-    for (int a = ci - r; a <= ci + r; a++) for (int b = ck - r; b <= ck + r; b++) {
-        float cx = a * CELL + 1.0f, cz = b * CELL + 1.0f;
-        float dsx = cx - ent.searchX, dsz = cz - ent.searchZ;
-        if (dsx * dsx + dsz * dsz > SEARCH_COVER_R * SEARCH_COVER_R || !hideSpotAt(a, b)) continue;
-        uint64_t key = cellKey2(a, b);
-        bool seen = false;
-        for (int q = 0; q < ent.nChecked && q < 6; q++) seen |= ent.checked[q] == key;
-        if (seen) continue;
-        const int NB[4][2] = { { 1, 0 }, { -1, 0 }, { 0, 1 }, { 0, -1 } };
-        for (const auto &n : NB) {
-            int sa = a + n[0], sb = b + n[1];
-            if (world.pillarAt(sa, sb) || world.propAt(sa, sb) != PROP_NONE || world.poolAt(sa, sb)) continue;
-            float sx = sa * CELL + 1.0f - n[0] * 0.4f, sz = sb * CELL + 1.0f - n[1] * 0.4f;
-            float dx = sx - ent.x, dz = sz - ent.z, d = dx * dx + dz * dz;
-            if (d >= nearest) continue;
-            nearest = d; bestKey = key; spot = { sx, sz };
-        }
-    }
-    if (nearest >= 1e30f) return false;
-    ent.checked[ent.nChecked % 6] = bestKey;
-    ent.nChecked++;
-    ent.atCover = true;
-    return true;
 }
 
 // A shut door on an edge of his cell, within reach, with his waypoint on the

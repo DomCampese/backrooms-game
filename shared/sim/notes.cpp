@@ -17,6 +17,8 @@ const NoteText NOTES_L0[] = {
         "he gives up after a few.", "" } },
     { { "the boxes are the only cover on this floor.", "crouch beside them and keep still.",
         "he walks right past.", "" } },
+    { { "when he loses you he stops, then runs the way you were going.", "don't be there. crouch and go off to the side.",
+        "he doesn't look behind him.", "" } },
     { { "when he's searching close by, hold your breath.", "let it out too late and you gasp. he hears that.", "", "" } },
     { { "the phones ring. answer them.", "the voice tells you where the nearest exit is.",
         "someone chalks an arrow by the phone.", "" } },
@@ -144,7 +146,7 @@ const char *wallNoteLine(int level, int text, int line) {
 
 // One bare solid edge in this many. The levels have very different numbers of
 // walls; each rate gives about one note in two chunks (measured over 64
-// chunks at seeds 1337, 7 and 99, AGENTS.md).
+// chunks at seeds 1337, 7 and 99).
 uint32_t Sim::noteRate(int lv) {
     static const uint32_t RATE[NLEVELS] = { 120, 100, 14, 160, 36, 55, 11 };
     return lv >= 0 && lv < NLEVELS ? RATE[lv] : 0;

@@ -611,10 +611,10 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     }
     if ((sim.headUnder || sim.breath < 0.995f) && sim.deathT <= 0) {   // breath, above the sprint bar
         const int w = hud(220), x = sw / 2 - w / 2, y = sh - hud(60), th = hud(6);
-        bool low = sim.breath < 0.25f;
+        const bool low = sim.breath < (sim.headUnder ? 0.25f : Sim::HOLD_QUIET);   // hiding, letting go from here is a gasp
         rect(x - hud(1), y - hud(1), w + hud(2), th + hud(2), { 0, 0, 0, 120 });
         rect(x, y, (int)(w * sim.breath), th, low ? Rgba{ 210, 90, 70, 200 } : Rgba{ 150, 200, 225, 170 });
-        if (sim.breath <= 0) text("out of air · surface", x + hud(44), y - hud(16), hud(12), { 225, 120, 100, 210 });
+        if (sim.headUnder && sim.breath <= 0) text("out of air · surface", x + hud(44), y - hud(16), hud(12), { 225, 120, 100, 210 });
     }
     if (sim.drainNear.grip > 0.08f && sim.deathT <= 0)   // a running drain has hold of the player (Sim::updateDrains)
         textC("[ a drain is pulling you down · swim away from it ]", sw / 2, sh - hud(100), hud(14), { 150, 215, 230, 200 });
@@ -643,18 +643,18 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         coverLine = "[ indoors ]";
         coverCol = { 220, 200, 160, 150 };
     } else if (sim.holdingBreath) {   // the search cannot find the player while this lasts
-        coverLine = "[ hidden · holding your breath ]";
+        const bool canBreathe = !sim.breathCue() && sim.breath > Sim::HOLD_QUIET;   // any lower, letting go is a gasp
+        coverLine = canBreathe ? "[ hidden · it isn't close · breathe ]" : "[ hidden · holding your breath ]";
         coverCol = { 150, 200, 225, 190 };
-    } else if (sim.panting() && sim.ent.st != EState::Hidden) {   // a hunter out can hear it (PANT_NOISE)
-        coverLine = sim.hidden ? (in.touch ? "[ hidden · panting · hold JUMP to hold your breath ]"
-                                           : "[ hidden · panting · hold SPACE to hold your breath ]")
-                               : "[ out of breath · it can hear you panting ]";
-        coverCol = { 220, 170, 130, 190 };
     } else if (sim.hidden && sim.breathSpent) {
         coverLine = "[ hidden · catching your breath ]";
         coverCol = { 210, 150, 120, 180 };
-    } else if (sim.hidden && sim.ent.st != EState::Hidden) {   // a hunter is out: say how to hold the breath
-        coverLine = in.touch ? "[ hidden · hold JUMP to hold your breath ]" : "[ hidden · hold SPACE to hold your breath ]";
+    } else if (sim.breathCue()) {   // only now: held any earlier, it runs out while he is still here
+        coverLine = in.touch ? "[ it's close · hold JUMP to hold your breath ]" : "[ it's close · hold SPACE to hold your breath ]";
+        coverCol = { 236, 206, 140, 230 };
+    } else if (sim.panting() && sim.ent.st != EState::Hidden) {   // a hunter out can hear it (PANT_NOISE)
+        coverLine = sim.hidden ? "[ hidden · panting · hold still ]" : "[ out of breath · it can hear you panting ]";
+        coverCol = { 220, 170, 130, 190 };
     } else if (sim.hidden) {
         coverLine = "[ hidden · hold still ]";
     } else if (sim.nearCover) {   // next to cover, but moving too fast to hide
@@ -713,7 +713,8 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     }
     // Above the breath bar when it shows, or the two overlap.
     const bool breathBar = (sim.headUnder || sim.breath < 0.995f) && sim.deathT <= 0;
-    if (coverLine) textC(coverLine, sw / 2, sh - hud(breathBar ? 82 : 62), hud(14), coverCol);
+    const bool cueNow = sim.breathCue() && !sim.holdingBreath && !sim.breathSpent;   // the one line that cannot wait
+    if (coverLine) textC(coverLine, sw / 2, sh - hud((breathBar ? 82 : 62) + (cueNow ? 6 : 0)), hud(cueNow ? 20 : 14), coverCol);
     if (sim.exitNear) {   // an exit on the last level: walking through it escapes
         textC("walk through · leave the backrooms", sw / 2, sh / 2 + hud(46), hud(14), { 236, 248, 236, 235 });   // near white: the exit glows green behind it
     } else if (sim.phoneNear) {   // a ringing phone the use key would answer; it comes first in useWhatIsNear too

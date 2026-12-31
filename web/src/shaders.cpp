@@ -17,7 +17,7 @@
 //
 // The native string keeps the leading newline that the raw literal used to
 // contribute, so the GLSL the desktop build compiles is unchanged to the byte
-// (prove it with the assembly diff in AGENTS.md). The web string must NOT have
+// (prove it with the assembly diff in docs/notes/testing.md). The web string must NOT have
 // it: #version has to be the first token, and ANGLE is entitled to reject a
 // shader whose directive is preceded by anything at all.
 #ifdef PLATFORM_WEB
@@ -254,7 +254,7 @@ float sheen(vec3 N, vec3 V, vec3 L, float shin){
 // called a nine-fitting function twice, and in a desktop browser the floor
 // below an atrium (the only place both calls run) came out black while native
 // builds lit it, probably the same ANGLE miscompile as the lightState note in
-// AGENTS.md.
+// docs/notes/rendering.md.
 vec3 panelSum(vec3 P, vec3 N, vec2 base, vec2 shP, float ownLY, float soOwn, float soUp,
               int ownMask, int upMask){
     vec3 light = vec3(0.0);

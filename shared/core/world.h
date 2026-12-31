@@ -22,7 +22,7 @@ constexpr float WT = 0.11f;            // wall half-thickness
 // low sides, two on its high ones, so every seam corridor is HALL_LO + HALL_HI
 // cells (6 m) wide. Not two lanes each way: 8 m halls take 44% of the floor and
 // cut `hidden at 20 m` from 98.4% to 93.4% (enclosure and sightlines are one
-// number, AGENTS.md). The room patch is the rest, CCELLS - HALL_LO - HALL_HI
+// number, docs/notes/testing.md). The room patch is the rest, CCELLS - HALL_LO - HALL_HI
 // square.
 constexpr int HALL_LO = 1;
 constexpr int HALL_HI = 2;
