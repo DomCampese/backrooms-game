@@ -225,6 +225,29 @@ for (const size of SIZES) {
   for (const k of ['button', 'lookDrag', 'cancelled'])
     if (gestures[k]) note(size, `${k} starts the game and must not`);
 
+  // ---- what the page tells the HUD is free is free, and idle hides buttons --
+  const room = await page.evaluate(() => {
+    const t = Module.__touch, c = document.getElementById('canvas').getBoundingClientRect();
+    const [top, bottom, width, left] = t.room;
+    const mid = c.left + c.width / 2, half = c.width * width / 2;
+    const up = c.height > c.width, bad = [];
+    for (const e of document.querySelectorAll('#touch .tbtn, #stick')) {
+      const r = e.getBoundingClientRect();
+      const inMiddle = r.right > mid - half + 1 && r.left < mid + half - 1
+                    && r.bottom > c.top + top * c.height + 1 && r.top < c.bottom - bottom * c.height - 1;
+      // The corner the items go in: left of the top buttons, as far down as they reach.
+      const inCorner = up && r.left < c.left + left * c.width - 1 && r.top < c.top + top * c.height - 1;
+      if (inMiddle || inCorner) bad.push(e.textContent || 'the stick');
+    }
+    const b = document.querySelector('#touch .tbtn').getBoundingClientRect();
+    const at = () => !!document.elementFromPoint(b.left + b.width / 2, b.top + b.height / 2).closest('.tbtn');
+    t.showControls(false); const hidden = !at();
+    t.showControls(true);
+    return { bad, hidden, shown: at() };
+  });
+  if (room.bad.length) note(size, `the HUD is told it can write under ${room.bad.join(', ')}`);
+  if (!room.hidden || !room.shown) note(size, 'the buttons do not hide on the title and come back');
+
   // ---- three taps on REC open the dev panel, and its buttons pick a level --
   // Two taps, or three slow ones, must not: a player tapping the corner by
   // accident should never see it. A level button sets touch.gotoLevel to the

@@ -200,6 +200,9 @@
     padding: 0 env(safe-area-inset-right) 0 env(safe-area-inset-left);
   }
   #touch.on { display: block; }
+  /* On the title and death cards there is nothing to press, and the buttons
+     covered the words. The layer stays, for "tap anywhere". */
+  #touch.idle > * { opacity: 0; pointer-events: none; }
   #touch * { touch-action: none; user-select: none; -webkit-user-select: none; }
 
   /* Every size and offset in here is written from JS by layoutControls(), in
@@ -517,7 +520,9 @@
                 // they have their own jobs, and FIRE already starts a run.
                 startGesture: 0,
                 // the dev panel's level button: level + 1, drained like `pressed`
-                gotoLevel: 0 };
+                gotoLevel: 0,
+                // TouchRoom (shared/port/hud.h): what measureRoom() found
+                room: [0, 0, .92, 1] };
   Module.__touch = touch;
 
   var layer = document.getElementById('touch');
@@ -663,6 +668,8 @@
     var el = byBit[bit];
     if (el) el.classList.toggle('held', !!on);
   };
+
+  touch.showControls = function (on) { layer.classList.toggle('idle', !on); };
 
   function press(bit, el) {
     // A tap shorter than a frame still has to fire, so downs accumulate into
@@ -923,9 +930,27 @@
   // follow it on the next frame rather than race it, and keep a slow poll for
   // the changes nothing reports (a phone's URL bar sliding away does not
   // reliably fire a resize).
+  // What the buttons leave free of the picture, for the HUD to lay itself out
+  // in: TouchRoom in shared/port/hud.h says what the four numbers are.
+  function measureRoom() {
+    var c = canvas.getBoundingClientRect();
+    if (!c.width || !c.height || stickOrigin) return;   // a held stick has moved
+    var up = c.height > c.width, mid = c.left + c.width / 2;
+    var top = c.top, low = c.bottom, half = c.width / 2, left = c.right;
+    BUTTONS.concat([{ el: stick }]).forEach(function (b) {
+      var r = b.el.getBoundingClientRect();
+      if (!r.width) return;
+      if (b.t2 !== undefined) { top = Math.max(top, r.bottom); left = Math.min(left, r.left); }
+      else low = Math.min(low, r.top);
+      half = Math.min(half, r.left > mid ? r.left - mid : r.right < mid ? mid - r.right : half);
+    });
+    touch.room = [up ? (top - c.top) / c.height : 0, up ? (c.bottom - low) / c.height : 0,
+                  up ? .92 : Math.min(.92, 1.92 * half / c.width), (left - c.left) / c.width];
+  }
+
   // The controls follow the stage for the same reason the canvas does, and
   // they are measured off the same box, so they resize together.
-  function refit() { unzoom(); fitCanvas(); layoutControls(); }
+  function refit() { unzoom(); fitCanvas(); layoutControls(); measureRoom(); }
   addEventListener('resize', function () { requestAnimationFrame(refit); });
   addEventListener('orientationchange', function () { setTimeout(refit, 150); });
   setInterval(refit, 250);

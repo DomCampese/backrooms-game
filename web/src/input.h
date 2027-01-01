@@ -9,6 +9,7 @@
 // Use these instead of raylib's input functions for player input. Window keys
 // (F11) are not player input and stay direct.
 #include "raylib.h"
+#include "port/hud.h"   // TouchRoom
 
 #ifdef PLATFORM_WEB
 
@@ -39,9 +40,17 @@ bool    webStartGesture();
 // A level button in the touch dev panel (three taps on REC): that level, or -1.
 int     webGotoLevel();
 
+// The part of the window the touch buttons leave free, for the HUD.
+TouchRoom webTouchRoom();
+// Shows the touch buttons, or hides them on the title and death cards. Hidden
+// ones take no taps, so a tap there counts as open screen.
+void    webShowControls(bool on);
+
 #else
 
 inline void    webInputPoll() {}
+inline TouchRoom webTouchRoom() { return {}; }
+inline void    webShowControls(bool) {}
 inline float   webMoveScale() { return 1.0f; }
 inline void    webReleaseAim() {}
 inline bool    inTouchActive() { return false; }

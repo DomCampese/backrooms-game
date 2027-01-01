@@ -4,6 +4,7 @@
 #include <cmath>
 #include <cstdarg>
 #include <cstdio>
+#include <cstring>
 
 namespace {
 
@@ -57,8 +58,28 @@ struct Hud {
     // current window height. Fractions of the screen (sh / 2, sw / 3) are
     // already resolution-independent and must not be scaled.
     int hud(float px) const {
-        int v = (int)(px * sh / 850.0f + 0.5f);
+        const float scale = in.touch ? fmaxf(sh / 850.0f, TOUCH_SCALE) : sh / 850.0f;
+        int v = (int)(px * scale + 0.5f);
         return v < 1 ? 1 : v;
+    }
+    // A phone on its side is about 340 px high, which would make a line 6 px.
+    static constexpr float TOUCH_SCALE = 0.62f;
+    static constexpr int TOUCH_TEXT = 11;   // no line is drawn smaller, unless to fit its width
+    int legible(int px) const { return in.touch ? std::max(px, TOUCH_TEXT) : px; }
+
+    // Where a line of play's goes, by the distance from the window's edge it
+    // has with no buttons in the way.
+    int packBottom = 0;   // on touch, where the meters and items end (touchPack)
+    // A notice's place in the stack under the top buttons, on touch.
+    int stacked(int n) const { return std::max(packBottom, (int)(in.room.top * sh)) + hud(8) + n * hud(23); }
+    int fromTop(float y) const {
+        return !in.touch ? hud(y) : stacked(y < 90 ? 0 : y < 110 ? 1 : 2);
+    }
+    int fromBottom(float y) const {
+        if (!in.touch) return sh - hud(y);
+        if (y < 100)   // the cover line and the bars sit on the buttons
+            return in.room.bottom > 0 ? (int)((1 - in.room.bottom) * sh) - hud(y - 20) : sh - hud(y);
+        return stacked(y > 270 ? 2 : y > 220 ? 3 : y > 200 ? 4 : y > 160 ? 5 : y > 130 ? 6 : 7);
     }
 
     void raw(const std::string &t, int x, int y, int px, Rgba c) {
@@ -95,21 +116,42 @@ struct Hud {
         while (px > 1 && measure(t.c_str(), px) > maxW) px--;
         return px < 1 ? 1 : px;
     }
-    int fitW() const { return (int)(sw * 0.92f); }
+    int fitW() const { return (int)(sw * (in.touch ? in.room.width : 0.92f)); }
 
     // Centred on cx, measured at the size it is drawn at.
     void textC(const std::string &t, int cx, int y, int px, Rgba c) {
-        px = fitSize(t, px, fitW());
+        px = fitSize(t, legible(px), fitW());
+        // raylib's font goes no smaller than 10 px, so on a phone a line too
+        // long at that breaks in two, at a dot if it has one.
+        if (in.touch && px < 10) {
+            const size_t mid = t.size() / 2;
+            size_t cut = std::string::npos, skip = 1;
+            for (const char *at : { " · ", " " }) {
+                for (size_t i = t.find(at); i != std::string::npos; i = t.find(at, i + 1))
+                    if (cut == std::string::npos || std::max(i, mid) - std::min(i, mid) < std::max(cut, mid) - std::min(cut, mid)) cut = i;
+                skip = strlen(at);
+                if (cut != std::string::npos) break;
+            }
+            if (cut != std::string::npos) {
+                const std::string a = t.substr(0, cut), b = t.substr(cut + skip);
+                const int p = std::max(10, std::min(fitSize(a, TOUCH_TEXT, fitW()), fitSize(b, TOUCH_TEXT, fitW())));
+                text(a, cx - measure(a.c_str(), p) / 2, y, p, c);
+                text(b, cx - measure(b.c_str(), p) / 2, y + p + 1, p, c);
+                return;
+            }
+        }
         text(t, cx - measure(t.c_str(), px) / 2, y, px, c);
     }
     // Its right edge on rx.
     void textR(const std::string &t, int rx, int y, int px, Rgba c) {
+        px = legible(px);
         text(t, rx - measure(t.c_str(), px), y, px, c);
     }
 
     void deathCard(float timeF);
     void titleCard(float timeF);
     void play(double now, double elapsed, bool &everFlashed);
+    void touchPack(double now, double elapsed, bool everFlashed);
 };
 
 void Hud::deathCard(float timeF) {
@@ -153,7 +195,7 @@ void Hud::titleCard(float timeF) {
     const int width = sw - 2 * margin;
     const int rule = hud(1);
     auto line = [&](const std::string &t, int y, int size, Rgba colour) {
-        text(t, margin, y, fitSize(t, hud(size), width), colour);
+        text(t, margin, y, fitSize(t, legible(hud(size)), width), colour);
     };
 
     box(HudDraw::GradientH, 0, 0, sw, sh, fade(BLACK_RGBA, 0.78f), fade(BLACK_RGBA, 0.08f));
@@ -169,7 +211,7 @@ void Hud::titleCard(float timeF) {
     rect(margin, top + hud(35), width, rule, { 174, 182, 174, 65 });
 
     line("THE", sh * 27 / 100, 28, paper);
-    line("BACKROOMS", sh * 32 / 100, 112, paper);
+    text("BACKROOMS", margin, sh * 32 / 100, fitSize("BACKROOMS", std::min(hud(112), sh * 14 / 100), width), paper);
     line("NO KNOWN EXIT", sh * 49 / 100, 16, muted);
 
     const int startY = sh * 61 / 100;
@@ -206,7 +248,57 @@ void Hud::titleCard(float timeF) {
     line(fmt("Find the way on through %d levels. The last one leads out.", NLEVELS), sh - hud(narrow ? 36 : 49), 16, muted);
 }
 
+// The meters and the items on a phone: along the top left, under the REC mark,
+// the one corner with no buttons. Only what there is to say, and no key names.
+void Hud::touchPack(double now, double elapsed, bool everFlashed) {
+    const int x0 = hud(16), px = legible(hud(15)), rowH = px + hud(5), right = (int)(in.room.left * sw) - hud(8);
+    int x = x0, y = hud(36);
+    auto put = [&](const std::string &t, Rgba c) {
+        const int w = measure(t.c_str(), px);
+        if (x > x0 && x + w > right) { x = x0; y += rowH; }
+        text(t, x, y, fitSize(t, px, right - x0), c);
+        x += w + hud(14);
+    };
+    auto meter = [&](const char *name, float full, Rgba c) {
+        const int w = hud(60), th = std::max(4, hud(6)), tw = measure(name, px) + hud(6);
+        if (x > x0 && x + tw + w > right) { x = x0; y += rowH; }
+        text(name, x, y, px, { 206, 198, 172, 215 });
+        rect(x + tw - 1, y + (px - th) / 2 - 1, w + 2, th + 2, { 0, 0, 0, 120 });
+        rect(x + tw, y + (px - th) / 2, (int)(w * full), th, c);
+        x += tw + w + hud(14);
+    };
+    const float pulse = 0.5f + 0.5f * sinf((float)now * 4.2f);
+    Rgba sane = sim.sanity > 0.5f  ? Rgba{ 168, 196, 176, 190 }
+              : sim.sanity > 0.25f ? Rgba{ 214, 190, 120, 200 }
+                                   : Rgba{ 214, 96, 84, (unsigned char)(150 + 80 * pulse) };
+    meter("sanity", sim.sanity, sane);
+    if (sim.flashOn || sim.battery < 0.99f)
+        meter("lamp", sim.battery, sim.battery < 0.15f ? Rgba{ 220, 90, 70, (unsigned char)(120 + 100 * pulse) }
+                                                        : Rgba{ 235, 225, 180, (unsigned char)(sim.flashOn ? 210 : 120) });
+    else if (!everFlashed && elapsed > 9.0) put("LAMP · flashlight", { 190, 180, 140, 190 });
+    x = x0; y += rowH;
+
+    const Rgba lit = { 235, 200, 130, 230 }, dim = { 206, 198, 172, 215 };
+    auto held = [&](int w) { return sim.weapon == w ? lit : dim; };
+    if (sim.hasRevolver)
+        put(sim.reloadT > 0 ? std::string("reloading")
+                            : fmt("revolver %d/%d%s", sim.ammo, Sim::MAXAMMO, sim.ammo == 0 ? " · LOAD" : ""), held(WEAPON_REVOLVER));
+    if (sim.flares > 0) put(fmt("flares ×%d", sim.flares), held(WEAPON_FLARE));
+    if (sim.almond > 0) put(fmt("water ×%d", sim.almond), { 160, 198, 238, 220 });
+    put(!sim.deck.carried ? (sim.deck.playing ? "tape player · running" : "tape player · left behind")
+        : sim.deck.playing ? fmt("tape %ds", (int)sim.deck.t + 1)
+        : sim.tapes > 0    ? fmt("tapes ×%d", sim.tapes) : std::string("no tape"),
+        held(WEAPON_DECK));
+    if (sim.hasCigs) put(fmt("cigarettes ×%d%s", sim.cigs, sim.charmed ? " · lucky" : ""), held(WEAPON_CIGS));
+    if (sim.keys > 0) put(fmt("keys ×%d", sim.keys), { 214, 186, 110, 200 });
+    const bool empty = sim.weapon == WEAPON_HANDS;
+    if (sim.coins > 0) put(fmt("doubloons ×%d%s", sim.coins, empty ? " · FIRE" : ""), empty ? lit : Rgba{ 214, 178, 92, 180 });
+    if (sim.emptyCans > 0) put(fmt("cans ×%d%s", sim.emptyCans, empty ? " · LOAD" : ""), empty ? lit : Rgba{ 176, 196, 214, 180 });
+    packBottom = y + rowH;
+}
+
 void Hud::play(double now, double elapsed, bool &everFlashed) {
+    if (in.touch) touchPack(now, elapsed, everFlashed);   // first: the notices stack under it
     if (sim.drinkT <= 0 && (sim.weapon == WEAPON_REVOLVER || (sim.weapon == WEAPON_FLARE && sim.flares > 0))) {
         // The crosshair dot fades as the sights come up.
         HudDraw d{ HudDraw::Circle };
@@ -233,10 +325,9 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         textC(t1, sw / 2, sh / 3, hud(52), fade({ 220, 205, 150, 255 }, ta));
         textC("if you're reading this, you've already noclipped", sw / 2, sh / 3 + hud(66), hud(18),
               fade({ 160, 150, 110, 255 }, ta * 0.9f));
-        const char *t3 = in.touch
-            ? "STICK walk   push past its ring to run   DUCK crouch   SQUEEZE   JUMP   LAMP torch   ITEM cycle   DRINK   MARK chalk   USE vend/pick up"
-            : "WASD walk   SHIFT or W W run   CTRL crouch   C squeeze   SPACE jump   F flashlight   1/2/4 item   3 drink   M chalk   E vend/pick up";
-        textC(t3, sw / 2, sh - hud(60), hud(16), fade({ 140, 132, 100, 255 }, ta * 0.8f));
+        if (!in.touch)   // the touch buttons say what they do
+            textC("WASD walk   SHIFT or W W run   CTRL crouch   C squeeze   SPACE jump   F flashlight   1/2/4 item   3 drink   M chalk   E vend/pick up",
+                  sw / 2, sh - hud(60), hud(16), fade({ 140, 132, 100, 255 }, ta * 0.8f));
         const Records &b = sim.best;
         if (b.escapes || b.kills || b.metres || b.wins) {
             std::string tb = b.tapes > 0
@@ -258,7 +349,7 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
               sw / 2, sh / 3 + hud(74), hud(20), fade({ 150, 200, 160, 255 }, a * 0.95f));
         textC(fmt("escape #%d   ·   best %d", sim.winCount, sim.best.wins), sw / 2, sh / 3 + hud(106), hud(18),
               fade({ 130, 175, 140, 255 }, a * 0.9f));
-        textC("...but the backrooms are patient. a new descent begins.", sw / 2, sh - hud(78), hud(16),
+        textC("...but the backrooms are patient. a new descent begins.", sw / 2, fromBottom(78), hud(16),
               fade({ 120, 150, 125, 255 }, a * 0.8f));
     }
     if (sim.fellT > 0) {   // fell through a rotten patch
@@ -300,28 +391,28 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         const char *state = sim.mannequin.warded ? "THE MANNEQUIN · HELD BACK BY THE FLARE"
                           : sim.mannequin.pinned ? "THE MANNEQUIN · PINNED IN FRAME"
                           : "THE MANNEQUIN · KEEP IT IN VIEW";
-        textC(state,sw/2,hud(95),hud(18),{225,206,164,255});
+        textC(state,sw/2,fromTop(95),hud(18),{225,206,164,255});
         textC(in.touch ? "Keep it centred · FLARE to make room · break sight and get away"
                        : "Keep it centred · Q for a flare · break sight and get away",
-              sw/2,hud(122),hud(15),{185,179,157,255});
+              sw/2,fromTop(122),hud(15),{185,179,157,255});
     }
     if (sim.level == LEVEL_FUN && sim.deathT <= 0 && sim.winT <= 0) {   // LEVEL FUN's music stops
         if (sim.music.heardT > 0)
-            textC("it heard you", sw / 2, sh - hud(190), hud(20), fade({ 230, 110, 100, 230 }, fminf(1.0f, sim.music.heardT)));
+            textC("it heard you", sw / 2, fromBottom(190), hud(20), fade({ 230, 110, 100, 230 }, fminf(1.0f, sim.music.heardT)));
         else if (!sim.music.playing)
-            textC("the music stopped · stand still", sw / 2, sh - hud(190), hud(18),
+            textC("the music stopped · stand still", sw / 2, fromBottom(190), hud(18),
                   fade({ 236, 214, 160, 220 }, fminf(1.0f, sim.music.stopped * 3.0f)));
     }
     if (sim.level == 0 && sim.deathT <= 0 && sim.winT <= 0) {   // Clark's parrot (parrot.cpp)
         const Sim::Parrot &pr = sim.parrot;
         if (pr.st == Sim::PState::Call)
-            textC("the parrot is calling him · shoot it or get out of its sight", sw / 2, sh - hud(236), hud(18),
+            textC("the parrot is calling him · shoot it or get out of its sight", sw / 2, fromBottom(236), hud(18),
                   { 236, 150, 120, 230 });
         else if (pr.st == Sim::PState::Fly && pr.spotT > 0.15f)
-            textC("a parrot is watching you", sw / 2, sh - hud(236), hud(18),
+            textC("a parrot is watching you", sw / 2, fromBottom(236), hud(18),
                   fade({ 230, 200, 150, 220 }, clampf(pr.spotT / Sim::PARROT_SPOT, 0.3f, 1.0f)));
         else if (pr.st == Sim::PState::Peck)
-            textC("the parrot went for the doubloon", sw / 2, sh - hud(236), hud(17), { 214, 200, 160, 200 });
+            textC("the parrot went for the doubloon", sw / 2, fromBottom(236), hud(17), { 214, 200, 160, 200 });
     }
     if (sim.ent.st == EState::Stalk && sim.deathT <= 0 && sim.winT <= 0) {   // his suspicion (Sim::stalkSuspicion)
         if (sim.ent.looking)
@@ -339,18 +430,18 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         float dist;
         int eighth;
         if (c.falseT > 0)   // the hunter's ring (Sim::PHONE_FALSE_*)
-            textC("it was him on the line · he knows where you are", sw / 2, sh - hud(190), hud(18),
+            textC("it was him on the line · he knows where you are", sw / 2, fromBottom(190), hud(18),
                   fade({ 230, 150, 120, 230 }, fminf(1.0f, c.falseT / 1.0f)));
         else if (c.voiceT > 0 || c.searching)
-            textC("a voice on the line, too faint to make out", sw / 2, sh - hud(190), hud(18), { 200, 196, 170, 220 });
+            textC("a voice on the line, too faint to make out", sw / 2, fromBottom(190), hud(18), { 200, 196, 170, 220 });
         else if (sim.phoneWay(dist, eighth))
-            textC(fmt("%s · %.0f m · %s", sim.finalLevel() ? "the way out" : "the way on", dist, WAY[eighth]), sw / 2, sh - hud(190), hud(18),
+            textC(fmt("%s · %.0f m · %s", sim.finalLevel() ? "the way out" : "the way on", dist, WAY[eighth]), sw / 2, fromBottom(190), hud(18),
                   fade({ 214, 222, 190, 230 }, fminf(1.0f, c.hintT / 3.0f)));
         else if (c.dead && c.hintT > Sim::PHONE_HINT_TIME - 4.0f)
-            textC("the line went dead", sw / 2, sh - hud(190), hud(18), { 190, 180, 160, 210 });
+            textC("the line went dead", sw / 2, fromBottom(190), hud(18), { 190, 180, 160, 210 });
         else if (c.ringing && !sim.phoneNear &&
                  (c.x - sim.px) * (c.x - sim.px) + (c.z - sim.pz) * (c.z - sim.pz) < Sim::PHONE_HEAR_M * Sim::PHONE_HEAR_M)
-            textC("a phone is ringing", sw / 2, sh - hud(190), hud(18), { 214, 200, 160, 200 });
+            textC("a phone is ringing", sw / 2, fromBottom(190), hud(18), { 214, 200, 160, 200 });
     }
     if (sim.deathT <= 0 && sim.winT <= 0 && !sim.inMenu) {   // the left pack (pack.cpp)
         static const char *const WAY[8] = { "ahead", "ahead, to your right", "to your right", "behind you, to the right",
@@ -358,9 +449,9 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         float dist;
         int eighth;
         if (sim.packFoundT > 0)
-            textC(sim.packLine, sw / 2, sh - hud(286), hud(18), fade({ 236, 214, 150, 235 }, fminf(1.0f, sim.packFoundT)));
+            textC(sim.packLine, sw / 2, fromBottom(286), hud(18), fade({ 236, 214, 150, 235 }, fminf(1.0f, sim.packFoundT)));
         else if (sim.packWay(dist, eighth))
-            textC(fmt("your pack · %.0f m · %s", dist, WAY[eighth]), sw / 2, sh - hud(286), hud(17), { 214, 190, 120, 210 });
+            textC(fmt("your pack · %.0f m · %s", dist, WAY[eighth]), sw / 2, fromBottom(286), hud(17), { 214, 190, 120, 210 });
     }
     if (sim.deathT <= 0 && sim.winT <= 0) {   // empty cans (cans.cpp): one knocked over, or one at the feet
         static const char *const WAY[8] = { "ahead", "ahead, to your right", "to your right", "behind you, to the right",
@@ -368,10 +459,10 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         float dist;
         int eighth;
         if (sim.canAlarmWay(dist, eighth))
-            textC(fmt("a can fell over · %.0f m · %s", dist, WAY[eighth]), sw / 2, sh - hud(214), hud(18),
+            textC(fmt("a can fell over · %.0f m · %s", dist, WAY[eighth]), sw / 2, fromBottom(214), hud(18),
                   fade({ 236, 190, 150, 230 }, fminf(1.0f, sim.canAlarmT / 2.0f)));
         if (sim.switchHeardT > 0)   // the Smiler put a light out (lights.cpp)
-            textC("a switch clicked · the lights went out", sw / 2, sh - hud(262), hud(18),
+            textC("a switch clicked · the lights went out", sw / 2, fromBottom(262), hud(18),
                   fade({ 214, 206, 180, 220 }, fminf(1.0f, sim.switchHeardT / 1.0f)));
         if (sim.canNear && sim.crouchCur <= Sim::CAN_PICK_CROUCH && sim.emptyCans < Sim::CAN_CARRY)
             textC(fmt("crouch (%s) over the can to pick it up · walking into it knocks it over", in.touch ? "DUCK" : "CTRL"),
@@ -384,13 +475,13 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
             rect(0, 0, sw, sh, fade(BLACK_RGBA, dark));
             textC("the lift moves", sw / 2, sh / 2, hud(20), fade({ 200, 196, 180, 255 }, clampf(fminf(t - 0.4f, sim.lift.t - 0.5f), 0, 1)));
         } else if (sim.lift.state == Sim::LiftState::Called) {
-            textC(fmt("the lift is coming · %.0f s · stay by the doors", ceilf(sim.lift.t)), sw / 2, sh - hud(190), hud(18),
+            textC(fmt("the lift is coming · %.0f s · stay by the doors", ceilf(sim.lift.t)), sw / 2, fromBottom(190), hud(18),
                   { 214, 200, 160, 210 });
         } else if (sim.liftNear) {
             textC(fmt("%s · call the lift", in.touch ? "USE" : "E"), sw / 2, sh / 2 + hud(68), hud(14), { 214, 200, 160, 170 });
         }
         if (sim.liftMissedT > 0)
-            textC("the lift came and went", sw / 2, sh - hud(190), hud(18), fade({ 214, 200, 160, 220 }, clampf(sim.liftMissedT, 0, 1)));
+            textC("the lift came and went", sw / 2, fromBottom(190), hud(18), fade({ 214, 200, 160, 220 }, clampf(sim.liftMissedT, 0, 1)));
     }
     if (levelHasVents(sim.level) && sim.deathT <= 0 && sim.winT <= 0) {   // duct grilles (vents.cpp)
         if (sim.vent.crawling) {   // dark for the crawl, fading in over 0.4 s and out over 0.5 s
@@ -419,16 +510,16 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
             textC("you sleep.", sw / 2, sh / 2, hud(20), fade({ 200, 190, 170, 255 }, clampf(sim.sleepT - 0.6f, 0, 1)));
         const float toDusk = Sim::DAY_TIME - sim.sky.t;
         if (sim.sky.night && sim.sheltered && sim.siegeT >= Sim::SIEGE_WARN)   // updateSiege: the glass goes at SIEGE_TIME
-            textC("it is trying the windows · get out", sw / 2, sh - hud(190), hud(18), { 246, 96, 80, 245 });
+            textC("it is trying the windows · get out", sw / 2, fromBottom(190), hud(18), { 246, 96, 80, 245 });
         else if (sim.sky.night && sim.sheltered && sim.knockedT < 2.5f)
-            textC("something is knocking", sw / 2, sh - hud(190), hud(18), { 236, 120, 100, 235 });
+            textC("something is knocking", sw / 2, fromBottom(190), hud(18), { 236, 120, 100, 235 });
         else if (sim.sky.night && sim.inBrokenHouse)
-            textC("this house is broken into · it cannot hide you", sw / 2, sh - hud(190), hud(18), { 236, 120, 100, 235 });
+            textC("this house is broken into · it cannot hide you", sw / 2, fromBottom(190), hud(18), { 236, 120, 100, 235 });
         else if (sim.sky.night)
             textC(sim.sheltered ? "night · indoors, it cannot find you" : "night · the Animations are out · get indoors",
-                  sw / 2, sh - hud(190), hud(18), sim.sheltered ? Rgba{ 200, 190, 160, 200 } : Rgba{ 230, 150, 120, 230 });
+                  sw / 2, fromBottom(190), hud(18), sim.sheltered ? Rgba{ 200, 190, 160, 200 } : Rgba{ 230, 150, 120, 230 });
         else if (toDusk > 0 && toDusk < 20.0f)
-            textC("the sun is going down", sw / 2, sh - hud(190), hud(18), fade({ 236, 214, 160, 220 }, fminf(1.0f, (20.0f - toDusk) / 2.0f)));
+            textC("the sun is going down", sw / 2, fromBottom(190), hud(18), fade({ 236, 214, 160, 220 }, fminf(1.0f, (20.0f - toDusk) / 2.0f)));
     }
     if (sim.deckNoteT > 0 && sim.winT <= 0 && sim.deathT <= 0) {   // a tape deck message
         // In over its first 0.6 s, out over its last 1.2 s. Timed from 2.6 s
@@ -437,36 +528,36 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         // starts at 0.
         const float len = sim.deckNote == sim.deckNoteShown ? sim.deckNoteLen : sim.deckNoteT;
         float a = clampf(fminf((len - sim.deckNoteT) / 0.6f, sim.deckNoteT / 1.2f), 0, 1);
-        textC(sim.deckNote, sw / 2, sh - hud(150), hud(16), fade({ 196, 168, 214, 230 }, a * 0.9f));
+        textC(sim.deckNote, sw / 2, fromBottom(150), hud(16), fade({ 196, 168, 214, 230 }, a * 0.9f));
     }
     if (sim.tapeFoundT > 0) {   // a tape was found
         float a = clampf(sim.tapeFoundT > 2.6f ? (3.2f - sim.tapeFoundT) / 0.6f : sim.tapeFoundT / 1.6f, 0, 1);
-        textC("TAPE RECOVERED", sw / 2, sh - hud(150), hud(22), fade({ 190, 178, 150, 255 }, a));
-        textC(sim.tapeLine, sw / 2, sh - hud(122), hud(15), fade({ 150, 140, 118, 230 }, a * 0.9f));
+        textC("TAPE RECOVERED", sw / 2, fromBottom(150), hud(22), fade({ 190, 178, 150, 255 }, a));
+        textC(sim.tapeLine, sw / 2, fromBottom(122), hud(15), fade({ 150, 140, 118, 230 }, a * 0.9f));
     }
     if (sim.revolverFoundT > 0) {   // the revolver was found, faded like the tape's banner
         float t = sim.revolverFoundT, a = clampf(t > 2.6f ? (Sim::REVOLVER_FOUND - t) / 0.6f : t / 1.6f, 0, 1);
-        textC("A REVOLVER", sw / 2, sh - hud(150), hud(22), fade({ 236, 196, 98, 255 }, a));
+        textC("A REVOLVER", sw / 2, fromBottom(150), hud(22), fade({ 236, 196, 98, 255 }, a));
         textC(in.touch ? "six rounds, loaded.  ITEM to put it away" : "six rounds, loaded.  1 to put it away  ·  5 to draw it",
-              sw / 2, sh - hud(122), hud(15), fade({ 190, 164, 104, 230 }, a * 0.9f));
+              sw / 2, fromBottom(122), hud(15), fade({ 190, 164, 104, 230 }, a * 0.9f));
     }
     if (sim.cigsFoundT > 0) {   // the casino's pack was found, faded like the revolver's banner
         float t = sim.cigsFoundT, a = clampf(t > 2.6f ? (Sim::CIGS_FOUND - t) / 0.6f : t / 1.6f, 0, 1);
-        textC("A GOLD PACK OF CIGARETTES", sw / 2, sh - hud(150), hud(22), fade({ 236, 196, 98, 255 }, a));
+        textC("A GOLD PACK OF CIGARETTES", sw / 2, fromBottom(150), hud(22), fade({ 236, 196, 98, 255 }, a));
         textC(in.touch ? "ten left.  tap to light one" : "ten left.  click to light one  ·  6 to take one out",
-              sw / 2, sh - hud(122), hud(15), fade({ 190, 164, 104, 230 }, a * 0.9f));
+              sw / 2, fromBottom(122), hud(15), fade({ 190, 164, 104, 230 }, a * 0.9f));
     }
     if (in.captureHint) textC("click to capture mouse", sw / 2, sh / 2 + hud(80), hud(20), { 200, 190, 150, 200 });
-    textR(fmt("%d", in.fps), sw - hud(14), hud(12), hud(16), { 190, 180, 140, 150 });
+    if (!in.touch) textR(fmt("%d", in.fps), sw - hud(14), hud(12), hud(16), { 190, 180, 140, 150 });
     // The flashlight hint until it is first used, then its state.
     if (sim.flashOn) everFlashed = true;
-    if (!everFlashed && elapsed > 9.0)
+    if (!in.touch && !everFlashed && elapsed > 9.0)   // on touch, in touchPack
         // Not an em dash: raylib's default font stops at Latin-1, and anything
         // past it draws as a "?". U+00B7 is inside the range.
-        textR("F · flashlight", sw - hud(16), sh - hud(28), hud(16), { 190, 180, 140, 160 });
-    else if (sim.flashOn)
-        textR("[ flashlight ]", sw - hud(16), sh - hud(26), hud(14), { 235, 225, 180, 120 });
-    {   // the sanity meter, always shown
+        textR("F · flashlight", sw - hud(16), fromBottom(28), hud(16), { 190, 180, 140, 160 });
+    else if (!in.touch && sim.flashOn)
+        textR("[ flashlight ]", sw - hud(16), fromBottom(26), hud(14), { 235, 225, 180, 120 });
+    if (!in.touch) {   // the sanity meter, always shown
         const int w = hud(90), x = sw - w - hud(16), y = sh - hud(60), th = hud(5);
         rect(x - hud(1), y - hud(1), w + hud(2), th + hud(2), { 0, 0, 0, 120 });
         // Cream, shading to red as it empties; it pulses near the end.
@@ -480,7 +571,7 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     if (sim.manilaCardT > 0 && sim.winT <= 0 && sim.deathT <= 0) {   // entered the Manila Room
         float a = clampf(sim.manilaCardT > 4.2f ? (5.0f - sim.manilaCardT) / 0.8f : sim.manilaCardT / 1.6f, 0, 1);
         textC("THE MANILA ROOM", sw / 2, sh / 2 - hud(150), hud(34), fade({ 226, 206, 158, 255 }, a));
-        textC("...the hum is quieter here.  someone left notes on the table  [E]", sw / 2, sh / 2 - hud(112), hud(16),
+        textC(fmt("...the hum is quieter here.  someone left notes on the table  [%s]", in.touch ? "USE" : "E"), sw / 2, sh / 2 - hud(112), hud(16),
               fade({ 190, 172, 132, 255 }, a * 0.9f));
     }
     if (sim.noteT > 0 && sim.winT <= 0 && sim.deathT <= 0) {   // a Manila Room note
@@ -521,22 +612,22 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     }
     if (sim.sanityWarnT > 0 && sim.winT <= 0 && sim.deathT <= 0) {   // a sanity warning
         float a = clampf(sim.sanityWarnT / 1.2f, 0, 1) * clampf((4.0f - sim.sanityWarnT) / 0.4f, 0, 1);
-        textC(sim.sanityLine, sw / 2, sh / 2 + hud(96), hud(19), fade({ 206, 176, 176, 255 }, a * 0.9f));
+        textC(sim.sanityLine, sw / 2, in.touch ? fromBottom(122) : sh / 2 + hud(96), hud(19), fade({ 206, 176, 176, 255 }, a * 0.9f));
     }
-    if (sim.flashOn || sim.battery < 0.99f) {   // the battery meter, once the flashlight has been used
+    if (!in.touch && (sim.flashOn || sim.battery < 0.99f)) {   // the battery meter, once the flashlight has been used
         const int w = hud(90), x = sw - w - hud(16), y = sh - hud(44), th = hud(5);   // a row below the sanity meter
         rect(x - hud(1), y - hud(1), w + hud(2), th + hud(2), { 0, 0, 0, 120 });
         Rgba bar = sim.battery < 0.15f ? Rgba{ 220, 90, 70, 190 } : Rgba{ 200, 190, 150, 150 };
         rect(x, y, (int)(w * sim.battery), th, bar);
         if (sim.flashOn && sim.battery < 0.15f) {
             float pulse = 0.5f + 0.5f * sinf((float)now * 5.0f);
-            textR("battery low", sw - hud(16), sh - hud(78), hud(13), fade({ 220, 120, 100, 220 }, pulse));
+            textR("battery low", sw - hud(16), fromBottom(78), hud(13), fade({ 220, 120, 100, 220 }, pulse));
         }
     }
-    {   // the inventory, bottom left; the selected weapon is lit
+    if (!in.touch) {   // the inventory, bottom left; the selected weapon is lit
         Rgba selc = { 235, 200, 130, 210 }, dimc = { 150, 138, 112, 110 };
-        if (sim.tapes > 0) text(fmt("tapes  ×%d", sim.tapes), hud(16), sh - hud(138), hud(16), { 172, 162, 190, 170 });
-        if (sim.keys > 0) text(fmt("keys  ×%d", sim.keys), hud(16), sh - hud(160), hud(16), { 214, 186, 110, 190 });
+        if (sim.tapes > 0) text(fmt("tapes  ×%d", sim.tapes), hud(16), fromBottom(138), hud(16), { 172, 162, 190, 170 });
+        if (sim.keys > 0) text(fmt("keys  ×%d", sim.keys), hud(16), fromBottom(160), hud(16), { 214, 186, 110, 190 });
         // These four lines are placed in unscaled pixels, as the Web build
         // always placed them.
         if (sim.coins > 0)
@@ -558,7 +649,7 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
             text(fmt("empty cans  ×%d  · %s", sim.emptyCans,
                      sim.weapon == WEAPON_HANDS ? (in.touch ? "LOAD sets one down" : "R sets one down")
                                                 : (in.touch ? "hands, then LOAD sets one down" : "1, then R sets one down")),
-                 hud(16), sh - hud(204), hud(16), { 176, 196, 214, 160 });
+                 hud(16), fromBottom(204), hud(16), { 176, 196, 214, 160 });
         if (sim.hasCigs)   // not listed until found; only lit in the casino
             // On touch, ITEM cycles to it (there is no 6), FIRE lights and drags, LOAD flicks the ash.
             // The lucky one is listed while it is still in the pack, and the luck while it holds.
@@ -570,7 +661,7 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
                  : fmt("%s  cigarettes  ×%d  · %s to light", in.touch ? "ITEM" : "6", sim.cigs, in.touch ? "FIRE" : "click")).c_str(),
                      sim.luckyLeft && sim.cigs > 0 ? "  · the lucky one is last" : "",
                      sim.charmed ? "  · lucky" : ""),
-                 hud(16), sh - hud(182), hud(16), sim.weapon == WEAPON_CIGS ? selc : dimc);
+                 hud(16), fromBottom(182), hud(16), sim.weapon == WEAPON_CIGS ? selc : dimc);
         raw(!sim.deck.carried
                 ? (sim.deck.playing ? "4  tape player  [running · left behind]"
                    : in.touch       ? "4  tape player  [left behind · USE]"
@@ -578,19 +669,19 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
             : sim.deck.playing ? fmt("4  tape player  [playing  %ds]", (int)sim.deck.t + 1)
             : sim.tapes > 0    ? "4  tape player  [tape ready]"
                                : "4  tape player  [no tape]",
-            hud(16), sh - hud(28), hud(16),
+            hud(16), fromBottom(28), hud(16),
             sim.weapon == WEAPON_DECK ? (sim.deck.playing ? Rgba{ 205, 150, 235, 220 } : selc) : dimc);
     }
     // The last level: for its first 14 s, say that its exits lead out.
     if (sim.wayOpen() && sim.levelT < 14.0f && sim.winT <= 0 && sim.deathT <= 0 && sim.escapeT <= 0) {
         float pl = (0.55f + 0.45f * sinf((float)now * 2.5f)) * clampf((14.0f - sim.levelT) / 2.0f, 0, 1);
-        textC("the last level  ·  its exits lead out", sw / 2, hud(70), hud(20), fade({ 120, 235, 145, 255 }, pl));
+        textC("the last level  ·  its exits lead out", sw / 2, fromTop(70), hud(20), fade({ 120, 235, 145, 255 }, pl));
     }
     // The state the level was in on arrival, for its first ARRIVE_SHOW s.
     if (const char *st = arrivalHint(sim.arrival);
         st && sim.arrivalT < Sim::ARRIVE_SHOW && sim.winT <= 0 && sim.deathT <= 0 && sim.escapeT <= 0) {
         float pl = (0.55f + 0.45f * sinf((float)now * 2.5f)) * clampf((Sim::ARRIVE_SHOW - sim.arrivalT) / 2.0f, 0, 1);
-        textC(st, sw / 2, hud(96), hud(18), fade({ 225, 120, 90, 255 }, pl));
+        textC(st, sw / 2, fromTop(96), hud(18), fade({ 225, 120, 90, 255 }, pl));
     }
     // No health bar. A hit flashes the screen edges red, and they stay red while
     // the player is wounded. When the red is gone, a hit is survivable again.
@@ -604,29 +695,29 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         box(HudDraw::GradientH, sw - e, 0, e, sh, r1, r0);
     }
     if (sim.stamina < 0.98f) {   // the sprint bar, bottom centre
-        const int w = hud(220), x = sw / 2 - w / 2, y = sh - hud(42), th = hud(6);
+        const int w = hud(220), x = sw / 2 - w / 2, y = fromBottom(42), th = hud(6);
         rect(x - hud(1), y - hud(1), w + hud(2), th + hud(2), { 0, 0, 0, 120 });
         rect(x, y, (int)(w * sim.stamina), th, sim.sprintExhausted ? Rgba{ 190, 100, 66, 180 } : Rgba{ 200, 180, 120, 160 });
         if (sim.sprintExhausted) text("catch your breath", x + hud(48), y + hud(11), hud(12), { 195, 156, 119, 180 });
     }
     if ((sim.headUnder || sim.breath < 0.995f) && sim.deathT <= 0) {   // breath, above the sprint bar
-        const int w = hud(220), x = sw / 2 - w / 2, y = sh - hud(60), th = hud(6);
+        const int w = hud(220), x = sw / 2 - w / 2, y = fromBottom(60), th = hud(6);
         const bool low = sim.breath < (sim.headUnder ? 0.25f : Sim::HOLD_QUIET);   // hiding, letting go from here is a gasp
         rect(x - hud(1), y - hud(1), w + hud(2), th + hud(2), { 0, 0, 0, 120 });
         rect(x, y, (int)(w * sim.breath), th, low ? Rgba{ 210, 90, 70, 200 } : Rgba{ 150, 200, 225, 170 });
         if (sim.headUnder && sim.breath <= 0) text("out of air · surface", x + hud(44), y - hud(16), hud(12), { 225, 120, 100, 210 });
     }
     if (sim.drainNear.grip > 0.08f && sim.deathT <= 0)   // a running drain has hold of the player (Sim::updateDrains)
-        textC("[ a drain is pulling you down · swim away from it ]", sw / 2, sh - hud(100), hud(14), { 150, 215, 230, 200 });
+        textC("[ a drain is pulling you down · swim away from it ]", sw / 2, fromBottom(100), hud(14), { 150, 215, 230, 200 });
     if (sim.level == 2 && sim.deathT <= 0) {   // the lurker (Sim::updateLurker)
         const Sim::Lurker &L = sim.lurk;
         const float dx = L.x - sim.px, dz = L.z - sim.pz;
         if (L.st == Sim::LState::Grab)
-            textC("it has you · tap SPACE (JUMP) to kick free", sw / 2, sh - hud(122), hud(15), { 230, 150, 130, 220 });
+            textC("it has you · tap SPACE (JUMP) to kick free", sw / 2, fromBottom(122), hud(15), { 230, 150, 130, 220 });
         else if (L.st == Sim::LState::Hunt && dx * dx + dz * dz < 14.0f * 14.0f)
-            textC("[ something is in the deep water · get out ]", sw / 2, sh - hud(122), hud(14), { 150, 215, 230, 200 });
+            textC("[ something is in the deep water · get out ]", sw / 2, fromBottom(122), hud(14), { 150, 215, 230, 200 });
         else if (L.st == Sim::LState::Wait && dx * dx + dz * dz < 14.0f * 14.0f)
-            textC("[ it cannot leave the deep water ]", sw / 2, sh - hud(122), hud(14), { 150, 215, 230, 160 });
+            textC("[ it cannot leave the deep water ]", sw / 2, fromBottom(122), hud(14), { 150, 215, 230, 160 });
     }
     // The hiding hint, one per state. It used to say "hold still" even when
     // there was no cover.
@@ -714,7 +805,7 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     // Above the breath bar when it shows, or the two overlap.
     const bool breathBar = (sim.headUnder || sim.breath < 0.995f) && sim.deathT <= 0;
     const bool cueNow = sim.breathCue() && !sim.holdingBreath && !sim.breathSpent;   // the one line that cannot wait
-    if (coverLine) textC(coverLine, sw / 2, sh - hud((breathBar ? 82 : 62) + (cueNow ? 6 : 0)), hud(cueNow ? 20 : 14), coverCol);
+    if (coverLine) textC(coverLine, sw / 2, fromBottom((breathBar ? 82.0f : 62.0f) + (cueNow ? 6 : 0)), hud(cueNow ? 20 : 14), coverCol);
     if (sim.exitNear) {   // an exit on the last level: walking through it escapes
         textC("walk through · leave the backrooms", sw / 2, sh / 2 + hud(46), hud(14), { 236, 248, 236, 235 });   // near white: the exit glows green behind it
     } else if (sim.phoneNear) {   // a ringing phone the use key would answer; it comes first in useWhatIsNear too
@@ -863,7 +954,7 @@ std::vector<HudDraw> hudDraws(const Sim &sim, const HudInput &in, bool &everFlas
     if (sim.swimming && !sim.inMenu)
         h.textC(in.touch ? "hold JUMP  stay up   ·   let go  dive"
                          : "hold SPACE  stay up   ·   let go  dive   ·   SHIFT  swim faster",
-                h.sw / 2, h.sh - h.hud(42), h.hud(16), { 174, 221, 214, 230 });
+                h.sw / 2, h.fromBottom(42), h.hud(16), { 174, 221, 214, 230 });
     if (sim.inMenu && sim.deathT > 0) h.deathCard(timeF);   // the death card, over the title screen
     else if (sim.inMenu) h.titleCard(timeF);              // over the drifting title camera
     else h.play(in.now, elapsed, everFlashed);

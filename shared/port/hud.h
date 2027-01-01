@@ -32,6 +32,16 @@ struct HudDraw {
     std::string text;
 };
 
+// The part of the window the touch buttons leave free, as fractions of it
+// (web/shell.html's measureRoom). Upright, the buttons fill the bottom and the
+// top right; sideways, both sides, and the middle is free from top to bottom.
+struct TouchRoom {
+    float top = 0;       // how far down the top buttons reach; 0 sideways
+    float bottom = 0;    // how far up the bottom ones do; 0 sideways
+    float width = 0.92f; // of the free middle
+    float left = 1;      // the left edge of the top buttons
+};
+
 // What the HUD needs that the sim does not hold.
 struct HudInput {
     int width, height;        // the window, pixels
@@ -42,6 +52,7 @@ struct HudInput {
     bool captureHint;         // the cursor is free and this is not a capture
     int fps;
     bool debug;               // the F3 overlay
+    TouchRoom room = {};
 };
 
 // Measures a line of text at a size, in pixels, as the font that draws it does.

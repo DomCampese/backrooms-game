@@ -318,6 +318,7 @@ void Game::syncLevelLook() {
 // Returns false when the run should end (headless screenshot captured).
 bool Game::tick() {
     webInputPoll();   // one snapshot of the touch controls for the whole frame
+    webShowControls(!sim.inMenu);
     float dt = fminf(GetFrameTime(), 0.05f);
     double now = GetTime();
     frame++;

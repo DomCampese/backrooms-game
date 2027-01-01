@@ -2,6 +2,7 @@
 #include "game.h"
 #include "core/layout.h"
 #include "port/ambience.h"
+#include "port/hud.h"
 #include "raymath.h"
 #include "sfx.h"
 struct EmbeddedAsset { const char *path; const unsigned char *data; size_t size; };
@@ -1763,6 +1764,58 @@ int main() {
         sim.ent=Entity{}; sim.ent.nextSpawn=1e9; sim.search=HunterSearch{};
     }
     printf("PASS searching, he cannot see behind him and looks the way the player was going\n");
+
+    // ---- on a phone, no line of play is under a button, and the ones that show
+    // together are clear of each other. The boxes are the buttons as
+    // web/shell.html lays them out on a 390 x 760 and an 800 x 370 screen.
+    {
+        struct Box { int x0,y0,x1,y1; };
+        struct Phone { int w,h; TouchRoom room; std::vector<Box> buttons; };
+        const Phone phones[2]={
+            { 390,737,{121/737.0f,248/737.0f,.92f,206/378.0f},
+              {{18,489,72,542},{80,489,134,542},{18,559,158,699},{295,617,373,695},{229,633,286,691},{315,555,369,608},{237,571,290,625},
+               {175,641,229,695},{323,16,373,66},{268,16,317,66},{212,16,262,66},{323,72,373,121},{268,72,317,121}} },
+            { 739,342,{0,0,1.92f*170/739,580/739.0f},
+              {{-11,76,47,134},{56,76,113,134},{-11,151,139,301},{668,213,752,297},{597,231,659,293},{690,147,747,204},{606,165,664,222},
+               {540,240,597,297},{699,17,752,70},{639,17,692,70},{580,17,633,70},{699,77,752,130},{639,77,692,130}} } };
+        auto hit=[](const Box &a,const Box &b){ return a.x0<b.x1 && b.x0<a.x1 && a.y0<b.y1 && b.y0<a.y1; };
+        sim.applyLevel(0,GetTime()); sim.beginDescent(0);
+        sim.inMenu=false; sim.deathT=sim.winT=sim.escapeT=0; sim.runStart=-100; sim.levelT=100;
+        int lines=0;
+        for (const Phone &ph : phones) for (int st=0; st<10; ++st) {
+            sim.hidden=false; sim.ent.st=EState::Hidden; sim.entDist=1e9f; sim.breath=1; sim.stamina=1; sim.health=1;
+            sim.sanityWarnT=sim.deckNoteT=sim.tapeFoundT=sim.closeCallT=0; sim.packFoundT=0; sim.parrot={}; sim.phone={};
+            sim.coins=3; sim.hasRevolver=true; sim.ammo=0; sim.keys=1; sim.tapes=2; sim.hasCigs=true; sim.emptyCans=1; sim.weapon=WEAPON_HANDS;
+            sim.battery=0.1f; sim.flashOn=true; sim.doorReach={}; sim.crouchCur=0;
+            if (st==1) { sim.hidden=true; sim.ent.st=EState::Chase; sim.entDist=3; sim.stamina=.5f; }      // hold your breath
+            if (st==2) { sim.hidden=true; sim.ent.st=EState::Chase; sim.entDist=3; sim.breath=.5f; sim.stamina=.5f; }
+            if (st==3) { sim.doorReach.ok=true; sim.doorReach.locked=true; sim.crouchCur=1; sim.breath=.5f; }
+            if (st==4) { sim.parrot.st=Sim::PState::Call; sim.phone.falseT=1; sim.crouchCur=1; }
+            if (st==5) { sim.tapeFoundT=2; sim.tapeLine="a tape line about as long as they get in the game"; }
+            if (st==6) { sim.deckNoteT=2; sim.deckNote=sim.deckNoteShown="the tape runs out"; sim.deckNoteLen=5; }
+            if (st==7) { sim.ent.st=EState::Stalk; sim.ent.sus=1; sim.hidden=true; }
+            if (st==8) { sim.packFoundT=1; sim.packLine="your pack is back"; sim.sanityWarnT=2; sim.sanityLine="the walls are breathing, in and out"; }
+            if (st==9) { sim.closeCallT=2; sim.trapHeldT=1; sim.stamina=.5f; } else sim.trapHeldT=0;
+            HudInput in{}; in.width=ph.w; in.height=ph.h; in.now=5; in.touch=true; in.room=ph.room; in.cardAlpha=1;
+            bool flashed=true;
+            std::vector<Box> seen;
+            for (const HudDraw &d : hudDraws(sim,in,flashed,MeasureText)) {
+                if (d.kind!=HudDraw::Text || d.col.r+d.col.g+d.col.b==0) continue;   // each line's shadow is drawn first
+                const Box b{ d.x,d.y,d.x+MeasureText(d.text.c_str(),d.h),d.y+d.h };
+                ++lines;
+                bool bad=b.x0<0 || b.y0<0 || b.x1>ph.w || b.y1>ph.h;
+                for (const Box &q : ph.buttons) bad|=hit(b,q);
+                for (const Box &q : seen) bad|=hit(b,q);
+                if (bad) printf("  %dx%d state %d: \"%s\" at %d,%d-%d,%d, %d px\n",ph.w,ph.h,st,d.text.c_str(),b.x0,b.y0,b.x1,b.y1,d.h);
+                CHECK(!bad || getenv("BACKROOMS_HUD_LIST"));
+                seen.push_back(b);
+            }
+        }
+        CHECK(lines>200);
+        sim.doorReach={}; sim.trapHeldT=0; sim.hidden=false; sim.closeCallT=sim.sanityWarnT=sim.deckNoteT=sim.tapeFoundT=sim.packFoundT=0;
+        sim.parrot={}; sim.phone={}; sim.ent=Entity{}; sim.ent.nextSpawn=1e9; sim.stamina=sim.breath=sim.battery=1; sim.flashOn=false; sim.emptyCans=0; sim.hasCigs=false; sim.crouchCur=0;
+    }
+    printf("PASS on a phone, no line of the HUD is under a button or on another line\n");
 
     // ---- stalking, he walks toward the player only while they look away.
     // Watched (inside STALK_WATCH_COS, line of sight) he stands still; with
