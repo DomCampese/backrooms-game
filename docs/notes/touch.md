@@ -33,6 +33,22 @@ from the window.
 Below about 330 px there isn't room for every button at 40 px, so the check asks
 for that size only on real devices.
 
+## The HUD around the buttons
+
+The page tells the game which part of the picture the buttons leave free
+(`measureRoom()` in the shell, `TouchRoom` in `shared/port/hud.h`). On a phone
+the HUD puts the meters and items in the top left, stacks notices under them,
+and sets the cover line and bars just above the lower buttons. Place a new line
+with `fromTop` or `fromBottom` in `hud.cpp`, not with `sh - hud(...)`, or it will
+end up under someone's thumb. The regression harness fails if a line of play
+touches a button or another line.
+
+raylib's font can't be drawn smaller than 10 px. Shrinking a long line past that
+does nothing, so on a phone it breaks in two.
+
+The buttons are hidden on the title and death cards, and a tap there counts as
+open screen.
+
 ## How the controls behave
 
 - The movement stick appears wherever your thumb lands. Pushing well past its

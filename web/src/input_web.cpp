@@ -45,6 +45,7 @@ struct TouchFrame {
     float    wheel;     // weapon cycle steps
     uint32_t startGesture;  // taps on open screen + pushes of the stick (edges)
     uint32_t gotoLevel;     // dev panel: level + 1, or 0 for none (an edge)
+    float    roomTop, roomBottom, roomWidth, roomLeft;   // TouchRoom (port/hud.h)
 };
 TouchFrame g{};
 
@@ -95,6 +96,7 @@ void webInputPoll() {
         // this sandbox's 4 fps frames still has to be seen exactly once.
         HEAPU32[p + 8] = t.startGesture; t.startGesture = 0;
         HEAPU32[p + 9] = t.gotoLevel | 0; t.gotoLevel = 0;
+        for (var i = 0; i < 4; i++) HEAPF32[p + 10 + i] = t.room[i];
     }, &g);
 
     if (!touchOn()) { setAimLatch(false); return; }
@@ -194,6 +196,18 @@ bool inTouchActive() { return touchOn(); }
 // instant its read-it-first hold expires, which is the one thing that hold is
 // for. A finger already down when the card appears has to lift and act again.
 bool webStartGesture() { return touchOn() && g.startGesture != 0; }
+
+TouchRoom webTouchRoom() {
+    if (!touchOn()) return {};
+    return { g.roomTop, g.roomBottom, g.roomWidth, g.roomLeft };
+}
+
+void webShowControls(bool on) {
+    static int shown = -1;
+    if (shown == (int)on) return;
+    shown = on;
+    EM_ASM({ if (Module.__touch && Module.__touch.showControls) Module.__touch.showControls($0 != 0); }, on ? 1 : 0);
+}
 
 int webGotoLevel() { return touchOn() && g.gotoLevel ? (int)g.gotoLevel - 1 : -1; }
 

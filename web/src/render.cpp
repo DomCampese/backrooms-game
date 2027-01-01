@@ -283,6 +283,7 @@ void Game::renderUI(double now) {
     in.replaying = camcorder.replaying();
     in.cardAlpha = camcorder.cardAlpha();
     in.touch = inTouchActive();
+    in.room = webTouchRoom();
     in.captureHint = !inCursorHidden() && !shotPath;
     in.fps = GetFPS();
     in.debug = debugHud;

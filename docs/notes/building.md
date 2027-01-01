@@ -46,6 +46,9 @@ on every push to `main`. Code specific to the browser sits behind
   player leaves has to happen during play.
 - **It needs WebGL 2**, because the world shader uses `dFdx` and `texelFetch`.
   raylib's Makefile defaults to an older version, so the script sets it.
+- **You can try the web build before it ships.** Install the emsdk version named
+  in `.github/workflows/pages.yml`, run `tools/web-build.sh`, and serve
+  `web/dist`. It takes about a minute, and `?touch=1` shows the phone controls.
 - **The splash is the icon.** `#hall` in `web/shell.html` repeats the shapes of
   `web/icon.svg`, so change both together. The grin fills in with `--p`, which is
   how much of the game has loaded.
