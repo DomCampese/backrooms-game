@@ -46,6 +46,7 @@ struct TouchFrame {
     uint32_t startGesture;  // taps on open screen + pushes of the stick (edges)
     uint32_t gotoLevel;     // dev panel: level + 1, or 0 for none (an edge)
     float    roomTop, roomBottom, roomWidth, roomLeft;   // TouchRoom (port/hud.h)
+    float    tapX, tapY;    // a tap on open screen, as a share of the picture; -1 for none (an edge)
 };
 TouchFrame g{};
 
@@ -97,6 +98,9 @@ void webInputPoll() {
         HEAPU32[p + 8] = t.startGesture; t.startGesture = 0;
         HEAPU32[p + 9] = t.gotoLevel | 0; t.gotoLevel = 0;
         for (var i = 0; i < 4; i++) HEAPF32[p + 10 + i] = t.room[i];
+        HEAPF32[p + 14] = t.tap ? t.tap[0] : -1;
+        HEAPF32[p + 15] = t.tap ? t.tap[1] : -1;
+        t.tap = null;
     }, &g);
 
     if (!touchOn()) { setAimLatch(false); return; }
@@ -200,6 +204,12 @@ bool webStartGesture() { return touchOn() && g.startGesture != 0; }
 TouchRoom webTouchRoom() {
     if (!touchOn()) return {};
     return { g.roomTop, g.roomBottom, g.roomWidth, g.roomLeft };
+}
+
+bool webTap(float *x, float *y) {
+    if (!touchOn() || g.tapX < 0) return false;
+    *x = g.tapX; *y = g.tapY;
+    return true;
 }
 
 void webShowControls(bool on) {

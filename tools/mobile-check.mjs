@@ -248,6 +248,22 @@ for (const size of SIZES) {
   if (room.bad.length) note(size, `the HUD is told it can write under ${room.bad.join(', ')}`);
   if (!room.hidden || !room.shown) note(size, 'the buttons do not hide on the title and come back');
 
+  // ---- a tap tells the game where it was, and a look drag does not ---------
+  const tap = await page.evaluate(() => {
+    const layer = document.getElementById('touch'), t = Module.__touch;
+    const c = document.getElementById('canvas').getBoundingClientRect();
+    const x = c.left + c.width * .2, y = c.top + c.height * .13;
+    const go = (type, dx) => layer.dispatchEvent(new PointerEvent(type, {
+      pointerId: 700, clientX: x + dx, clientY: y, bubbles: true, cancelable: true }));
+    t.tap = null; go('pointerdown', 0); go('pointermove', 60); go('pointerup', 60);
+    const drag = t.tap;
+    go('pointerdown', 0); go('pointerup', 0);
+    const at = t.tap; t.tap = null;
+    return { drag, at };
+  });
+  if (tap.drag || !tap.at || Math.abs(tap.at[0] - .2) > .01 || Math.abs(tap.at[1] - .13) > .01)
+    note(size, 'a tap on an item slot does not reach the game');
+
   // ---- three taps on REC open the dev panel, and its buttons pick a level --
   // Two taps, or three slow ones, must not: a player tapping the corner by
   // accident should never see it. A level button sets touch.gotoLevel to the

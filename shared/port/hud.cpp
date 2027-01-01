@@ -1,4 +1,5 @@
 #include "hud.h"
+#include "hud_icons.h"
 #include "levels.h"
 #include <algorithm>
 #include <cmath>
@@ -46,6 +47,16 @@ const char *arrivalHint(Sim::Arrival a) {
     default: return nullptr;
     }
 }
+
+struct ItemSlot {
+    Icon icon;
+    const char *name;
+    char key;            // on a keyboard; 0 for a thing you never hold
+    int pick;            // what a tap does: a WEAPON_, SLOT_WATER or SLOT_NONE
+    std::string count;
+    bool have;           // false draws it dim
+    int x = 0, y = 0, size = 0;
+};
 
 struct Hud {
     const Sim &sim;
@@ -152,6 +163,22 @@ struct Hud {
     void titleCard(float timeF);
     void play(double now, double elapsed, bool &everFlashed);
     void touchPack(double now, double elapsed, bool everFlashed);
+
+    // The item slots: a row at the bottom left, or on touch the top left corner
+    // under the meters, where a tap picks one (hudSlotAt). Their place must not
+    // move with what you hold, or a tap would land on a neighbour.
+    std::vector<ItemSlot> slots() const;
+    std::string heldHint() const;
+    void drawSlots(double now);
+    bool sideways() const { return in.room.bottom <= 0; }
+    int slotLeft() const { return hud(in.touch ? 12 : 16); }
+    int packRight() const { return (int)(in.room.left * sw) - hud(8); }
+    int meterRow() const { return legible(hud(15)) + hud(5); }
+    int slotTop() const { return hud(36) + meterRow() * (sideways() ? 1 : 2); }
+    // Sideways one row has to clear DUCK; upright, four fit beside THROW.
+    int slotSize() const {
+        return !in.touch ? hud(52) : sideways() ? hud(58) : std::min(hud(60), (packRight() - slotLeft() - 3 * hud(4)) / 4);
+    }
 };
 
 void Hud::deathCard(float timeF) {
@@ -248,10 +275,122 @@ void Hud::titleCard(float timeF) {
     line(fmt("Find the way on through %d levels. The last one leads out.", NLEVELS), sh - hud(narrow ? 36 : 49), 16, muted);
 }
 
+// Everything you can carry, in the order of its keys. What you can take in your
+// hand is always listed, so the row teaches what there is to find; the gun, the
+// cigarettes, keys and cans join it once you have one.
+std::vector<ItemSlot> Hud::slots() const {
+    std::vector<ItemSlot> v;
+    const bool coins = sim.coins > 0;
+    v.push_back({ coins ? Icon::Coin : Icon::Hand, coins ? "coins" : "hands", '1', WEAPON_HANDS,
+                  coins ? fmt("%d", sim.coins) : "", true });
+    v.push_back({ Icon::Flare, "flares", '2', WEAPON_FLARE, fmt("%d", sim.flares), sim.flares > 0 });
+    v.push_back({ Icon::Water, "water", '3', SLOT_WATER, fmt("%d", sim.almond), sim.almond > 0 });
+    v.push_back({ Icon::Deck, sim.deck.carried ? "tapes" : "left", '4', WEAPON_DECK,
+                  sim.deck.playing ? fmt("%ds", (int)sim.deck.t + 1) : fmt("%d", sim.tapes),
+                  sim.deck.carried && (sim.tapes > 0 || sim.deck.playing) });
+    if (sim.hasRevolver)
+        v.push_back({ Icon::Revolver, "gun", '5', WEAPON_REVOLVER, fmt("%d", sim.ammo), sim.ammo > 0 });
+    if (sim.hasCigs)   // the luck shows for as long as it holds
+        v.push_back({ Icon::Cigs, sim.charmed ? "lucky" : "cigs", '6', WEAPON_CIGS, fmt("%d", sim.cigs),
+                      sim.level == CASINO && (sim.cigs > 0 || sim.smoke.burnT > 0) });
+    if (sim.keys > 0) v.push_back({ Icon::Key, "keys", 0, SLOT_NONE, fmt("%d", sim.keys), true });
+    if (sim.emptyCans > 0) v.push_back({ Icon::Can, "cans", 0, WEAPON_HANDS, fmt("%d", sim.emptyCans), true });
+
+    const int s = slotSize(), gap = hud(4), x0 = slotLeft(), right = in.touch ? packRight() : sw;
+    int x = x0, y = in.touch ? slotTop() : sh - hud(12) - s;   // low enough to pass under the breath prompt
+    for (ItemSlot &i : v) {
+        if (x > x0 && x + s > right) { x = x0; y += s + gap; }
+        i.x = x; i.y = y; i.size = s;
+        x += s + gap;
+    }
+    return v;
+}
+
+// What the item in your hand does, and with which button.
+std::string Hud::heldHint() const {
+    const char *fire = in.touch ? "FIRE" : "click", *load = in.touch ? "LOAD" : "R", *use = in.touch ? "USE" : "E";
+    if (sim.almond > 0 && sim.drinkT <= 0 && sim.weapon != WEAPON_REVOLVER && (sim.bleeding() || sim.sanity < 0.35f))
+        return in.touch ? "tap the water to drink it" : "3 drinks the water";
+    switch (sim.weapon) {
+    case WEAPON_HANDS: {
+        std::string t = sim.coins > 0 ? fmt("%s tosses a coin", fire) : "";
+        if (sim.emptyCans > 0) t += fmt("%s%s sets down a can", t.empty() ? "" : " · ", load);
+        return t.empty() && sim.hasCigs && sim.level != CASINO ? "the cigarettes only light in the casino" : t;
+    }
+    case WEAPON_FLARE: return sim.flares > 0 ? fmt("%s throws a flare", fire) : "no flares left";
+    case WEAPON_DECK:
+        if (!sim.deck.carried) return fmt("you left the tape player · %s picks it up", use);
+        return sim.deck.playing ? fmt("%s throws it, still playing", fire)
+             : sim.tapes > 0    ? fmt("%s plays a tape", fire) : "the tape player needs a tape";
+    case WEAPON_REVOLVER:
+        return sim.reloadT > 0 ? "reloading" : sim.ammo == 0 ? fmt("empty · %s reloads", load)
+             : in.touch ? "FIRE shoots · AIM aims" : "click shoots · hold right click to aim";
+    case WEAPON_CIGS:
+        return (sim.smoke.burnT > 0 ? fmt("%s takes a drag · %s taps the ash", fire, load)
+                : sim.cigs <= 0 ? std::string("none left")
+                : sim.smoke.buttT > 0 ? fmt("%s lights the next from the butt", fire) : fmt("%s lights one", fire))
+             + (sim.luckyLeft && sim.cigs > 0 ? " · lucky one last" : "");
+    }
+    return "";
+}
+
+// One box an item: its picture, its name, how many, and its key on a keyboard.
+// The one in your hand is lit.
+void Hud::drawSlots(double now) {
+    const bool thirsty = sim.almond > 0 && (sim.bleeding() || sim.sanity < 0.35f);
+    const float pulse = 0.5f + 0.5f * sinf((float)now * 4.2f);
+    const Rgba paper = { 226, 218, 194, 235 }, lit = { 250, 214, 130, 255 };
+    int bottom = 0, rightmost = 0;
+    for (const ItemSlot &i : slots()) {
+        const int s = i.size;
+        const bool held = i.key && i.pick == sim.weapon, call = i.pick == SLOT_WATER && thirsty;
+        rect(i.x, i.y, s, s, held ? Rgba{ 74, 58, 26, 205 } : Rgba{ 10, 10, 9, 150 });
+        const Rgba edge = held ? lit : call ? Rgba{ 120, 180, 240, (unsigned char)(90 + 160 * pulse) } : Rgba{ 150, 142, 118, 70 };
+        for (int k = 0; k < (held || call ? 2 : 1); ++k) box(HudDraw::RectLines, i.x + k, i.y + k, s - 2 * k, s - 2 * k, edge);
+
+        const int namePx = std::max(10, hud(11)), art = s - namePx - hud(9);
+        const int ax = i.x + (s - art) / 2, ay = i.y + hud(4);
+        const char *const *rows = iconRows(i.icon);
+        for (int r = 0; r < 16; ++r)
+            for (int c = 0; c < 16;) {   // a run of one colour is one rectangle
+                int e = c + 1;
+                while (e < 16 && rows[r][e] == rows[r][c]) ++e;
+                if (rows[r][c] != '.') {
+                    Rgba col = iconColour(rows[r][c]);
+                    if (!i.have) col.a = 70;
+                    const int x0 = ax + c * art / 16, y0 = ay + r * art / 16;
+                    rect(x0, y0, ax + e * art / 16 - x0, ay + (r + 1) * art / 16 - y0, col);
+                }
+                c = e;
+            }
+        const Rgba ink = held ? lit : i.have ? paper : fade(paper, 0.5f);
+        const int np = fitSize(i.name, namePx, s - 4), cp = std::max(10, hud(in.touch ? 13 : 15));
+        text(i.name, i.x + (s - measure(i.name, np)) / 2, i.y + s - np - 1, np, ink);
+        if (!i.count.empty()) text(i.count, i.x + s - measure(i.count.c_str(), cp) - 3, i.y + 3, cp, ink);
+        if (i.key && !in.touch) text(std::string(1, i.key), i.x + 4, i.y + 3, std::max(10, hud(11)), fade(paper, 0.6f));
+        bottom = std::max(bottom, i.y + s);
+        rightmost = std::max(rightmost, i.x + s);
+    }
+    const std::string hint = heldHint();
+    if (!in.touch) {
+        if (!hint.empty()) text(hint, slotLeft(), slots()[0].y - hud(24), fitSize(hint, hud(16), sw * 3 / 10), lit);
+        return;
+    }
+    const int px = TOUCH_TEXT + 1;
+    if (sideways()) {   // the buttons start under the row, so it goes beside it
+        if (!hint.empty()) text(hint, rightmost + hud(12), bottom - px - hud(4), fitSize(hint, px, packRight() - rightmost - hud(12)), lit);
+        packBottom = bottom;
+    } else {
+        const int y = std::max(bottom, (int)(in.room.top * sh)) + hud(7);
+        if (!hint.empty()) text(hint, slotLeft(), y, fitSize(hint, px, sw - 2 * slotLeft()), lit);
+        packBottom = y + px;
+    }
+}
+
 // The meters and the items on a phone: along the top left, under the REC mark,
 // the one corner with no buttons. Only what there is to say, and no key names.
 void Hud::touchPack(double now, double elapsed, bool everFlashed) {
-    const int x0 = hud(16), px = legible(hud(15)), rowH = px + hud(5), right = (int)(in.room.left * sw) - hud(8);
+    const int x0 = slotLeft(), px = legible(hud(15)), rowH = meterRow(), right = packRight();
     int x = x0, y = hud(36);
     auto put = [&](const std::string &t, Rgba c) {
         const int w = measure(t.c_str(), px);
@@ -276,25 +415,7 @@ void Hud::touchPack(double now, double elapsed, bool everFlashed) {
         meter("lamp", sim.battery, sim.battery < 0.15f ? Rgba{ 220, 90, 70, (unsigned char)(120 + 100 * pulse) }
                                                         : Rgba{ 235, 225, 180, (unsigned char)(sim.flashOn ? 210 : 120) });
     else if (!everFlashed && elapsed > 9.0) put("LAMP · flashlight", { 190, 180, 140, 190 });
-    x = x0; y += rowH;
-
-    const Rgba lit = { 235, 200, 130, 230 }, dim = { 206, 198, 172, 215 };
-    auto held = [&](int w) { return sim.weapon == w ? lit : dim; };
-    if (sim.hasRevolver)
-        put(sim.reloadT > 0 ? std::string("reloading")
-                            : fmt("revolver %d/%d%s", sim.ammo, Sim::MAXAMMO, sim.ammo == 0 ? " · LOAD" : ""), held(WEAPON_REVOLVER));
-    if (sim.flares > 0) put(fmt("flares ×%d", sim.flares), held(WEAPON_FLARE));
-    if (sim.almond > 0) put(fmt("water ×%d", sim.almond), { 160, 198, 238, 220 });
-    put(!sim.deck.carried ? (sim.deck.playing ? "tape player · running" : "tape player · left behind")
-        : sim.deck.playing ? fmt("tape %ds", (int)sim.deck.t + 1)
-        : sim.tapes > 0    ? fmt("tapes ×%d", sim.tapes) : std::string("no tape"),
-        held(WEAPON_DECK));
-    if (sim.hasCigs) put(fmt("cigarettes ×%d%s", sim.cigs, sim.charmed ? " · lucky" : ""), held(WEAPON_CIGS));
-    if (sim.keys > 0) put(fmt("keys ×%d", sim.keys), { 214, 186, 110, 200 });
-    const bool empty = sim.weapon == WEAPON_HANDS;
-    if (sim.coins > 0) put(fmt("doubloons ×%d%s", sim.coins, empty ? " · FIRE" : ""), empty ? lit : Rgba{ 214, 178, 92, 180 });
-    if (sim.emptyCans > 0) put(fmt("cans ×%d%s", sim.emptyCans, empty ? " · LOAD" : ""), empty ? lit : Rgba{ 176, 196, 214, 180 });
-    packBottom = y + rowH;
+    drawSlots(now);
 }
 
 void Hud::play(double now, double elapsed, bool &everFlashed) {
@@ -624,54 +745,7 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
             textR("battery low", sw - hud(16), fromBottom(78), hud(13), fade({ 220, 120, 100, 220 }, pulse));
         }
     }
-    if (!in.touch) {   // the inventory, bottom left; the selected weapon is lit
-        Rgba selc = { 235, 200, 130, 210 }, dimc = { 150, 138, 112, 110 };
-        if (sim.tapes > 0) text(fmt("tapes  ×%d", sim.tapes), hud(16), fromBottom(138), hud(16), { 172, 162, 190, 170 });
-        if (sim.keys > 0) text(fmt("keys  ×%d", sim.keys), hud(16), fromBottom(160), hud(16), { 214, 186, 110, 190 });
-        // These four lines are placed in unscaled pixels, as the Web build
-        // always placed them.
-        if (sim.coins > 0)
-            // With empty hands (1) the fire button tosses one (Sim::tossCoin).
-            raw(fmt("doubloons  ×%d%s", sim.coins,
-                    sim.weapon == WEAPON_HANDS ? (in.touch ? "  · FIRE tosses one" : "  · click tosses one") : ""),
-                16, sh - 116, 16,
-                Rgba{ 214, 178, 92, 170 });
-        raw(fmt("3  almond water  ×%d", sim.almond), 16, sh - 94, 16,
-            sim.almond > 0 ? Rgba{ 150, 190, 235, 170 } : dimc);
-        if (sim.hasRevolver)   // not listed until found
-            raw(sim.reloadT > 0 ? std::string("5  revolver  [reloading]")
-                                : fmt("5  revolver  %d/%d%s  · %s", sim.ammo, Sim::MAXAMMO,
-                                      sim.ammo == 0 ? (in.touch ? "  · LOAD" : "  · R") : "",
-                                      in.touch ? "tap AIM" : "hold RMB aim"),
-                16, sh - 50, 16, sim.weapon == WEAPON_REVOLVER ? selc : dimc);
-        raw(fmt("2  flare  ×%d", sim.flares), 16, sh - 72, 16, sim.weapon == WEAPON_FLARE ? selc : dimc);
-        if (sim.emptyCans > 0)   // empty cans (cans.cpp): the reload input sets one down with empty hands
-            text(fmt("empty cans  ×%d  · %s", sim.emptyCans,
-                     sim.weapon == WEAPON_HANDS ? (in.touch ? "LOAD sets one down" : "R sets one down")
-                                                : (in.touch ? "hands, then LOAD sets one down" : "1, then R sets one down")),
-                 hud(16), fromBottom(204), hud(16), { 176, 196, 214, 160 });
-        if (sim.hasCigs)   // not listed until found; only lit in the casino
-            // On touch, ITEM cycles to it (there is no 6), FIRE lights and drags, LOAD flicks the ash.
-            // The lucky one is listed while it is still in the pack, and the luck while it holds.
-            text(fmt("%s%s%s", (sim.level != CASINO ? fmt("%s  cigarettes  ×%d  · casino only", in.touch ? "ITEM" : "6", sim.cigs)
-                 : sim.smoke.burnT > 0 ? fmt("%s  cigarettes  ×%d  · lit  · %s a drag  · %s taps the ash",
-                                             in.touch ? "ITEM" : "6", sim.cigs, in.touch ? "FIRE" : "click", in.touch ? "LOAD" : "R")
-                 : sim.smoke.buttT > 0 && sim.cigs > 0
-                     ? fmt("%s  cigarettes  ×%d  · %s lights the next from the butt", in.touch ? "ITEM" : "6", sim.cigs, in.touch ? "FIRE" : "click")
-                 : fmt("%s  cigarettes  ×%d  · %s to light", in.touch ? "ITEM" : "6", sim.cigs, in.touch ? "FIRE" : "click")).c_str(),
-                     sim.luckyLeft && sim.cigs > 0 ? "  · the lucky one is last" : "",
-                     sim.charmed ? "  · lucky" : ""),
-                 hud(16), fromBottom(182), hud(16), sim.weapon == WEAPON_CIGS ? selc : dimc);
-        raw(!sim.deck.carried
-                ? (sim.deck.playing ? "4  tape player  [running · left behind]"
-                   : in.touch       ? "4  tape player  [left behind · USE]"
-                                    : "4  tape player  [left behind · E]")
-            : sim.deck.playing ? fmt("4  tape player  [playing  %ds]", (int)sim.deck.t + 1)
-            : sim.tapes > 0    ? "4  tape player  [tape ready]"
-                               : "4  tape player  [no tape]",
-            hud(16), fromBottom(28), hud(16),
-            sim.weapon == WEAPON_DECK ? (sim.deck.playing ? Rgba{ 205, 150, 235, 220 } : selc) : dimc);
-    }
+    if (!in.touch) drawSlots(now);
     // The last level: for its first 14 s, say that its exits lead out.
     if (sim.wayOpen() && sim.levelT < 14.0f && sim.winT <= 0 && sim.deathT <= 0 && sim.escapeT <= 0) {
         float pl = (0.55f + 0.45f * sinf((float)now * 2.5f)) * clampf((14.0f - sim.levelT) / 2.0f, 0, 1);
@@ -805,7 +879,7 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
     // Above the breath bar when it shows, or the two overlap.
     const bool breathBar = (sim.headUnder || sim.breath < 0.995f) && sim.deathT <= 0;
     const bool cueNow = sim.breathCue() && !sim.holdingBreath && !sim.breathSpent;   // the one line that cannot wait
-    if (coverLine) textC(coverLine, sw / 2, fromBottom((breathBar ? 82.0f : 62.0f) + (cueNow ? 6 : 0)), hud(cueNow ? 20 : 14), coverCol);
+    if (coverLine) textC(coverLine, sw / 2, fromBottom((breathBar || (cueNow && !in.touch) ? 82.0f : 62.0f) + (cueNow ? 6 : 0)), hud(cueNow ? 20 : 14), coverCol);
     if (sim.exitNear) {   // an exit on the last level: walking through it escapes
         textC("walk through · leave the backrooms", sw / 2, sh / 2 + hud(46), hud(14), { 236, 248, 236, 235 });   // near white: the exit glows green behind it
     } else if (sim.phoneNear) {   // a ringing phone the use key would answer; it comes first in useWhatIsNear too
@@ -946,6 +1020,15 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
 }
 
 }  // namespace
+
+int hudSlotAt(const Sim &sim, const HudInput &in, int x, int y, const HudMeasure &measure) {
+    if (!in.touch || sim.inMenu) return SLOT_NONE;
+    Hud h{ sim, in, measure, {}, in.width, in.height };
+    const int near = h.hud(2);   // half the gap, so there is no dead strip between two
+    for (const ItemSlot &i : h.slots())
+        if (x >= i.x - near && x < i.x + i.size + near && y >= i.y - near && y < i.y + i.size + near) return i.pick;
+    return SLOT_NONE;
+}
 
 std::vector<HudDraw> hudDraws(const Sim &sim, const HudInput &in, bool &everFlashed, const HudMeasure &measure) {
     Hud h{ sim, in, measure, {}, in.width, in.height };

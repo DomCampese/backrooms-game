@@ -42,6 +42,8 @@ int     webGotoLevel();
 
 // The part of the window the touch buttons leave free, for the HUD.
 TouchRoom webTouchRoom();
+// Where open screen was tapped since the last frame, as shares of the picture.
+bool    webTap(float *x, float *y);
 // Shows the touch buttons, or hides them on the title and death cards. Hidden
 // ones take no taps, so a tap there counts as open screen.
 void    webShowControls(bool on);
@@ -50,6 +52,7 @@ void    webShowControls(bool on);
 
 inline void    webInputPoll() {}
 inline TouchRoom webTouchRoom() { return {}; }
+inline bool    webTap(float *, float *) { return false; }
 inline void    webShowControls(bool) {}
 inline float   webMoveScale() { return 1.0f; }
 inline void    webReleaseAim() {}

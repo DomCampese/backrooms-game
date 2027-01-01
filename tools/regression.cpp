@@ -1781,7 +1781,7 @@ int main() {
         auto hit=[](const Box &a,const Box &b){ return a.x0<b.x1 && b.x0<a.x1 && a.y0<b.y1 && b.y0<a.y1; };
         sim.applyLevel(0,GetTime()); sim.beginDescent(0);
         sim.inMenu=false; sim.deathT=sim.winT=sim.escapeT=0; sim.runStart=-100; sim.levelT=100;
-        int lines=0;
+        int lines=0, picked=0;
         for (const Phone &ph : phones) for (int st=0; st<10; ++st) {
             sim.hidden=false; sim.ent.st=EState::Hidden; sim.entDist=1e9f; sim.breath=1; sim.stamina=1; sim.health=1;
             sim.sanityWarnT=sim.deckNoteT=sim.tapeFoundT=sim.closeCallT=0; sim.packFoundT=0; sim.parrot={}; sim.phone={};
@@ -1800,6 +1800,16 @@ int main() {
             bool flashed=true;
             std::vector<Box> seen;
             for (const HudDraw &d : hudDraws(sim,in,flashed,MeasureText)) {
+                // The item slots are the only outlined boxes. None is under a
+                // button, and a tap in the middle of one picks something.
+                if (d.kind==HudDraw::RectLines && d.w==d.h) {
+                    for (const Box &q : ph.buttons) {
+                        if (hit({ d.x,d.y,d.x+d.w,d.y+d.h },q)) printf("  %dx%d: a slot at %d,%d, %d px, is under a button\n",ph.w,ph.h,d.x,d.y,d.w);
+                        CHECK(!hit({ d.x,d.y,d.x+d.w,d.y+d.h },q) || getenv("BACKROOMS_HUD_LIST"));
+                    }
+                    const int pick=hudSlotAt(sim,in,d.x+d.w/2,d.y+d.h/2,MeasureText);
+                    if (pick!=SLOT_NONE) picked|=1<<(pick+2);
+                }
                 if (d.kind!=HudDraw::Text || d.col.r+d.col.g+d.col.b==0) continue;   // each line's shadow is drawn first
                 const Box b{ d.x,d.y,d.x+MeasureText(d.text.c_str(),d.h),d.y+d.h };
                 ++lines;
@@ -1812,6 +1822,20 @@ int main() {
             }
         }
         CHECK(lines>200);
+        // On a computer the row of slots is clear of the lines in the middle.
+        for (int w : { 1440,1100 }) for (int st=0; st<4; ++st) {
+            sim.hidden=st>0; sim.ent.st=st>1?EState::Chase:EState::Hidden; sim.entDist=3; sim.breath=st>2?.5f:1; sim.stamina=.5f;
+            HudInput in{}; in.width=w; in.height=w==1440?850:700; in.now=5; in.cardAlpha=1;
+            bool flashed=true;
+            const std::vector<HudDraw> all=hudDraws(sim,in,flashed,MeasureText);
+            for (const HudDraw &s : all) if (s.kind==HudDraw::RectLines && s.w==s.h) for (const HudDraw &d : all)
+                if (d.kind==HudDraw::Text && !(d.x>=s.x && d.x<s.x+s.w && d.y>=s.y)) {
+                    const bool bad=hit({ s.x,s.y,s.x+s.w,s.y+s.h },{ d.x,d.y,d.x+MeasureText(d.text.c_str(),d.h),d.y+d.h });
+                    if (bad) printf("  %d wide, state %d: \"%s\" is on a slot\n",w,st,d.text.c_str());
+                    CHECK(!bad || getenv("BACKROOMS_HUD_LIST"));
+                }
+        }
+        for (int pick : { (int)WEAPON_HANDS,(int)WEAPON_FLARE,(int)WEAPON_DECK,(int)WEAPON_REVOLVER,(int)WEAPON_CIGS,SLOT_WATER }) CHECK(picked&(1<<(pick+2)));
         sim.doorReach={}; sim.trapHeldT=0; sim.hidden=false; sim.closeCallT=sim.sanityWarnT=sim.deckNoteT=sim.tapeFoundT=sim.packFoundT=0;
         sim.parrot={}; sim.phone={}; sim.ent=Entity{}; sim.ent.nextSpawn=1e9; sim.stamina=sim.breath=sim.battery=1; sim.flashOn=false; sim.emptyCans=0; sim.hasCigs=false; sim.crouchCur=0;
     }
