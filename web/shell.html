@@ -522,7 +522,8 @@
                 // the dev panel's level button: level + 1, drained like `pressed`
                 gotoLevel: 0,
                 // TouchRoom (shared/port/hud.h): what measureRoom() found
-                room: [0, 0, .92, 1] };
+                room: [0, 0, .92, 1],
+                tap: null };            // a tap on open screen (tapAt)
   Module.__touch = touch;
 
   var layer = document.getElementById('touch');
@@ -828,6 +829,7 @@
     if (released && r.kind !== 'btn' &&
         Math.hypot(e.clientX - r.x0, e.clientY - r.y0) <= TAP_SLOP) {
       touch.startGesture++;
+      tapAt(e.clientX, e.clientY);
       if (onRecMark(e.clientX, e.clientY)) recTap();
     }
     delete roles[e.pointerId];
@@ -839,7 +841,8 @@
   // is the phone's F3 for level testing. The mark is drawn by the game
   // (Camcorder::recMark) at 16-60 px across and 12-28 down, in HUD pixels that
   // scale with the window's height over 850, so the zone is measured off the
-  // canvas the same way, and never smaller than a fingertip. LEVELS is in
+  // canvas the same way, and made wide enough for a fingertip, but no taller than
+  // the gap above the item slots. LEVELS is in
   // level-number order: a button's index is the level it goes to.
   var LEVELS = ['Level 0 · Threshold', 'Level 1 · Habitable Zone', 'The Poolrooms',
                 'LEVEL FUN', 'The Theater', 'The Casino', 'Level 94 · Motion'];
@@ -847,10 +850,17 @@
   var devPanel = document.getElementById('dev');
   var recTaps = 0, recLast = 0;
 
+  // Where the tap was, as a share of the picture: the game knows which item
+  // slot is there (hudSlotAt).
+  function tapAt(x, y) {
+    var c = canvas.getBoundingClientRect();
+    touch.tap = [(x - c.left) / c.width, (y - c.top) / c.height];
+  }
+
   function onRecMark(x, y) {
     var c = canvas.getBoundingClientRect();
     var s = c.height / 850;
-    return x - c.left < Math.max(110 * s, 72) && y - c.top < Math.max(60 * s, 52);
+    return x - c.left < Math.max(110 * s, 72) && y - c.top < Math.max(60 * s, 36);
   }
   function recTap() {
     var now = Date.now();

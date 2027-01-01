@@ -155,6 +155,12 @@ with `text`, `textC` and `textR` in `hud.cpp`, which add a shadow. `textC` also
 shrinks a line that's too wide. Fonts don't go below 10 pixels, so split long lines on narrow screens. The
 font has no em dash, so use `·`.
 
+What you carry is a row of boxes with pictures (`Hud::slots`, and the pictures
+in `hud_icons.h`). The one in your hand is lit, things you have none of are dim,
+and one line says what the button does (`heldHint`). A new item needs an entry
+in `slots`, a picture, and a hint if you can hold it. Names are short because a
+box is only 36 pixels wide on a phone held sideways.
+
 `TextFormat` reuses a few buffers, so don't hold on to its result.
 
 ## The camcorder

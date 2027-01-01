@@ -46,6 +46,11 @@ touches a button or another line.
 raylib's font can't be drawn smaller than 10 px. Shrinking a long line past that
 does nothing, so on a phone it breaks in two.
 
+Tapping an item slot takes that item in hand, and tapping the water drinks one.
+The page sends where the tap was (`tapAt`) and `hudSlotAt` finds the slot.
+Playwright's `touchscreen.tap` reports pointer events at 0,0 here, so a test has
+to dispatch its own `PointerEvent` with a position.
+
 The buttons are hidden on the title and death cards, and a tap there counts as
 open screen.
 

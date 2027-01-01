@@ -435,6 +435,16 @@ InputFrame Game::readInput(bool captureClick) {
     in.useHeld = inKeyDown(KEY_E);
     in.drink = inKeyPressed(KEY_THREE);
     in.chalk = inKeyPressed(KEY_M);
+    float tx, ty;
+    if (webTap(&tx, &ty)) {   // a tap on an item takes it in hand
+        const int pick = hudSlotAt(sim, hudInput(GetTime()), (int)(tx * GetScreenWidth()), (int)(ty * GetScreenHeight()), MeasureText);
+        in.pickHands |= pick == WEAPON_HANDS;
+        in.pickRevolver |= pick == WEAPON_REVOLVER;
+        in.pickFlare |= pick == WEAPON_FLARE;
+        in.pickDeck |= pick == WEAPON_DECK;
+        in.pickCigs |= pick == WEAPON_CIGS;
+        in.drink |= pick == SLOT_WATER;
+    }
     // On touch, a tap on open screen or a stick push also starts a run.
     int key = GetKeyPressed();   // F11 toggles fullscreen and does not start a run
     in.begin = (key != 0 && key != KEY_F11) || inMousePressed(MOUSE_BUTTON_LEFT) || webStartGesture();

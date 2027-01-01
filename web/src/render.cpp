@@ -252,6 +252,21 @@ static const std::tm *wallClock() {
     return localtime(&t);
 }
 
+HudInput Game::hudInput(double now) const {
+    HudInput in;
+    in.width = GetScreenWidth();
+    in.height = GetScreenHeight();
+    in.now = now;
+    in.replaying = camcorder.replaying();
+    in.cardAlpha = camcorder.cardAlpha();
+    in.touch = inTouchActive();
+    in.room = webTouchRoom();
+    in.captureHint = !inCursorHidden() && !shotPath;
+    in.fps = GetFPS();
+    in.debug = debugHud;
+    return in;
+}
+
 void Game::renderUI(double now) {
     if (captureTime >= 0) now = captureTime;
     // ---- post + UI
@@ -276,17 +291,6 @@ void Game::renderUI(double now) {
     }
     // The tape is running: a small REC mark, under the HUD and its fades.
     if (!sim.inMenu && !sim.paused && !debugHud) drawHud(camcorder.recMark(sw, sh, timeF));   // F3 writes there
-    HudInput in;
-    in.width = sw;
-    in.height = sh;
-    in.now = now;
-    in.replaying = camcorder.replaying();
-    in.cardAlpha = camcorder.cardAlpha();
-    in.touch = inTouchActive();
-    in.room = webTouchRoom();
-    in.captureHint = !inCursorHidden() && !shotPath;
-    in.fps = GetFPS();
-    in.debug = debugHud;
-    drawHud(hudDraws(sim, in, everFlashed, MeasureText));
+    drawHud(hudDraws(sim, hudInput(now), everFlashed, MeasureText));
     EndDrawing();
 }

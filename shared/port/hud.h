@@ -62,3 +62,8 @@ using HudMeasure = std::function<int(const char *text, int px)>;
 // used, so its reminder goes for good; it is set here, where the reminder
 // would be drawn.
 std::vector<HudDraw> hudDraws(const Sim &sim, const HudInput &in, bool &everFlashed, const HudMeasure &measure);
+
+// Which item slot a tap at (x, y) is on: a WEAPON_ to take in hand, SLOT_WATER
+// to drink one, or SLOT_NONE.
+constexpr int SLOT_NONE = -1, SLOT_WATER = -2;
+int hudSlotAt(const Sim &sim, const HudInput &in, int x, int y, const HudMeasure &measure);

@@ -6,6 +6,7 @@
 #include "sim/sim.h"
 #include "sim/trace.h"
 #include "port/view.h"
+#include "port/hud.h"
 #include "port/draw.h"
 #include "port/levels.h"
 #include "util.h"
@@ -130,6 +131,7 @@ struct Game {
     // render (render.cpp)
     void renderScene(double now);             // 3D world into the offscreen target
     void renderUI(double now);                // post pass, HUD, overlays
+    HudInput hudInput(double now) const;
     void drawHeldWeapon(const Camera3D &cam);
     void drawRevolver(const Matrix &m, float reloadT, float gunCd, int ammo);
     void drawScene(const SceneDraw &d, const Camera3D &cam);
