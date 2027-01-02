@@ -539,7 +539,7 @@ void Hud::play(double now, double elapsed, bool &everFlashed) {
         if (sim.ent.looking)
             textC("it heard something · it is going to look", sw / 2, sh / 2 - hud(72), hud(15), { 220, 190, 140, 200 });
         else if (sim.ent.sus >= Sim::SUS_ALERT)
-            textC("it has noticed you · look away, get out of its sight", sw / 2, sh / 2 - hud(72), hud(15),
+            textC(sim.hunter().noticed, sw / 2, sh / 2 - hud(72), hud(15),
                   { 230, 160, 120, (unsigned char)(120 + 110 * fminf(1.0f, sim.ent.sus)) });
     }
     if (sim.pistol.aiming && sim.deathT <= 0 && sim.winT <= 0)   // Clark aims his flintlock (Level 0)

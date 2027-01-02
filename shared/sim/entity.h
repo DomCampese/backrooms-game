@@ -40,6 +40,7 @@ struct Entity {
     // Where he last saw or heard the player, and s since then. In a chase
     // without contact he walks there and searches (Sim::hunterChase).
     float lastX = 0, lastZ = 0, lostT = 0;
+    float trailLeft = 0;       // s he still follows the player out of sight (HunterProfile::trail)
     float doorT = 0;   // s he has stood at the shut door in front of him
     // The door he is at (doorT > 0), and the shoves a held door has taken and
     // will take before he gives up (Sim::hunterOpensDoor).

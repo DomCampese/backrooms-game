@@ -407,7 +407,14 @@ Notes on each part of the code are in [docs/notes](docs/notes).
   most of Level 1 and the theater's auditoriums. A blackout puts everything in
   shadow. It hears walking
   within 11 m, sprinting within 20 m, the tape player, a flare being lit and a
-  shot.
+  shot. These are Clark's distances; the other hunters differ.
+- **Each hunter has a weakness.** The HUD hints at it when one notices you.
+  The Smiler hears about 1.4 times as far as Clark but sees only 4 m into the
+  dark, and when it loses you it stops to listen: crouch and creep away. The
+  Partygoer is fast and sees 40 m (16 m in shadow), but hears half as far and
+  gives up after 6 s: get round a corner and keep moving. The Animation is
+  slower than your walk, but follows you for 12 s after you leave its sight,
+  unless you hide or get into a house.
 - **The flashlight cuts out near the hunter.** While the hunter is out
   within 18 m, the flashlight drops out in short bursts with a click, through
   walls too, so it warns you before you see it. The closer it is, the more
@@ -679,7 +686,7 @@ Notes on each part of the code are in [docs/notes](docs/notes).
   have light switches on the wall beside their doorways, two or three a
   chunk. Look at one within 1.4 m and press E (USE on touch) to turn that
   room's lights off or on. A dark room puts you in shadow, where a chasing
-  hunter sees you only within 9 m. The Smiler will not enter light, so on
+  hunter sees you only from close by. The Smiler will not enter light, so on
   its levels a lit room keeps it out, but it can walk to a switch and turn
   the lights off: you hear the click, the HUD says "a switch clicked · the
   lights went out", and the room goes dark. Turning them back on while it
@@ -739,7 +746,7 @@ Notes on each part of the code are in [docs/notes](docs/notes).
   or keep it back with a flare. Broken glass lies on the ground where it broke
   in.
 - **The Partygoer** (LEVEL FUN): pale yellow, a painted smile and a striped
-  party hat. It uses the same rules as the other hunters.
+  party hat. It is the quickest hunter, with sharp eyes and poor ears.
 - **Balloons.** Shooting a balloon in LEVEL FUN pops it with a sound and a
   burst of confetti. Hitting one balloon in a bunch tied to a table pops the
   whole bunch.
