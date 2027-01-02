@@ -1504,7 +1504,7 @@ int main() {
     // ---- out of sight and quiet, the hunter goes to where he last saw or
     // heard the player and searches there; he used to path to the player's
     // cell through walls. Noise inside loudestNoise's radius gives him the
-    // player again, and he gives up after SEARCH_TIME without contact.
+    // player again, and he gives up after his searchTime without contact.
     {
         sim.applyLevel(0,GetTime()); sim.beginDescent(0);
         sim.inMenu=false; sim.deathT=0; sim.hidden=false; sim.health=1; sim.hurtT=0;
@@ -1538,7 +1538,7 @@ int main() {
         sim.ent.x=hx; sim.ent.z=hz;
         sim.updateEntity(1.0f/30, 102.0);
         CHECK(sim.ent.lastX==sim.px && sim.ent.lastZ==sim.pz && sim.ent.lostT==0);
-        // standing still out of sight, he gives up after SEARCH_TIME
+        // standing still out of sight, he gives up after his searchTime
         sim.sprinting=false;
         sim.ent.x=hx; sim.ent.z=hz; sim.ent.lastX=last.x; sim.ent.lastZ=last.y;
         int frames=0;
@@ -1549,10 +1549,55 @@ int main() {
             sim.updateEntity(1.0f/30, 103.0+frames/30.0);
         }
         CHECK(sim.ent.st==EState::Hidden);
-        CHECK(frames>=(int)(Sim::SEARCH_TIME*30)-2 && frames<=(int)(Sim::SEARCH_TIME*30)+2);
+        CHECK(frames>=(int)(sim.hunter().searchTime*30)-2 && frames<=(int)(sim.hunter().searchTime*30)+2);
         CHECK(sim.health==1 && !sim.inMenu);
     }
     printf("PASS hunter searches the last-known spot out of sight, hears sprinting, gives up\n");
+
+    // ---- the hunters differ (hunter_profile.h): how far each hears the same
+    // walk, and that only the Animation still follows once out of sight, and
+    // stops following a player who hides.
+    {
+        float heard[NLEVELS]={}, quiet[NLEVELS]={};
+        for (int lv : { 0,1,(int)LEVEL_FUN,(int)MOTION }) {
+            sim.beginDescent(0); sim.applyLevel(lv,GetTime());
+            sim.inMenu=false; sim.deathT=0; sim.hidden=sim.sheltered=false; sim.sprinting=false; sim.health=1;
+            sim.muzzleT=0; sim.gunCd=0; sim.deck.playing=false; sim.exertion=0; sim.music.playing=false; sim.landmarks.clear();
+            for (auto &f : sim.litFlares) f.active=false;
+            auto reach=[&](float crouch) {
+                sim.velx=3.0f; sim.velz=0; sim.crouchCur=crouch;
+                float r=0; Sim::Noise n;
+                for (float d=0.5f; d<40; d+=0.25f) if (sim.heardNoise(sim.px+d,sim.pz,n)) r=d;
+                return r;
+            };
+            heard[lv]=reach(0); quiet[lv]=reach(1);
+            sim.velx=0; sim.crouchCur=0;
+
+            if (lv==MOTION) { sim.sky.t=Sim::DAY_TIME+Sim::DUSK_TIME+20; sim.sky.night=true; }   // by day there is no Animation
+            bool found=false; float hx=0,hz=0;
+            for (int t=0;t<1600 && !found;++t) {
+                Vec2 p=sim.world.findOpenSpot(40+(t%40)*4.0f,40+(t/40)*4.0f), q=sim.world.findOpenSpot(p.x+16,p.y);
+                const float d=hypotf(q.x-p.x,q.y-p.y);
+                if (d<14 || d>18 || sim.world.lineOfSight(p.x,p.y,q.x,q.y) || sim.world.indoors(cellOf(p.x),cellOf(p.y))) continue;
+                sim.px=p.x; sim.pz=p.y; hx=q.x; hz=q.y; found=true;
+            }
+            CHECK(found);
+            auto known=[&](bool hide) {   // one tick after losing sight: does he still know where the player is?
+                sim.ent=Entity{}; sim.ent.st=EState::Chase; sim.ent.hp=3; sim.ent.x=hx; sim.ent.z=hz;
+                sim.ent.trailLeft=sim.hunter().trail; sim.ent.lastX=hx+4; sim.ent.lastZ=hz;
+                sim.hidden=hide;
+                sim.updateEntity(1.0f/30,100.0);
+                return sim.ent.lastX==sim.px && sim.ent.lastZ==sim.pz;
+            };
+            CHECK(known(false)==(lv==MOTION));
+            CHECK(!known(true));
+        }
+        CHECK(heard[1]>heard[0]*1.3f && heard[LEVEL_FUN]<heard[0]*0.6f);
+        CHECK(quiet[1]==quiet[0]);   // creeping is no louder to good ears
+        sim.hidden=false; sim.ent=Entity{};
+        sim.applyLevel(0,GetTime()); sim.beginDescent(0); sim.inMenu=false;
+    }
+    printf("PASS the Smiler hears furthest, the Partygoer least, and only the Animation follows out of sight\n");
 
     // ---- a doubloon tossed with empty hands flies, clinks where it lands
     // (a noise at that spot), lands as a spilled doubloon, and a searching
@@ -1650,7 +1695,7 @@ int main() {
             for (int i=na-5;i<=na+5;++i) for (int k=nb-5;k<=nb+5;++k) trap|=sim.trapArmed(i,k,tp);
             if (trap) continue;
             // In sight of S: behind a wall (a warren's 4 m rooms), the walk round
-            // can outlast SEARCH_TIME, and this check is about the cover, not the route.
+            // can outlast his searchTime, and this check is about the cover, not the route.
             if (!w.lineOfSight(c.x, c.y, na*CELL+1, nb*CELL+1)) continue;
             sa=na; sb=nb; cxw=c.x; czw=c.y; found=true;
         }
@@ -1665,7 +1710,7 @@ int main() {
         sim.ent.lunge=0; sim.ent.lungeCd=5; sim.ent.repathT=0; sim.ent.doorT=0;
         sim.ent.x=cxw; sim.ent.z=czw; sim.hunterNotice(cxw,czw);
         int frames=0;
-        for (; frames<(int)(Sim::SEARCH_TIME*30) && sim.hidden; ++frames) {
+        for (; frames<(int)(sim.hunter().searchTime*30) && sim.hidden; ++frames) {
             sim.updateHiding(0.0f,1.0f/30);
             sim.updateEntity(1.0f/30, 300.0+frames/30.0);
         }
@@ -1701,7 +1746,7 @@ int main() {
             // Still searching, he hears the gasp, comes back and finds the
             // player breathing hard.
             CHECK(sim.ent.st==EState::Chase);
-            for (int f=0; f<(int)(Sim::SEARCH_TIME*30) && sim.hidden; ++f) {
+            for (int f=0; f<(int)(sim.hunter().searchTime*30) && sim.hidden; ++f) {
                 sim.updateHiding(0.0f,1.0f/30);
                 sim.updateBreath(false,1.0f/30,520.0+f/30.0);
                 sim.updateEntity(1.0f/30, 520.0+f/30.0);
@@ -1721,7 +1766,7 @@ int main() {
         Vec2 far=w.findOpenSpot(sim.px+30.0f, sim.pz);
         sim.ent.st=EState::Chase; sim.ent.x=far.x; sim.ent.z=far.y; sim.ent.repathT=0;
         sim.hunterNotice(far.x,far.y);
-        for (frames=0; frames<(int)(Sim::SEARCH_TIME*30)+30 && sim.ent.st==EState::Chase; ++frames) {
+        for (frames=0; frames<(int)(sim.hunter().searchTime*30)+30 && sim.ent.st==EState::Chase; ++frames) {
             sim.updateHiding(0.0f,1.0f/30);
             sim.updateEntity(1.0f/30, 400.0+frames/30.0);
         }
@@ -1822,6 +1867,8 @@ int main() {
             }
         }
         CHECK(lines>200);
+        for (const HunterProfile &h : HUNTERS) for (const Phone &ph : phones)   // two lines at most, in the free middle
+            CHECK(MeasureText(h.noticed,10)<=2*(int)(ph.w*ph.room.width));
         // On a computer the row of slots is clear of the lines in the middle.
         for (int w : { 1440,1100 }) for (int st=0; st<4; ++st) {
             sim.hidden=st>0; sim.ent.st=st>1?EState::Chase:EState::Hidden; sim.entDist=3; sim.breath=st>2?.5f:1; sim.stamina=.5f;
@@ -2052,9 +2099,9 @@ int main() {
     }
     printf("PASS phantoms: shown at the edge of view at low sanity, gone when looked at, own RNG\n");
 
-    // ---- in shadow, a chasing hunter sees the player only within DARK_SIGHT.
+    // ---- in shadow, a chasing hunter sees the player only within his darkSight.
     // A lit spot is seen from 15 m; a dark one is not, unless the flashlight
-    // is on or he is within DARK_SIGHT. The layout and the sim agree on which
+    // is on or he is within his darkSight. The layout and the sim agree on which
     // fittings work.
     {
         sim.applyLevel(0,GetTime()); sim.beginDescent(0); sim.inMenu=false; sim.deathT=0;
@@ -2106,14 +2153,14 @@ int main() {
         CHECK(sim.inShadow());
         CHECK(chaseFrom(pa,pb,ha*CELL+1,hb*CELL+1,true));              // torch on: seen
         float hx=(pa*CELL+1)+((ha-pa)*CELL)*0.4f, hz=(pb*CELL+1)+((hb-pb)*CELL)*0.4f;
-        CHECK(chaseFrom(pa,pb,hx,hz,false));                            // within DARK_SIGHT: seen
+        CHECK(chaseFrom(pa,pb,hx,hz,false));                            // within his darkSight: seen
         // A blackout puts every spot in shadow.
         CHECK(findPair(false,pa,pb,ha,hb));
         sim.blackoutCur=0.02f; CHECK(lightAt(pa,pb)<Sim::SHADOW_LIT); sim.blackoutCur=1.0f;
         sim.ent.st=EState::Hidden; sim.flashOn=false; sim.flashCur=0;
         sim.beginDescent(0); sim.inMenu=false;
     }
-    printf("PASS in shadow a chasing hunter sees the player only within DARK_SIGHT; the torch gives them away\n");
+    printf("PASS in shadow a chasing hunter sees the player only within his darkSight; the torch gives them away\n");
 
     // ---- the theater's film: in an auditorium, filmLevel is the shot the
     // screen shows (core's filmShot); a loud shot halves the footstep noise

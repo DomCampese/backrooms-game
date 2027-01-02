@@ -1,7 +1,8 @@
 # Hunters and other creatures
 
-Each level has one hunter, an `Entity`, and they all share the same behaviour in
-`shared/sim/hunters.cpp`. The plan for improving it is
+Each level has one hunter, an `Entity`. They share the behaviour in
+`shared/sim/hunters.cpp`, and what sets each apart (speed, sight, hearing, how he
+searches) is a row in `hunter_profile.h`. The plan for improving it is
 [hunter-ai.md](../hunter-ai.md). Getting caught costs 0.6 of your health, so one
 hit is survivable and two in a row aren't.
 
@@ -20,7 +21,7 @@ Looking is a flag on the stalk, not a separate state, so code that checks the
 state didn't have to change.
 
 **Chasing.** He goes where he last saw or heard you. In the dark he sees only
-9 m, where normally it's 30.
+9 m, where normally it's 30. Those are Clark's numbers, here and below.
 
 **Searching.** Once he loses you, he goes to that spot, hurrying if it's far
 off. He stops there for two seconds, looking the way you were heading, then runs
@@ -32,6 +33,9 @@ you're holding your breath.
 
 ## Things to know when changing it
 
+- **Ask the profile, not the level.** Anything that depends on which hunter it is
+  reads `hunter()`. Give each one a weakness the player can use, and say it in
+  `noticed`, the line the HUD shows when he becomes suspicious.
 - **Use `sense`.** `senseHunter` works out what he can see and hear once per
   tick, and everything reads that. New rules about being seen go in there, so
   the states can't disagree. If you move him and then read it, call
@@ -68,17 +72,24 @@ round a corner before he does. Standing in it also means you aren't in shadow.
 In a long chase he stops, aims for a second and fires a flintlock. Breaking his
 line of sight, or sprinting when he's more than 9 m away, saves you.
 
-**The Smiler** (Level 1, the theater, the casino) won't step into light. If the
+**The Smiler** (Level 1, the theater, the casino) hunts by ear. It hears
+everything but the quietest noises from 1.4 times as far, and sees only 4 m into
+the dark. When it loses you it stands and listens for five seconds, so creep
+away. That also makes it the easiest to lure with a noise. It won't step into light. If the
 lights come on around him, he leaves. He knows about light switches and will
 turn one off to reach you. Blackouts, broken lights and switches all go through
 `lightAt`, so anything new that affects light should too. The flashlight doesn't
 hold him back. The usual dimming of lights around a hunter is off for him, or
 nothing would stay lit.
 
-**The Partygoer** (LEVEL FUN) comes when you move while the music is stopped, or
+**The Partygoer** (LEVEL FUN) hunts by eye. It's the fastest, sees 40 m, or 16 m
+in the dark, and hears only half as far as Clark. Get round a corner and keep
+going: it gives up after six seconds. Creeping is too slow. It comes when you move while the music is stopped, or
 open the wrong present.
 
-**The Animation** (Level 94) sleeps by day. It moves smoothly in the rules but
+**The Animation** (Level 94) is slower than your walk, but for 12 seconds after
+you leave its sight it still knows where you are, unless you hide or get inside a
+house. It sleeps by day. It moves smoothly in the rules but
 is drawn at six poses a second, for a stop-motion look.
 
 ## Other creatures

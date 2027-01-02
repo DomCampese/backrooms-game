@@ -87,6 +87,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
             }
         }
         if (ent.st != EState::Stalk) { ent.sus = 0; ent.looking = false; ent.alerted = false; }
+        if (ent.st != EState::Chase) ent.trailLeft = 0;
         if (ent.st == EState::Stalk) {
             ent.life += dt;
             fearT = entVisible ? 0.45f : 0.15f;
@@ -143,7 +144,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
             // The Animation's clay feet are lighter and wetter: the same steps, higher.
             play(entLos ? Sfx::EntStep : Sfx::EntStepThrough, pick)
                 .atPan(sd)
-                .atPitch((level == MOTION ? 1.35f : 0.66f) + grng.f01() * 0.08f)
+                .atPitch(hunter().stepPitch + grng.f01() * 0.08f)
                 .atVolume(clampf(1.4f * occ / (1.0f + (entLos ? 0.07f : 0.13f) * entDist * entDist), 0.0f, 0.9f));
         }
         if (ent.st == EState::Die) {
@@ -173,7 +174,7 @@ void Sim::updateEntity(float dt, double now, bool forceSpawn) {
                 : (ent.st == EState::Stalk)  ? 0.45f
                 : (ent.st == EState::Flee)   ? 0.2f : 0.0f;
     if (level == 2) darkT *= 0.5f;
-    if (smilerLevel()) darkT = 0;   // the Smiler keeps to the dark; it does not put lights out
+    if (!hunter().dims) darkT = 0;
     entDarkCur += (darkT - entDarkCur) * fminf(1, 1.6f * dt);
     // No growl: his state must not be audible through walls. Only his
     // footsteps and the lunge make sound.
@@ -267,6 +268,7 @@ void Sim::senseHunter() {
     // Searching, he sees only what is in front of him, or right beside him.
     if (searching() && s.dist > SEARCH_BEHIND_M && !inFront(px, pz)) s.visible = false;
     s.dark = inShadow();
+    s.darkSight = hunter().darkSight;
     s.hears = heardNoise(ent.x, ent.z, s.heard);
 }
 
@@ -280,7 +282,7 @@ const Sim::HunterSense &Sim::senseNow() {
 // does not.
 bool Sim::hunterChase(float dt, double now, float &fearT) {
     fearT = entDist < 8 ? 1.0f : 0.8f;
-    // He sees the player inside HUNTER_SIGHT and hears what senseHunter
+    // He sees the player inside his sight and hears what senseHunter
     // heard. Either tells him where the player is.
     const HunterSense &sn = senseNow();
     // A house is not cover he can search: on Level 94 he never comes inside.
@@ -291,8 +293,10 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
         play(Sfx::Scare).atPitch(0.7f).atVolume(0.8f);
         senseHunter();   // found, the player is in view
     }
-    bool sees = sense.sees(HUNTER_SIGHT);
-    if (sees) hunterNotice(px, pz);
+    bool sees = sense.sees(hunter().sight);
+    ent.trailLeft = sees ? hunter().trail : hidden || sheltered ? 0.0f : fmaxf(0.0f, ent.trailLeft - dt);
+    const bool follows = !sees && ent.trailLeft > 0;   // the Animation, still on the player's trail
+    if (sees || follows) hunterNotice(px, pz);
     else if (sense.hears) hunterNotice(sense.heard.x, sense.heard.z);
     else if (!followBlood()) { ent.lostT += dt; updateSearch(dt); }
     ent.lunge = fmaxf(0, ent.lunge - dt);
@@ -306,8 +310,8 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
         play(Sfx::Scare).atPitch(0.62f).atVolume(0.85f);
         fearT = 1.0f;
     }
-    float chaseSpd = 3.3f + 1.0f * clampf(1 - entDist / 25.0f, 0, 1) + (ent.lunge > 0 ? 3.2f : 0.0f);
-    if (!sees && ent.lunge <= 0) chaseSpd = searchPace();
+    float chaseSpd = hunter().speed + hunter().rush * clampf(1 - entDist / 25.0f, 0, 1) + (ent.lunge > 0 ? 3.2f : 0.0f);
+    if (!sees && !follows && ent.lunge <= 0) chaseSpd = searchPace();
     if (ent.checkT <= 0) search.rushT = fmaxf(0, search.rushT - dt);
     if (ent.stagger > 0) chaseSpd *= 0.35f;
     if (!sees) fearT = 0.5f;
@@ -321,9 +325,9 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
         if (ent.atCover) { ent.atCover = false; ent.checkT = CHECK_TIME; }   // arrived: stand and look
         if (search.open && !search.arrived) {   // where he lost them: he stops and looks the way they went
             search.arrived = true;
-            ent.checkT = SEARCH_PAUSE;
+            ent.checkT = hunter().pause;
             const float hx = ent.searchX - ent.fromX, hz = ent.searchZ - ent.fromZ, hl = portableHypot(hx, hz);
-            if (hl > SEARCH_HEADING_MIN) { ent.faceX = hx / hl; ent.faceZ = hz / hl; search.rushT = SEARCH_RUSH_TIME; }
+            if (hl > SEARCH_HEADING_MIN) { ent.faceX = hx / hl; ent.faceZ = hz / hl; search.rushT = hunter().rushTime; }
         }
         if (ent.checkT > 0) {
             ent.checkT -= dt;
@@ -350,7 +354,7 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
     if (world.indoors(cellOf(ent.wpx), cellOf(ent.wpz))) {   // Level 94: it waits outside, knocking
         if (shutOut(ent.wpx, ent.wpz)) chaseSpd = 0;   // until it breaks in (updateSiege)
         // It knows the player is in this house, so it does not lose them while
-        // it waits; without this it gave up after SEARCH_TIME and a house was
+        // it waits; without this it gave up after searchTime and a house was
         // always safe.
         if (entDist < SIEGE_NEAR && houseKey(px, pz) == houseKey(ent.wpx, ent.wpz)) ent.lostT = 0;
         knockT -= dt;
@@ -368,7 +372,7 @@ bool Sim::hunterChase(float dt, double now, float &fearT) {
     ent.z += sz / sl * chaseSpd * dt;
     if (chaseSpd > 0 && sl > 0.05f) { ent.faceX = sx / sl; ent.faceZ = sz / sl; }
     world.collideCircle(ent.x, ent.z, 0.38f, ent.dispY);
-    if (ent.lostT > SEARCH_TIME) {
+    if (ent.lostT > hunter().searchTime) {
         ent.st = EState::Hidden;
         ent.nextSpawn = now + hunterGap(25 + grng.f01() * 40);
     }
@@ -573,8 +577,9 @@ bool Sim::heardNoise(float lx, float lz, Noise &out) const {
     gatherNoises(all);
     float loudest = 0;
     for (int i = 0; i < all.count; i++) {
-        const Noise &e = all.n[i];
+        Noise e = all.n[i];
         if (e.r <= 0) continue;
+        if (e.r > QUIET_NOISE) e.r = fmaxf(QUIET_NOISE, e.r * hunter().hearing);
         const float dx = e.x - lx, dz = e.z - lz, d2 = dx * dx + dz * dz;
         if (d2 >= e.r * e.r) continue;
         const float loud = 1.0f - sqrtf(d2) / e.r;

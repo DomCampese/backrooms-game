@@ -3,6 +3,7 @@
 // platform (Game, web/src/game.cpp) owns one Sim: each tick it fills an
 // InputFrame, calls step() with the clamped frame time and the clock, plays
 // `audio` in order, and draws from the state here. See docs/migration.md.
+#include "hunter_profile.h"
 #include "sim_math.h"
 #include "input_frame.h"
 #include "audio_events.h"
@@ -164,7 +165,7 @@ struct Sim {
     // not held, their breathing lets him find them from FIND_REACH. Letting go below HOLD_QUIET, or
     // running out, is a gasp heard GASP_NOISE m away for GASP_NOISE_TIME s,
     // and the breath cannot be held again until it is back above HOLD_AGAIN.
-    static constexpr float HOLD_TIME = 7.0f;   // under his SEARCH_TIME, so it must be timed
+    static constexpr float HOLD_TIME = 7.0f;   // under Clark's searchTime, so it must be timed
     static constexpr float HOLD_QUIET = 0.3f;
     static constexpr float HOLD_AGAIN = 0.5f;
     // The HUD says to hold it once he is this close (breathCue). Under 3.5 m
@@ -470,16 +471,17 @@ struct Sim {
     static constexpr float LUNGE_REACH = 2.5f;
     static constexpr float LUNGE_TIME = 0.6f;
     static constexpr float CATCH_REACH = 1.25f;
-    // A chasing hunter sees the player within HUNTER_SIGHT m with line of
-    // sight; otherwise he searches (SEARCH_*, below), and gives up after
-    // SEARCH_TIME s without contact. With nowhere left to look he tries spots
+    // How fast each hunter is and how far he sees and hears are in
+    // hunter_profile.h. Without contact he searches (SEARCH_*, below) for his
+    // searchTime. With nowhere left to look he tries spots
     // SEARCH_STEP_MIN..MAX m round where he lost them.
-    static constexpr float HUNTER_SIGHT = 30.0f;
     // In shadow (no working fitting lighting the spot, lightAtPlayer under
     // SHADOW_LIT) with the flashlight off, a chasing hunter sees the player
-    // only within DARK_SIGHT m.
-    static constexpr float DARK_SIGHT = 9.0f;
+    // only within his darkSight.
     static constexpr float SHADOW_LIT = 0.3f;
+    // A noise this small (m) is all the same to every hunter: creeping is as
+    // quiet to good ears as to bad.
+    static constexpr float QUIET_NOISE = 5.0f;
     // Crouched past CROUCH_UNSEEN of crouchCur and more than CROUCH_UNSEEN_M
     // from him, the player is not seen at any range.
     static constexpr float CROUCH_UNSEEN = 0.7f, CROUCH_UNSEEN_M = 7.0f;
@@ -544,11 +546,10 @@ struct Sim {
     static constexpr float AMBUSH_REST = 20.0f;
     static constexpr int AMBUSH_PATH_MAX = 48;
     static constexpr float SEARCH_STEP_MIN = 3.0f, SEARCH_STEP_MAX = 7.0f;
-    static constexpr float SEARCH_TIME = 10.0f;
     // The search (search.cpp). He goes to where he lost the player, at
     // SEARCH_GO while it is over SEARCH_NEAR m off and SEARCH_SPEED after. He
-    // stands there SEARCH_PAUSE s looking the way they went, runs that way at
-    // SEARCH_RUSH for SEARCH_RUSH_TIME s, then walks. That way is the line from
+    // stands there for his `pause` looking the way they went, runs that way at
+    // SEARCH_RUSH for his `rushTime`, then walks. That way is the line from
     // a point trailing SEARCH_TRAIL m behind them; a noise more than
     // SEARCH_JUMP m from the last is not taken for them moving.
     //
@@ -562,8 +563,8 @@ struct Sim {
     // scored in metres: less for the walk there, more by SEARCH_AHEAD for each
     // metre along the way they went, and by SEARCH_COVER_WORTH for cover within
     // SEARCH_COVER_R m of where he lost them. He stands at cover CHECK_TIME s.
-    static constexpr float SEARCH_GO = 5.0f, SEARCH_NEAR = 10.0f, SEARCH_PAUSE = 2.0f;
-    static constexpr float SEARCH_RUSH = 5.2f, SEARCH_RUSH_TIME = 4.0f;
+    static constexpr float SEARCH_GO = 5.0f, SEARCH_NEAR = 10.0f;
+    static constexpr float SEARCH_RUSH = 5.2f;
     static constexpr float SEARCH_TRAIL = 3.0f, SEARCH_JUMP = 4.0f, SEARCH_HEADING_MIN = 1.0f;
     static constexpr float SEARCH_OPEN = 0.3f, SEARCH_LOOK_GAP = 0.2f;
     static constexpr float SEARCH_LOOK_M = 10.0f, SEARCH_COVER_M = 2.4f;
@@ -1841,18 +1842,17 @@ struct Sim {
     bool shiftAWall();               // close one doorway the player cannot see
     void updateAudience(float dt, double now);   // the theater's audience in a dark shot
     void updateFilm(double now);     // the theater's film: filmLevel and the soundtrack
-    bool clarkLevel() const { return level == 0; }
+    bool clarkLevel() const { return HUNTER_OF[level] == Hunter::Clark; }
     // The Smiler keeps to the dark (Level 1, the theater, the casino): it
     // does not dim the lights near it, it will not step into a spot lit to
     // SMILER_LIGHT or more, and it cannot lunge at a player standing in one.
     // Caught in light for SMILER_BURN s (the tubes came back on), it goes and
     // returns SMILER_RETURN s later.
-    bool smilerLevel() const { return level == 1 || level == THEATER || level == CASINO; }
+    bool smilerLevel() const { return level != POOLROOMS && hunter().shunsLight; }
     static constexpr float SMILER_LIGHT = 0.35f, SMILER_BURN = 0.6f, SMILER_RETURN = 8.0f;
     bool smilerBarred(float x, float z);   // a Smiler will not step to (x, z)
-    const char *hunterName() const {
-        return level == LEVEL_FUN ? "THE PARTYGOER" : level == 0 ? "PIRATE CLARK" : level == MOTION ? "AN ANIMATION" : "A SMILER";
-    }
+    const HunterProfile &hunter() const { return HUNTERS[(int)HUNTER_OF[level]]; }
+    const char *hunterName() const { return hunter().name; }
     // On the last level the exits lead out, and the hunter guards one.
     bool wayOpen() const { return finalLevel(); }
     bool exitNear = false;   // on the last level, an exit in reach: walking through it escapes
@@ -1902,11 +1902,12 @@ struct Sim {
         // He can see the player at some range: line of sight, not hidden,
         // and not crouched past CROUCH_UNSEEN more than CROUCH_UNSEEN_M off.
         bool visible = false;
-        bool dark = false;         // inShadow(): his sight is cut to DARK_SIGHT
+        bool dark = false;         // inShadow(): his sight is cut to darkSight
+        float darkSight = 0;       // his profile's
         bool hears = false;        // heardNoise at his position
         Noise heard{};
-        // Seen within `lit` m, or DARK_SIGHT in shadow.
-        bool sees(float lit) const { return visible && dist < (dark ? DARK_SIGHT : lit); }
+        // Seen within `lit` m, or darkSight in shadow.
+        bool sees(float lit) const { return visible && dist < (dark ? darkSight : lit); }
         // In the player's view: within VIEW_M, line of sight, and within
         // `cosMin` of their forward.
         bool inView(float cosMin) const { return los && dist < VIEW_M && facing > cosMin; }
